@@ -38,3 +38,8 @@ assert.equal(b[0].secret, "");
 assert.equal(b[2].pub, "SF풍 작품.\n\n줄거리\n소녀가 여행한다.");
 assert.equal(b[3].pub, "공개 문장"); assert.equal(b[3].secret, "비밀 문장");
 console.log("parse ok");
+{
+  const r = parseBlocks("●정보 「A」, 정보 「B」 공개\n본문\n―――\n●HO:연구소\n공개\n【비밀】\n비밀\n―――\n●HO「이세계」\n내용");
+  assert.deepEqual(r.map((x) => [x.kind, x.title]), [["ho", "연구소"], ["ho", "이세계"]]);   // 목차식 한 줄은 제외, 콜론 형식도 인식
+  console.log("parse2 ok");
+}

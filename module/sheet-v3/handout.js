@@ -277,7 +277,8 @@ export function parseBlocks(text) {
     cur = null;
   };
   for (const line of String(text ?? "").replace(/\r\n?/g, "\n").split("\n")) {
-    const m = line.match(/^\s*●\s*(정보|HO|핸드아웃)\s*[「『](.+?)[」』]/i);
+    // 제목 줄: ●정보 「제목」 / ●HO「제목」 / ●HO:제목 (한 줄 전체가 제목일 때만 — 목차처럼 한 줄에 여러 개가 나열된 줄은 제외)
+    const m = line.match(/^\s*●\s*(정보|HO|핸드아웃)\s*[「『]([^」』]+)[」』]\s*$/i) ?? line.match(/^\s*●\s*(정보|HO|핸드아웃)\s*[:：]\s*(.+?)\s*$/i);
     if (m) { flush(); cur = { kind: m[1] === "정보" ? "info" : "ho", title: m[2].trim(), lines: [] }; continue; }
     if (/^\s*(―{3,}|-{3,}|ー{3,}|◆|★|●)/.test(line)) { flush(); continue; }
     if (cur) cur.lines.push(line);
