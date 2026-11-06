@@ -223,6 +223,8 @@ export function editHandoutText(doc) {
     render: (h) => {
       const wys = h.find(".mglg-hoed-wys")[0], src = h.find(".mglg-hoed-src")[0];
       wys.innerHTML = pg.text?.content ?? "";
+      // 엔터·Esc 가 대화창의 저장/닫기로 번역되지 않게 한다 (엔터 = 줄바꿈)
+      for (const el of [wys, src]) el.addEventListener("keydown", (e) => e.stopPropagation());
       let saved = null;
       const keep = () => { const s = getSelection(); if (s.rangeCount && wys.contains(s.anchorNode)) saved = s.getRangeAt(0).cloneRange(); };
       const restore = () => { wys.focus(); if (saved) { const s = getSelection(); s.removeAllRanges(); s.addRange(saved); } };
