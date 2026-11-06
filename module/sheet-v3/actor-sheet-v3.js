@@ -166,7 +166,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
         })),
         ...byType("item").map((i) => ({ id: i.id, kind: "아이템", name: i.name, system: i.system, isItem: true, qty: num(i.system.quantity, 1) }))
       ],
-      hoGroups: await sheetRows(this._hoSel),
+      ...(await (async () => { const g = await sheetRows(this._hoSel); return { hoGroups: g.filter((x) => x.kind === "ho"), enemyGroups: g.filter((x) => x.kind === "enemy") }; })()),
       handouts: byType("handout")
         .filter((i) => game.user.isGM || (i.system.visible instanceof Object && i.system.visible[game.user.id]))
         .map((i) => ({
