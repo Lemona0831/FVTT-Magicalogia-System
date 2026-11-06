@@ -279,16 +279,16 @@
 .mglg-sheet .mglg-root .mglg-realm.own { color: var(--own-head-ink) !important; }
 
 /* ---------- 채팅 카드 (v3 판정) : 팝 스티커 ---------- */
-.mglg-card { --ink:#2a2352; --paper:#fff7d6; --star:#ff6fa8; --spark:#37c6e0; --pip:var(--ink); --tot:#ff4f93;
+.mglg-card:not(.mglg-root .mglg-card) { --ink:#2a2352; --paper:#fff7d6; --star:#ff6fa8; --spark:#37c6e0; --pip:var(--ink); --tot:#ff4f93;
   --ok:#7ee3a8; --ng:#c9c6e6; --sp:#ffd23f; --fb:#ff8a8a;
   position:relative; margin:2px 4px 6px 2px; padding:12px; text-align:center; overflow:hidden; background:var(--paper); color:var(--ink);
   border:3px solid var(--ink); border-radius:18px; box-shadow:4px 4px 0 var(--ink); font-family:"Gothic A1","Malgun Gothic",sans-serif; }
-.mglg-card.theme-academy { --paper:#e8f1ff; --star:#4f8fe8; --spark:#ffb347; --tot:#2f6fd0; }
-.mglg-card.theme-summer { --paper:#e2fbf3; --star:#ff7a59; --spark:#ffd23f; --tot:#ff6a3d; }
-.mglg-card.theme-urban { --ink:#efe9ff; --paper:#1e1a3d; --star:#ff6fa8; --spark:#7ee3e0; --tot:#ffd23f; --pip:#2a2352; --ng:#5a4f96; }
-.mglg-card.theme-urban { border-color:#b9a8ff; box-shadow:4px 4px 0 #0c0a24; }
-.mglg-card::before { content:"★"; position:absolute; right:10px; top:4px; font-size:16px; color:var(--star); -webkit-text-stroke:1px var(--ink); }
-.mglg-card::after { content:"✦"; position:absolute; left:10px; top:30px; font-size:12px; color:var(--spark); }
+.mglg-card:not(.mglg-root .mglg-card).theme-academy { --paper:#e8f1ff; --star:#4f8fe8; --spark:#ffb347; --tot:#2f6fd0; }
+.mglg-card:not(.mglg-root .mglg-card).theme-summer { --paper:#e2fbf3; --star:#ff7a59; --spark:#ffd23f; --tot:#ff6a3d; }
+.mglg-card:not(.mglg-root .mglg-card).theme-urban { --ink:#efe9ff; --paper:#1e1a3d; --star:#ff6fa8; --spark:#7ee3e0; --tot:#ffd23f; --pip:#2a2352; --ng:#5a4f96; }
+.mglg-card:not(.mglg-root .mglg-card).theme-urban { border-color:#b9a8ff; box-shadow:4px 4px 0 #0c0a24; }
+.mglg-card:not(.mglg-root .mglg-card)::before { content:"★"; position:absolute; right:10px; top:4px; font-size:16px; color:var(--star); -webkit-text-stroke:1px var(--ink); }
+.mglg-card:not(.mglg-root .mglg-card)::after { content:"✦"; position:absolute; left:10px; top:30px; font-size:12px; color:var(--spark); }
 
 .mglg-card-who { font-size:10px; font-weight:700; opacity:.65; }
 .mglg-card-title { font-size:17px; font-weight:900; line-height:1.25; margin-bottom:7px; }
