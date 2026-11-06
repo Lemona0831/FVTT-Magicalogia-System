@@ -19,16 +19,17 @@ import { escapeHTML } from "./escape.js";
 const OBS = () => CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER;
 const NONE = () => CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE;
 
-const KIND_RE = { ho: /^\s*(ho|핸드아웃)\s*$/i, enemy: /^\s*(enemy|에너미)\s*$/i };
-export const KINDS = [{ kind: "ho", label: "핸드아웃", folder: "HO" }, { kind: "enemy", label: "에너미", folder: "ENEMY" }];
+const KIND_RE = { ho: /^\s*(ho|핸드아웃)\s*$/i, info: /^\s*(info|정보)\s*$/i, enemy: /^\s*(enemy|에너미)\s*$/i };
+/** 핸드아웃(HO) = 처음부터 배치하는 조사 대상, 정보 = 시나리오 중에 공개되는 정보 항목, 에너미 = 공개용 에너미 데이터 */
+export const KINDS = [{ kind: "ho", label: "핸드아웃", folder: "HO" }, { kind: "info", label: "정보", folder: "INFO" }, { kind: "enemy", label: "에너미", folder: "ENEMY" }];
 
-const folderKind = (f) => (f ? (KIND_RE.ho.test(f.name) ? "ho" : KIND_RE.enemy.test(f.name) ? "enemy" : null) : null);
+const folderKind = (f) => (f ? (KIND_RE.ho.test(f.name) ? "ho" : KIND_RE.info.test(f.name) ? "info" : KIND_RE.enemy.test(f.name) ? "enemy" : null) : null);
 const isJournalFolder = (f) => f.type === "JournalEntry";
 
 /** 이 저널의 종류: "ho" | "enemy" | null (비밀 저널은 목록에서 제외) */
 export function kindOf(j) {
   if (j.getFlag("magicalogia", "handoutSecret")) return null;
-  if (j.getFlag("magicalogia", "handout")) return "ho";
+  if (j.getFlag("magicalogia", "handout")) return j.getFlag("magicalogia", "handout")?.kind === "info" ? "info" : "ho";
   if (j.getFlag("magicalogia", "enemy")) return "enemy";
   return folderKind(j.folder);
 }
@@ -105,15 +106,17 @@ export async function createScenario(title) {
   if (!game.user.isGM) return;
   const top = await Folder.create({ name: String(title || "새 시나리오").trim(), type: "JournalEntry" });
   await Folder.create({ name: "HO", type: "JournalEntry", folder: top.id });
+  await Folder.create({ name: "INFO", type: "JournalEntry", folder: top.id });
   await Folder.create({ name: "ENEMY", type: "JournalEntry", folder: top.id });
-  ui.notifications.info(`시나리오 폴더 '${top.name}' (HO, ENEMY)를 만들었습니다.`);
+  ui.notifications.info(`시나리오 폴더 '${top.name}' (HO, INFO, ENEMY)를 만들었습니다.`);
   return top;
 }
 
-export async function createHandout({ title, pub, secret, talent, scenarioId }) {
+export async function createHandout({ title, pub, secret, talent, scenarioId, kind = "ho" }) {
   if (!game.user.isGM) return;
-  const name = title || "핸드아웃";
-  const folder = await ensureFolder(scenarioId, "ho");
+  const label = KINDS.find((k) => k.kind === kind)?.label ?? "핸드아웃";
+  const name = title || label;
+  const folder = await ensureFolder(scenarioId, kind);
   let secretId = null;
   if (String(secret ?? "").trim()) {
     const s = await JournalEntry.create({
@@ -124,10 +127,10 @@ export async function createHandout({ title, pub, secret, talent, scenarioId }) 
   }
   const j = await JournalEntry.create({
     name, folder, ownership: { default: NONE() }, pages: [page(name, pub)],
-    flags: { magicalogia: { handout: { secretId, talent: String(talent ?? "").trim() }, handoutAt: Date.now() } }
+    flags: { magicalogia: { handout: { secretId, talent: String(talent ?? "").trim(), kind }, handoutAt: Date.now() } }
   });
   if (secretId) await game.journal.get(secretId)?.setFlag("magicalogia", "handoutSecret", j.id);
-  ui.notifications.info("핸드아웃(저널)을 만들었습니다. 공개하기 전에는 GM 만 볼 수 있습니다.");
+  ui.notifications.info(`${label}(저널)을 만들었습니다. 공개하기 전에는 GM 만 볼 수 있습니다.`);
   return j;
 }
 
@@ -145,7 +148,7 @@ export async function createEnemy({ title, pub, scenarioId }) {
 function announce(j, kind, userIds) {
   const names = userIds.map((id) => game.users.get(id)?.name).filter(Boolean);
   ChatMessage.create({
-    content: `<div class="mglg-sess-chat"><b>${kindOf(j) === "enemy" ? "에너미 정보" : "핸드아웃"} ${kind}</b> · ${escapeHTML(j.name)}<br><span>→ ${escapeHTML(names.join(", ") || "전원")}</span></div>`,
+    content: `<div class="mglg-sess-chat"><b>${KINDS.find((k) => k.kind === kindOf(j))?.label ?? "핸드아웃"} ${kind}</b> · ${escapeHTML(j.name)}<br><span>→ ${escapeHTML(names.join(", ") || "전원")}</span></div>`,
     speaker: { alias: "세션" }, whisper: [...new Set([...userIds, ...game.users.filter((u) => u.isGM).map((u) => u.id)])]
   });
 }

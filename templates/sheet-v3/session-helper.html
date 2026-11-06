@@ -5,6 +5,7 @@
     <button type="button" class="mglg-sess-tab {{#if tab.plot}}on{{/if}}" data-tab="plot">플롯</button>
     <button type="button" class="mglg-sess-tab {{#if tab.arch}}on{{/if}}" data-tab="arch">원형</button>
     <button type="button" class="mglg-sess-tab {{#if tab.handout}}on{{/if}}" data-tab="handout">핸드아웃</button>
+    <button type="button" class="mglg-sess-tab {{#if tab.info}}on{{/if}}" data-tab="info">정보</button>
     <button type="button" class="mglg-sess-tab {{#if tab.enemy}}on{{/if}}" data-tab="enemy">에너미</button>
     {{#if isGM}}<button type="button" class="mglg-sess-tab gm {{#if tab.settle}}on{{/if}}" data-tab="settle">정산</button>{{/if}}
     {{#if isGM}}<button type="button" class="mglg-sess-tab gm {{#if tab.gm}}on{{/if}}" data-tab="gm">GM</button>{{/if}}
@@ -24,9 +25,10 @@
     </div>
     <div class="mglg-sess-row">
       {{#if tab.handout}}<button type="button" class="mglg-ho-new mini on">+ 새 핸드아웃</button>{{/if}}
+      {{#if tab.info}}<button type="button" class="mglg-ho-newinfo mini on">+ 새 정보</button>{{/if}}
       {{#if tab.enemy}}<button type="button" class="mglg-ho-newenemy mini on">+ 새 에너미</button>{{/if}}
     </div>
-    <p class="mglg-sess-hint">저널 폴더 '시나리오 / HO / ENEMY' 구조를 씁니다. 사이드바에서 직접 만든 HO·ENEMY 폴더도 인식하고, 그 안의 저널은 그대로 핸드아웃·에너미로 취급합니다(비밀 없이 공개 정보만). 공개한 사람에게만 이름과 내용이 전달되고(저널 열람 권한), 공개하면 그 사람과 GM에게 채팅 알림이 갑니다. 공개 정보를 공개한 플레이어가 지정 특기로 조사해 성공하면 그 사람에게 '비밀'을 공개하세요.</p>
+    <p class="mglg-sess-hint">저널 폴더 '시나리오 / HO / INFO / ENEMY' 구조를 씁니다. 핸드아웃(HO)은 처음 배치하는 조사 대상, 정보(INFO)는 시나리오 중에 공개하는 정보 항목입니다. 사이드바에서 직접 만든 HO·INFO·ENEMY 폴더도 인식하고, 그 안의 저널은 그대로 취급합니다(비밀 없이 공개 정보만). 공개한 사람에게만 이름과 내용이 전달되고(저널 열람 권한), 공개하면 그 사람과 GM에게 채팅 알림이 갑니다. 공개 정보를 공개한 플레이어가 지정 특기로 조사해 성공하면 그 사람에게 '비밀'을 공개하세요.</p>
   </section>
   </div>
   {{/if}}
@@ -72,7 +74,7 @@
   </section>
   {{else}}<p class="mglg-sess-empty">{{#if @root.isGM}}없습니다. 위의 버튼으로 만드세요.{{else}}공개된 것이 없습니다.{{/if}}</p>{{/each}}
   {{/each}}
-  {{#unless hoGroups.length}}<p class="mglg-sess-empty">{{#if tab.enemy}}공개된 에너미 정보가 없습니다.{{else}}공개된 핸드아웃이 없습니다.{{/if}}</p>{{/unless}}
+  {{#unless hoGroups.length}}<p class="mglg-sess-empty">{{#if tab.enemy}}공개된 에너미 정보가 없습니다.{{else}}{{#if tab.info}}공개된 정보가 없습니다.{{else}}공개된 핸드아웃이 없습니다.{{/if}}{{/if}}</p>{{/unless}}
   {{/if}}
 
   {{#if tab.settle}}

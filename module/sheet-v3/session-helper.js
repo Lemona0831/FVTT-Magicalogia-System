@@ -128,11 +128,11 @@ export class SessionHelper extends Application {
     if ((this._tab === "gm" || this._tab === "settle") && !game.user.isGM) this._tab = "status";
     const tab = this._tab ?? "status";
     return {
-      tab: { status: tab === "status", roll: tab === "roll", plot: tab === "plot", arch: tab === "arch", gm: tab === "gm", settle: tab === "settle", handout: tab === "handout", enemy: tab === "enemy" },
-      hoTab: tab === "handout" || tab === "enemy",
+      tab: { status: tab === "status", roll: tab === "roll", plot: tab === "plot", arch: tab === "arch", gm: tab === "gm", settle: tab === "settle", handout: tab === "handout", info: tab === "info", enemy: tab === "enemy" },
+      hoTab: tab === "handout" || tab === "info" || tab === "enemy",
       settle: tab === "settle" ? this._settleRows() : [],
-      hoGroups: tab === "handout" || tab === "enemy" ? await this._handoutRows(tab === "enemy" ? "enemy" : "ho") : [],
-      scenarios: tab === "handout" || tab === "enemy" ? scenarios().map((f) => ({ id: f.id, name: f.name, on: f.id === currentScenario() })) : [],
+      hoGroups: tab === "handout" || tab === "info" || tab === "enemy" ? await this._handoutRows(tab === "enemy" ? "enemy" : tab === "info" ? "info" : "ho") : [],
+      scenarios: tab === "handout" || tab === "info" || tab === "enemy" ? scenarios().map((f) => ({ id: f.id, name: f.name, on: f.id === currentScenario() })) : [],
       scenario: currentScenario(),
       skills: tab === "arch" ? Array.from({ length: 6 }, (_, r) => ({ realm: realmName(r), items: Array.from({ length: 11 }, (_, row) => ({ no: row + 2, name: talentName(r, row) })) })) : [],
       types: tab === "arch" ? await Promise.all(TYPES.map(async (t) => ({ name: t.name, base: effectsToString(parseEffects(await baseEffects(t.name))) }))) : [],
@@ -221,19 +221,20 @@ export class SessionHelper extends Application {
       for (const a of settleActors()) await applyOne(a);
       this.render();
     }));
-    html.find(".mglg-ho-new").on("click", gmOnly(async () => {
+    html.find(".mglg-ho-new, .mglg-ho-newinfo").on("click", gmOnly(async (ev) => {
+      const kind = ev.currentTarget.classList.contains("mglg-ho-newinfo") ? "info" : "ho", kl = kind === "info" ? "정보" : "핸드아웃";
       const r = await Dialog.prompt({
-        title: "새 핸드아웃", rejectClose: false, label: "만들기",
+        title: `새 ${kl}`, rejectClose: false, label: "만들기",
         content: `<form>
-          <div class="form-group"><label>제목</label><input type="text" name="t" placeholder="예: 하루카의 일기장"></div>
+          <div class="form-group"><label>제목</label><input type="text" name="t" placeholder="예: 하루카의 일기장 / 정보 항목 이름"></div>
           <div class="form-group"><label>공개 정보</label><textarea name="p" rows="4" style="width:100%"></textarea></div>
           <div class="form-group"><label>조사 특기</label><input type="text" name="k" placeholder="예: 기억 / 비밀을 알아내는 특기"></div>
-          <div class="form-group"><label>비밀</label><textarea name="s" rows="4" style="width:100%" placeholder="비워 두면 비밀 없는 핸드아웃"></textarea></div>
+          <div class="form-group"><label>비밀</label><textarea name="s" rows="4" style="width:100%" placeholder="비워 두면 비밀 없는 항목"></textarea></div>
           <p class="notes">빈 줄로 문단을 나눕니다. 이미지·서식은 만든 뒤 '편집'에서 넣을 수 있습니다. 공개하기 전에는 GM 만 볼 수 있고, 비밀은 조사에 성공한 사람에게만 따로 공개합니다.</p></form>`,
         callback: (h) => ({ title: String(h.find("[name=t]").val() ?? "").trim(), pub: h.find("[name=p]").val(), talent: h.find("[name=k]").val(), secret: h.find("[name=s]").val() })
       });
       if (!r) return;
-      await createHandout({ ...r, scenarioId: currentScenario() }); this.render();
+      await createHandout({ ...r, kind, scenarioId: currentScenario() }); this.render();
     }));
     html.find(".mglg-ho-newenemy").on("click", gmOnly(async () => {
       const r = await Dialog.prompt({
