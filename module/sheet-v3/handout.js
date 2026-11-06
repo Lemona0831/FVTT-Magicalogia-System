@@ -259,3 +259,37 @@ export function editHandoutText(doc) {
     }
   }, { width: 600 }).render(true);
 }
+
+/** 시나리오 텍스트에서 '●정보 「제목」' / '●HO「제목」' 블록을 뽑는다. 【비밀】 줄 아래는 비밀, '※이 정보에 【비밀】은 없다' 줄은 버린다. ―――·◆·★·다음 ● 에서 블록이 끝난다 */
+export function parseBlocks(text) {
+  const out = [];
+  let cur = null;
+  const flush = () => {
+    if (!cur) return;
+    const pubL = [], secL = []; let sec = false;
+    for (const l of cur.lines) {
+      if (/^\s*【비밀】\s*$/.test(l)) { sec = true; continue; }
+      if (/^\s*※\s*이 정보에 【비밀】은 없다/.test(l)) continue;
+      (sec ? secL : pubL).push(l);
+    }
+    const j = (a) => a.join("\n").replace(/^\s+|\s+$/g, "").replace(/\n{3,}/g, "\n\n");
+    out.push({ kind: cur.kind, title: cur.title, pub: j(pubL), secret: j(secL) });
+    cur = null;
+  };
+  for (const line of String(text ?? "").replace(/\r\n?/g, "\n").split("\n")) {
+    const m = line.match(/^\s*●\s*(정보|HO|핸드아웃)\s*[「『](.+?)[」』]/i);
+    if (m) { flush(); cur = { kind: m[1] === "정보" ? "info" : "ho", title: m[2].trim(), lines: [] }; continue; }
+    if (/^\s*(―{3,}|-{3,}|ー{3,}|◆|★|●)/.test(line)) { flush(); continue; }
+    if (cur) cur.lines.push(line);
+  }
+  flush();
+  return out;
+}
+
+/** 붙여넣은 시나리오 텍스트로 정보·핸드아웃을 한꺼번에 만든다 (GM 이 버튼을 눌렀을 때만) */
+export async function importBlocks(text, scenarioId) {
+  if (!game.user.isGM) return 0;
+  const blocks = parseBlocks(text);
+  for (const b of blocks) await createHandout({ title: b.title, pub: b.pub, secret: b.secret, talent: "", scenarioId, kind: b.kind });
+  return blocks.length;
+}

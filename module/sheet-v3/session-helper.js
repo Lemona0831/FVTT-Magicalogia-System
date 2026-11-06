@@ -12,7 +12,7 @@ import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice
 import { loadBuiltin, tableOptions, rollConfigured } from "./tables.js";
 import { openResistDialog } from "./resist.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
-import { KINDS, visibleItems, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, whoSees, setShown, setShownAll, removeHandout } from "./handout.js";
+import { KINDS, visibleItems, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, parseBlocks, importBlocks, whoSees, setShown, setShownAll, removeHandout } from "./handout.js";
 import { MISSION, calcMerit, prefill, breakdown, settleActors, applyMerit } from "./settle.js";
 
 export const SCENE_TYPES = [
@@ -235,6 +235,21 @@ export class SessionHelper extends Application {
       });
       if (!r) return;
       await createHandout({ ...r, kind, scenarioId: currentScenario() }); this.render();
+    }));
+    html.find(".mglg-ho-import").on("click", gmOnly(async () => {
+      const text = await Dialog.prompt({
+        title: "시나리오 텍스트로 가져오기", rejectClose: false, label: "가져오기",
+        content: `<form><div class="form-group"><label>붙여넣기</label><textarea name="t" rows="14" style="width:100%" placeholder="●정보 「제목」 … / ●HO「제목」 … 형식의 시나리오 텍스트"></textarea></div>
+          <p class="notes">'●정보 「제목」'은 정보로, '●HO「제목」'은 핸드아웃으로 만듭니다. 【비밀】 줄 아래는 비밀, ―――·◆·★ 줄에서 한 항목이 끝납니다. 지금 시나리오의 폴더에 저널이 만들어지며, 공개하기 전에는 GM 만 볼 수 있습니다.</p></form>`,
+        callback: (h) => String(h.find("[name=t]").val() ?? "")
+      });
+      if (!text) return;
+      const found = parseBlocks(text);
+      if (!found.length) return ui.notifications.warn("가져올 항목('●정보 「제목」' 또는 '●HO「제목」')을 찾지 못했습니다.");
+      const ok = await Dialog.confirm({ title: "가져오기 확인", content: `<p>${found.length}개를 만듭니다:</p><ul>${found.map((b) => `<li>${b.kind === "info" ? "정보" : "핸드아웃"} · ${escapeHTML(b.title)}${b.secret ? " (비밀 있음)" : ""}</li>`).join("")}</ul>` });
+      if (!ok) return;
+      const n = await importBlocks(text, currentScenario());
+      ui.notifications.info(`${n}개를 만들었습니다.`); this.render();
     }));
     html.find(".mglg-ho-newenemy").on("click", gmOnly(async () => {
       const r = await Dialog.prompt({

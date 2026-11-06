@@ -27,6 +27,7 @@
       {{#if tab.handout}}<button type="button" class="mglg-ho-new mini on">+ 새 핸드아웃</button>{{/if}}
       {{#if tab.info}}<button type="button" class="mglg-ho-newinfo mini on">+ 새 정보</button>{{/if}}
       {{#if tab.enemy}}<button type="button" class="mglg-ho-newenemy mini on">+ 새 에너미</button>{{/if}}
+      {{#unless tab.enemy}}<button type="button" class="mglg-ho-import mini" title="시나리오 텍스트(●정보 「제목」 …)를 붙여넣어 한꺼번에 만듭니다">붙여넣어 가져오기</button>{{/unless}}
     </div>
     <p class="mglg-sess-hint">저널 폴더 '시나리오 / HO / INFO / ENEMY' 구조를 씁니다. 핸드아웃(HO)은 처음 배치하는 조사 대상, 정보(INFO)는 시나리오 중에 공개하는 정보 항목입니다. 사이드바에서 직접 만든 HO·INFO·ENEMY 폴더도 인식하고, 그 안의 저널은 그대로 취급합니다(비밀 없이 공개 정보만). 공개한 사람에게만 이름과 내용이 전달되고(저널 열람 권한), 공개하면 그 사람과 GM에게 채팅 알림이 갑니다. 공개 정보를 공개한 플레이어가 지정 특기로 조사해 성공하면 그 사람에게 '비밀'을 공개하세요.</p>
   </section>
