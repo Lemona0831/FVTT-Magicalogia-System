@@ -226,7 +226,7 @@
     {{!-- ===================== 핸드아웃 탭 ===================== --}}
     <div class="tab" data-group="primary" data-tab="handout">
       <div class="mglg-ho-intro">
-        <span class="mglg-note">{{#if v3.isGM}}핸드아웃은 세션 도우미에서 만들고 공개합니다{{else}}GM이 나에게 공개한 핸드아웃만 보입니다{{/if}}</span>
+        <span class="mglg-note">{{#if v3.isGM}}이 캐릭터의 플레이어에게 공개한 핸드아웃만 보입니다 (전체 관리는 세션 도우미){{else}}GM이 나에게 공개한 핸드아웃만 보입니다{{/if}}</span>
         <span class="mglg-grow"></span>
         {{#if v3.isGM}}<button type="button" class="mglg-btn mglg-ho-open" title="세션 도우미의 핸드아웃 탭을 엽니다">핸드아웃 관리</button>{{/if}}
       </div>
@@ -250,7 +250,7 @@
               {{#if hasSecret}}
               <section class="mglg-ho3-col sec">
                 <div class="mglg-ho-label">비밀{{#if talent}} · 조사 특기: {{talent}}{{/if}}</div>
-                {{#if @root.v3.isGM}}<div class="mglg-ho3-gmnote {{#unless secretWho}}none{{/unless}}">GM 화면 · {{#if secretWho}}공개된 사람: {{secretWho}}{{else}}아직 아무에게도 공개 안 됨 (플레이어에게는 안 보입니다){{/if}}</div>{{/if}}
+                {{#if gmNote}}<div class="mglg-ho3-gmnote {{#unless secretWho}}none{{/unless}}">GM 화면 · {{#if secretWho}}공개된 사람: {{secretWho}}{{else}}아직 아무에게도 공개 안 됨 (플레이어에게는 안 보입니다){{/if}}</div>{{/if}}
                 {{#if secretShown}}<div class="mglg-hand-body mglg-ho-secret">{{{secretHtml}}}</div>
                 {{else}}<p class="mglg-ho3-lock">🔒 비공개{{#if talent}}<br><small>{{talent}} (으)로 조사하세요</small>{{/if}}</p>{{/if}}
               </section>
@@ -278,7 +278,7 @@
     {{!-- ===================== 에너미 탭 ===================== --}}
     <div class="tab" data-group="primary" data-tab="enemy">
       <div class="mglg-ho-intro">
-        <span class="mglg-note">{{#if v3.isGM}}에너미 정보는 세션 도우미에서 만들고 공개합니다{{else}}GM이 나에게 공개한 에너미 정보만 보입니다{{/if}}</span>
+        <span class="mglg-note">{{#if v3.isGM}}이 캐릭터의 플레이어에게 공개한 에너미 정보만 보입니다 (전체 관리는 세션 도우미){{else}}GM이 나에게 공개한 에너미 정보만 보입니다{{/if}}</span>
         <span class="mglg-grow"></span>
         {{#if v3.isGM}}<button type="button" class="mglg-btn mglg-ho-open" data-tab="enemy" title="세션 도우미의 에너미 탭을 엽니다">핸드아웃 관리</button>{{/if}}
       </div>
@@ -302,7 +302,7 @@
               {{#if hasSecret}}
               <section class="mglg-ho3-col sec">
                 <div class="mglg-ho-label">비밀{{#if talent}} · 조사 특기: {{talent}}{{/if}}</div>
-                {{#if @root.v3.isGM}}<div class="mglg-ho3-gmnote {{#unless secretWho}}none{{/unless}}">GM 화면 · {{#if secretWho}}공개된 사람: {{secretWho}}{{else}}아직 아무에게도 공개 안 됨 (플레이어에게는 안 보입니다){{/if}}</div>{{/if}}
+                {{#if gmNote}}<div class="mglg-ho3-gmnote {{#unless secretWho}}none{{/unless}}">GM 화면 · {{#if secretWho}}공개된 사람: {{secretWho}}{{else}}아직 아무에게도 공개 안 됨 (플레이어에게는 안 보입니다){{/if}}</div>{{/if}}
                 {{#if secretShown}}<div class="mglg-hand-body mglg-ho-secret">{{{secretHtml}}}</div>
                 {{else}}<p class="mglg-ho3-lock">🔒 비공개{{#if talent}}<br><small>{{talent}} (으)로 조사하세요</small>{{/if}}</p>{{/if}}
               </section>

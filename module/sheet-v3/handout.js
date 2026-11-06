@@ -42,6 +42,9 @@ export const secretOf = (j) => {
   return s && (game.user.isGM || s.testUserPermission(game.user, "OBSERVER")) ? s : undefined;
 };
 
+/** 시트용 보기: GM 이 시트를 열면 GM 권한(전부 보임) 대신 '이 시트의 플레이어가 실제로 보는 것'만 보여 준다. as = 그 플레이어들 */
+const seen = (doc, as) => !!doc && (as ? as.some((u) => doc.testUserPermission(u, "OBSERVER")) : game.user.isGM || doc.testUserPermission(game.user, "OBSERVER"));
+
 /** 시나리오 목록: HO / ENEMY 하위 폴더를 가진 최상위 저널 폴더 */
 export function scenarios() {
   const fs = game.folders.filter(isJournalFolder);
@@ -51,9 +54,9 @@ export function scenarios() {
 export const currentScenario = () => { try { return game.settings.get("magicalogia", "v3Session")?.scenario ?? ""; } catch (e) { return ""; } };
 
 /** 내가 볼 수 있는 항목 (GM 은 전부). 지금 시나리오가 정해져 있으면 그 시나리오 것만 */
-export function visibleItems(kind) {
+export function visibleItems(kind, as) {
   const cur = currentScenario();
-  return game.journal.filter((j) => kindOf(j) === kind && (game.user.isGM || j.testUserPermission(game.user, "OBSERVER")) && (!cur || scenarioOf(j) === cur))
+  return game.journal.filter((j) => kindOf(j) === kind && seen(j, as) && (!cur || scenarioOf(j) === cur))
     .sort((a, b) => (a.getFlag("magicalogia", "handoutAt") ?? 0) - (b.getFlag("magicalogia", "handoutAt") ?? 0) || a.sort - b.sort);
 }
 
@@ -62,19 +65,19 @@ export async function journalHTML(j) {
   return TextEditor.enrichHTML(html, { async: true });
 }
 
-async function rowFor(j, selId) {
-  const f = info(j), s = secretOf(j), on = j.id === selId;
+async function rowFor(j, selId, as) {
+  const f = info(j), s0 = f.secretId ? game.journal.get(f.secretId) : undefined, s = seen(s0, as) ? s0 : undefined, on = j.id === selId;
   const row = { id: j.id, name: j.name, hasSecret: !!f.secretId, talent: f.talent, on };
-  if (on) Object.assign(row, { html: await journalHTML(j), secretShown: !!s, secretHtml: s ? await journalHTML(s) : "", secretWho: game.user.isGM ? whoSees(s) : "" });
+  if (on) Object.assign(row, { html: await journalHTML(j), secretShown: !!s, secretHtml: s ? await journalHTML(s) : "", secretWho: game.user.isGM && !as ? whoSees(s) : "", gmNote: game.user.isGM && !as });
   return row;
 }
 
 /** 시트용: [{label, rows}] — 핸드아웃 / 에너미 묶음. 펼친 한 건에만 내용을 붙인다. 비어 있는 묶음은 뺀다 */
-export async function sheetRows(selId) {
+export async function sheetRows(selId, as) {
   const out = [];
   for (const k of KINDS) {
-    const items = visibleItems(k.kind);
-    if (items.length) out.push({ kind: k.kind, label: k.label, rows: await Promise.all(items.map((j) => rowFor(j, selId))) });
+    const items = visibleItems(k.kind, as);
+    if (items.length) out.push({ kind: k.kind, label: k.label, rows: await Promise.all(items.map((j) => rowFor(j, selId, as))) });
   }
   return out;
 }

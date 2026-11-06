@@ -91,6 +91,14 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
   }
 
   /** 라이브 actor.system 을 건드리지 않고 복사본으로 화면용 데이터를 만든다. */
+  /** GM 이 시트를 열 때: 이 캐릭터의 플레이어(없으면 모든 플레이어)가 보는 것만 보여 준다. 플레이어 본인은 undefined */
+  _hoViewers() {
+    if (!game.user.isGM) return undefined;
+    const ps = game.users.filter((u) => !u.isGM);
+    const own = ps.filter((u) => this.actor.testUserPermission(u, "OWNER"));
+    return own.length ? own : ps;
+  }
+
   async getData(options) {
     const context = await super.getData(options);
     const sys = foundry.utils.deepClone(this.actor.system);
@@ -166,7 +174,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
         })),
         ...byType("item").map((i) => ({ id: i.id, kind: "아이템", name: i.name, system: i.system, isItem: true, qty: num(i.system.quantity, 1) }))
       ],
-      ...(await (async () => { const g = await sheetRows(this._hoSel); return { hoGroups: g.filter((x) => x.kind === "ho"), enemyGroups: g.filter((x) => x.kind === "enemy") }; })()),
+      ...(await (async () => { const g = await sheetRows(this._hoSel, this._hoViewers()); return { hoGroups: g.filter((x) => x.kind === "ho"), enemyGroups: g.filter((x) => x.kind === "enemy") }; })()),
       handouts: byType("handout")
         .filter((i) => game.user.isGM || (i.system.visible instanceof Object && i.system.visible[game.user.id]))
         .map((i) => ({
