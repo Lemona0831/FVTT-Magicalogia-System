@@ -193,6 +193,18 @@ export async function removeHandout(j) {
   if (s) await s.delete();
 }
 
+/** 루비 정리: 읽는 법(rt) 안에 끼어든 다른 글자·태그는 루비 바깥(뒤)으로 빼낸다. 붙여넣기·저장 때 구조가 깨진 루비를 고친다 */
+export function cleanRuby(root) {
+  for (const ruby of root.querySelectorAll("ruby")) {
+    let after = ruby;
+    for (const rt of ruby.querySelectorAll("rt")) {
+      for (const el of [...rt.children]) { after.after(el); after = el; }
+    }
+  }
+  return root;
+}
+const cleanHTML = (html) => { const d = document.createElement("div"); d.innerHTML = html; return cleanRuby(d).innerHTML; };
+
 /** 본문 편집기: 보이는 그대로 고치는(WYSIWYG) 창. 글자를 선택하고 도구 막대를 누르면 바로 적용된다 */
 export function editHandoutText(doc) {
   if (!game.user.isGM || !doc) return;
@@ -218,7 +230,7 @@ export function editHandoutText(doc) {
     buttons: {
       ok: { label: "저장", callback: async (h) => {
         const src = h.find(".mglg-hoed-src")[0], wys = h.find(".mglg-hoed-wys")[0];
-        await pg.update({ "text.content": src.style.display === "none" ? wys.innerHTML : src.value, "text.format": CONST.JOURNAL_ENTRY_PAGE_FORMATS?.HTML ?? 1 });
+        await pg.update({ "text.content": cleanHTML(src.style.display === "none" ? wys.innerHTML : src.value), "text.format": CONST.JOURNAL_ENTRY_PAGE_FORMATS?.HTML ?? 1 });
       } },
       no: { label: "취소" }
     },
@@ -231,6 +243,10 @@ export function editHandoutText(doc) {
       let saved = null;
       const keep = () => { const s = getSelection(); if (s.rangeCount && wys.contains(s.anchorNode)) saved = s.getRangeAt(0).cloneRange(); };
       const restore = () => { wys.focus(); if (saved) { const s = getSelection(); s.removeAllRanges(); s.addRange(saved); } };
+      wys.addEventListener("paste", (e) => {
+        const html = e.clipboardData?.getData("text/html"); if (!html) return;
+        e.preventDefault(); document.execCommand("insertHTML", false, cleanHTML(html));
+      });
       document.addEventListener("selectionchange", keep);
       wys.addEventListener("keyup", keep); wys.addEventListener("mouseup", keep);
       const exec = (cmd, val) => { restore(); document.execCommand("styleWithCSS", false, true); document.execCommand(cmd, false, val); keep(); };
@@ -243,7 +259,11 @@ export function editHandoutText(doc) {
           const text = saved?.toString() ?? "";
           if (!text) return ui.notifications.warn("루비를 붙일 글자를 먼저 선택하세요.");
           const rt = await Dialog.prompt({ title: "루비", rejectClose: false, label: "넣기", content: `<form><div class="form-group"><label>'${escapeHTML(text)}' 읽는 법</label><input type="text" name="r" autofocus></div></form>`, callback: (d) => String(d.find("[name=r]").val() ?? "").trim() });
-          if (rt) exec("insertHTML", `<ruby>${escapeHTML(text)}<rp>(</rp><rt>${escapeHTML(rt)}</rt><rp>)</rp></ruby>`);
+          if (rt && saved) {
+            const el = document.createElement("ruby");
+            el.append(text, Object.assign(document.createElement("rp"), { textContent: "(" }), Object.assign(document.createElement("rt"), { textContent: rt }), Object.assign(document.createElement("rp"), { textContent: ")" }));
+            saved.deleteContents(); saved.insertNode(el); saved.setStartAfter(el); saved.collapse(true); restore();
+          }
           return;
         }
         if (act === "html") {
