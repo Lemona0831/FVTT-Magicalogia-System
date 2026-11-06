@@ -274,6 +274,11 @@
             <div class="mglg-hand-body">{{{description}}}</div>
             {{#if secret}}<hr><div class="mglg-hand-body">{{{secret}}}</div>{{/if}}
           </div>
+          {{/each}}
+        </div>
+      </section>
+      {{/if}}
+    </div>
 
     {{!-- ===================== 에너미 탭 ===================== --}}
     <div class="tab" data-group="primary" data-tab="enemy">
@@ -316,11 +321,6 @@
       {{else}}
       <section class="mglg-card"><p class="mglg-note">{{#if v3.isGM}}에너미 정보가 없습니다. '핸드아웃 관리'에서 만드세요.{{else}}공개된 에너미 정보가 없습니다.{{/if}}</p></section>
       {{/each}}
-    </div>
-          {{/each}}
-        </div>
-      </section>
-      {{/if}}
     </div>
   </section>
 </form>
