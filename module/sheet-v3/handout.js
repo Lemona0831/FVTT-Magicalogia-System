@@ -190,7 +190,7 @@ export async function removeHandout(j) {
   if (s) await s.delete();
 }
 
-/** 본문 편집기: 루비·글자색·글꼴·크기를 넣을 수 있는 HTML 편집 창. 글자를 선택하고 버튼을 누르면 그 부분을 감싼다 */
+/** 본문 편집기: 보이는 그대로 고치는(WYSIWYG) 창. 글자를 선택하고 도구 막대를 누르면 바로 적용된다 */
 export function editHandoutText(doc) {
   if (!game.user.isGM || !doc) return;
   const pg = doc.pages.contents.find((p) => p.type === "text");
@@ -198,38 +198,59 @@ export function editHandoutText(doc) {
   const fonts = [...new Set([...Object.keys(CONFIG.fontDefinitions ?? {}), "serif", "sans-serif", "monospace", "cursive"])];
   const content = `<div class="mglg-hoed">
     <div class="mglg-hoed-bar">
-      <span><input type="text" class="rt" placeholder="읽는 법" size="8"><button type="button" data-act="ruby" title="선택한 글자 위에 읽는 법을 얹습니다">루비</button></span>
-      <span><input type="color" class="clr" value="#c0392b"><button type="button" data-act="color">글자색</button></span>
-      <span><select class="fnt">${fonts.map((f) => `<option value="${escapeHTML(f)}">${escapeHTML(f)}</option>`).join("")}</select><button type="button" data-act="font">글꼴</button></span>
-      <span><select class="siz"><option>0.8em</option><option>1.2em</option><option>1.5em</option><option>2em</option></select><button type="button" data-act="size">크기</button></span>
-      <span><button type="button" data-act="b"><b>B</b></button><button type="button" data-act="i"><i>I</i></button><button type="button" data-act="br">줄바꿈</button></span>
+      <button type="button" data-act="bold" title="굵게"><b>B</b></button>
+      <button type="button" data-act="italic" title="기울임"><i>I</i></button>
+      <button type="button" data-act="ruby" title="선택한 글자에 루비(읽는 법)">루비</button>
+      <label title="글자색">색 <input type="color" class="clr" value="#c0392b"></label>
+      <select class="fnt" title="글꼴"><option value="">글꼴</option>${fonts.map((f) => `<option value="${escapeHTML(f)}">${escapeHTML(f)}</option>`).join("")}</select>
+      <select class="siz" title="크기"><option value="">크기</option><option value="2">작게</option><option value="3">보통</option><option value="5">크게</option><option value="6">아주 크게</option></select>
+      <button type="button" data-act="clear" title="선택한 부분의 서식 지우기">서식 지움</button>
+      <button type="button" data-act="html" class="mglg-hoed-htmlbtn" title="HTML 직접 보기/편집">HTML</button>
     </div>
-    <textarea class="src" rows="10" spellcheck="false" style="width:100%;font-family:monospace">${escapeHTML(pg.text?.content ?? "")}</textarea>
-    <div class="mglg-hoed-prev"></div>
-    <p class="notes">글자를 드래그해 선택한 뒤 버튼을 누르면 그 부분에 적용됩니다. 위 칸은 HTML 이라 직접 고칠 수도 있습니다.</p></div>`;
-  const wrap = (ta, open, close) => {
-    const a = ta.selectionStart, b = ta.selectionEnd;
-    ta.value = ta.value.slice(0, a) + open + ta.value.slice(a, b) + close + ta.value.slice(b);
-    ta.focus(); ta.selectionStart = a; ta.selectionEnd = b + open.length + close.length; ta.dispatchEvent(new Event("input"));
-  };
+    <div class="mglg-hoed-wys" contenteditable="true"></div>
+    <textarea class="mglg-hoed-src" spellcheck="false" style="display:none"></textarea>
+    <p class="notes">글자를 드래그로 선택한 뒤 위의 버튼을 누르세요. 결과가 그 자리에서 바로 보입니다.</p></div>`;
   new Dialog({
     title: `${doc.name} 편집`, content,
-    buttons: { ok: { label: "저장", callback: async (h) => { await pg.update({ "text.content": h.find("textarea.src").val(), "text.format": CONST.JOURNAL_ENTRY_PAGE_FORMATS?.HTML ?? 1 }); } }, no: { label: "취소" } },
+    buttons: {
+      ok: { label: "저장", callback: async (h) => {
+        const src = h.find(".mglg-hoed-src")[0], wys = h.find(".mglg-hoed-wys")[0];
+        await pg.update({ "text.content": src.style.display === "none" ? wys.innerHTML : src.value, "text.format": CONST.JOURNAL_ENTRY_PAGE_FORMATS?.HTML ?? 1 });
+      } },
+      no: { label: "취소" }
+    },
     default: "ok",
     render: (h) => {
-      const ta = h.find("textarea.src")[0], prev = h.find(".mglg-hoed-prev");
-      const upd = () => { prev.html(ta.value); };
-      ta.addEventListener("input", upd); upd();
-      h.find(".mglg-hoed-bar button").on("click", (ev) => {
-        const act = ev.currentTarget.dataset.act, v = (c) => h.find(c).val();
-        if (act === "ruby") { const rt = String(v(".rt") ?? "").trim(); if (!rt) return ui.notifications.warn("읽는 법을 먼저 입력하세요."); wrap(ta, "<ruby>", `<rp>(</rp><rt>${escapeHTML(rt)}</rt><rp>)</rp></ruby>`); }
-        else if (act === "color") wrap(ta, `<span style="color:${v(".clr")}">`, "</span>");
-        else if (act === "font") wrap(ta, `<span style="font-family:'${v(".fnt")}'">`, "</span>");
-        else if (act === "size") wrap(ta, `<span style="font-size:${v(".siz")}">`, "</span>");
-        else if (act === "b") wrap(ta, "<strong>", "</strong>");
-        else if (act === "i") wrap(ta, "<em>", "</em>");
-        else if (act === "br") wrap(ta, "", "<br>");
+      const wys = h.find(".mglg-hoed-wys")[0], src = h.find(".mglg-hoed-src")[0];
+      wys.innerHTML = pg.text?.content ?? "";
+      let saved = null;
+      const keep = () => { const s = getSelection(); if (s.rangeCount && wys.contains(s.anchorNode)) saved = s.getRangeAt(0).cloneRange(); };
+      const restore = () => { wys.focus(); if (saved) { const s = getSelection(); s.removeAllRanges(); s.addRange(saved); } };
+      document.addEventListener("selectionchange", keep);
+      wys.addEventListener("keyup", keep); wys.addEventListener("mouseup", keep);
+      const exec = (cmd, val) => { restore(); document.execCommand("styleWithCSS", false, true); document.execCommand(cmd, false, val); keep(); };
+      h.find(".mglg-hoed-bar button").on("mousedown", (e) => e.preventDefault());
+      h.find(".mglg-hoed-bar button").on("click", async (ev) => {
+        const act = ev.currentTarget.dataset.act;
+        if (act === "bold" || act === "italic") return exec(act);
+        if (act === "clear") return exec("removeFormat");
+        if (act === "ruby") {
+          const text = saved?.toString() ?? "";
+          if (!text) return ui.notifications.warn("루비를 붙일 글자를 먼저 선택하세요.");
+          const rt = await Dialog.prompt({ title: "루비", rejectClose: false, label: "넣기", content: `<form><div class="form-group"><label>'${escapeHTML(text)}' 읽는 법</label><input type="text" name="r" autofocus></div></form>`, callback: (d) => String(d.find("[name=r]").val() ?? "").trim() });
+          if (rt) exec("insertHTML", `<ruby>${escapeHTML(text)}<rp>(</rp><rt>${escapeHTML(rt)}</rt><rp>)</rp></ruby>`);
+          return;
+        }
+        if (act === "html") {
+          const showSrc = src.style.display === "none";
+          if (showSrc) { src.value = wys.innerHTML; src.style.display = ""; wys.style.display = "none"; }
+          else { wys.innerHTML = src.value; src.style.display = "none"; wys.style.display = ""; }
+        }
       });
+      h.find(".clr").on("input", (e) => exec("foreColor", e.currentTarget.value));
+      h.find(".fnt").on("change", (e) => { if (e.currentTarget.value) exec("fontName", e.currentTarget.value); e.currentTarget.selectedIndex = 0; });
+      h.find(".siz").on("change", (e) => { if (e.currentTarget.value) exec("fontSize", e.currentTarget.value); e.currentTarget.selectedIndex = 0; });
+      h.closest(".app").one("close", () => document.removeEventListener("selectionchange", keep));
     }
-  }, { width: 560 }).render(true);
+  }, { width: 600 }).render(true);
 }
