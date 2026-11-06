@@ -12,7 +12,7 @@ import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice
 import { loadBuiltin, tableOptions, rollConfigured } from "./tables.js";
 import { openResistDialog } from "./resist.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
-import { KINDS, visibleItems, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, whoSees, setShown, setShownAll, removeHandout } from "./handout.js";
+import { KINDS, visibleItems, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, whoSees, setShown, setShownAll, removeHandout } from "./handout.js";
 import { MISSION, calcMerit, prefill, breakdown, settleActors, applyMerit } from "./settle.js";
 
 export const SCENE_TYPES = [
@@ -272,7 +272,7 @@ export class SessionHelper extends Application {
     }));
     html.find(".mglg-ho-edit").on("click", gmOnly((ev) => {
       const j = hoOf(ev.currentTarget); if (!j) return;
-      (ev.currentTarget.dataset.kind === "secret" ? secretOf(j) : j)?.sheet.render(true);
+      editHandoutText(ev.currentTarget.dataset.kind === "secret" ? secretOf(j) : j);
     }));
     html.find(".mglg-ho-del").on("click", gmOnly(async (ev) => {
       const j = hoOf(ev.currentTarget); if (!j) return;

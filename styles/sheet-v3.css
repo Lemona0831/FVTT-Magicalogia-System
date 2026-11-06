@@ -446,7 +446,7 @@
 .mglg-sess-custom input, .mglg-sess-custom textarea { width: 100%; margin: 4px 0; box-sizing: border-box; }
 .mglg-sess-who { font-size: 13px; }
 /* 가독성 고정: 코어/다른 모듈 CSS 에 색·폭이 덮이지 않게 */
-.mglg-sess, .mglg-sess * { color: var(--ink) !important; text-shadow: none !important; }
+.mglg-sess, .mglg-sess *:not(.mglg-ho-body *) { color: var(--ink) !important; text-shadow: none !important; }
 .mglg-sess .mglg-sess-badge { color: #2a2352 !important; }
 .mglg-sess button.on { color: #fff !important; }
 .mglg-sess-box { background: var(--box) !important; }
@@ -602,3 +602,11 @@
   .mglg-sheet .mglg-hogrp .mglg-ho3-list .mglg-ho3-body { grid-template-columns: 1fr; }
   .mglg-sheet .mglg-hogrp .mglg-ho3-col.sec { padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--line); }
 }
+
+/* 핸드아웃 본문의 루비·색·글꼴을 살린다 */
+.mglg-ho-body, .mglg-hand-body { color: var(--ink); }
+.mglg-ho-body ruby rt, .mglg-hand-body ruby rt { font-size: .55em; }
+.mglg-hoed-bar { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 6px; }
+.mglg-hoed-bar span { display: inline-flex; gap: 3px; align-items: center; }
+.mglg-hoed-bar input[type=color] { width: 30px; height: 24px; padding: 0; }
+.mglg-hoed-prev { margin-top: 6px; padding: 8px; min-height: 40px; max-height: 160px; overflow: auto; border: 1px dashed #888; border-radius: 6px; line-height: 1.8; }
