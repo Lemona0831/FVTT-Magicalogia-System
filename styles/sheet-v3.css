@@ -576,3 +576,29 @@
 .mglg-ho-group.enemy { color: #b3362f; }
 .mglg-ho3-gmnote { font-size: 11px; font-weight: 700; margin: 0 0 4px; padding: 2px 8px; border-radius: 6px; background: rgba(60,120,60,.15); color: #2f6b2f; display: inline-block; }
 .mglg-ho3-gmnote.none { background: rgba(179,54,47,.14); color: #b3362f; }
+
+/* ---- 핸드아웃 탭 재디자인 (시트 전용): 묶음은 제목 줄만, 항목 하나 = 카드 하나, 펼치면 같은 카드 안에 두 칸 ---- */
+.mglg-sheet .mglg-hogrp { display: block; background: none; border: 0; border-top: 0; box-shadow: none; clip-path: none; padding: 0; margin: 0 0 18px; --hoc: var(--accent); }
+.mglg-sheet .mglg-hogrp.enemy { --hoc: #c9453d; }
+.mglg-sheet .mglg-hogrp-head { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; padding-bottom: 5px; border-bottom: 2px solid var(--hoc); font-size: 13px; font-weight: 800; letter-spacing: .08em; color: var(--ink); }
+.mglg-sheet .mglg-hogrp-head em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--sub); }
+.mglg-sheet .mglg-hogrp .mglg-ho3-list { gap: 8px; }
+.mglg-sheet .mglg-hogrp .mglg-ho3 { background: var(--field-bg); border: 1px solid var(--line); border-left: 5px solid var(--hoc); border-radius: 8px; overflow: hidden; }
+.mglg-sheet .mglg-hogrp .mglg-ho3.open { border-color: var(--hoc); }
+.mglg-sheet .mglg-hogrp .mglg-ho3-list .mglg-ho-pick,
+.mglg-sheet .mglg-hogrp .mglg-ho3-list .mglg-ho-pick.on { background: none !important; color: var(--ink) !important; border: 0 !important; border-radius: 0; box-shadow: none; padding: 11px 14px; font-size: 16px; }
+.mglg-sheet .mglg-hogrp .mglg-ho3-list .mglg-ho-pick:hover { background: rgba(127,127,127,.12) !important; }
+.mglg-sheet .mglg-hogrp .mglg-ho3-tag { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: var(--sub); }
+.mglg-sheet .mglg-hogrp .mglg-ho3-caret { color: var(--hoc); opacity: 1; }
+.mglg-sheet .mglg-hogrp .mglg-ho3-list .mglg-ho3-body { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px; gap: 14px; grid-template-columns: 1fr 1fr; }
+.mglg-sheet .mglg-hogrp .mglg-ho3-col { padding: 0; border: 0; }
+.mglg-sheet .mglg-hogrp .mglg-ho3-col.sec { padding: 0 0 0 14px; border-left: 1px solid var(--line); }
+.mglg-sheet .mglg-hogrp .mglg-ho-label { font-size: 11px; font-weight: 800; letter-spacing: .06em; color: var(--sub) !important; opacity: 1; margin: 0 0 6px; }
+.mglg-sheet .mglg-hogrp .mglg-ho3-col .mglg-hand-body { font-size: 14px; line-height: 1.7; color: var(--ink); }
+.mglg-sheet .mglg-hogrp .mglg-ho-secret { border-left: 0; padding-left: 0; }
+.mglg-sheet .mglg-hogrp .mglg-ho3-lock { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 64px; padding: 10px; border: 1px dashed var(--line); border-radius: 6px; text-align: center; color: var(--sub); opacity: 1; }
+.mglg-sheet .mglg-hogrp .mglg-ho3-gmnote { display: block; margin: 0 0 6px; }
+@media (max-width: 620px) {
+  .mglg-sheet .mglg-hogrp .mglg-ho3-list .mglg-ho3-body { grid-template-columns: 1fr; }
+  .mglg-sheet .mglg-hogrp .mglg-ho3-col.sec { padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+}
