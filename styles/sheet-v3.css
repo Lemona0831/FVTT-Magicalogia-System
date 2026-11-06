@@ -406,7 +406,7 @@
 .mglg-tc-col legend { font-size:11px; font-weight:700; padding:0 4px; }
 .mglg-tc-col label { display:flex; align-items:center; gap:5px; font-size:12px; line-height:1.7; cursor:pointer; }
 .mglg-tc-col label input { margin:0; } .mglg-tc-col label .dice { margin-left:auto; font-size:10px; opacity:.55; }
-.mglg-tc-addname { display:flex; gap:4px; margin-top:6px; } .mglg-tc-addname input { flex:1; }
+.mglg-tc-addname { display:flex; gap:4px; margin-top:6px; } .mglg-tc-addname input { flex:1; min-width:0; }
 .mglg-tc-foot { display:flex; justify-content:space-between; }
 
 /* ---------- 저항 판정 창 ---------- */

@@ -154,7 +154,7 @@ export class TablesConfigApp extends FormApplication {
       this.render();
     });
     html.find(".mglg-tc-add-name").on("click", () => {
-      const n = String(html.find(".mglg-tc-name").val() || "").trim();
+      const n = String(html.find(".mglg-tc-input").val() || "").trim();
       if (!n) return;
       if (!this.list.some((e) => e.k === "w" && e.n === n)) this.list.push({ k: "w", n });
       this.render();
