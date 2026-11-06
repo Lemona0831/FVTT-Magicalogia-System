@@ -94,10 +94,10 @@ export class SessionHelper extends Application {
     });
   }
 
-  async _handoutRows() {
+  async _handoutRows(only) {
     const players = game.users.filter((u) => !u.isGM), gm = game.user.isGM;
     const out = [];
-    for (const k of KINDS) {
+    for (const k of KINDS.filter((x) => !only || x.kind === only)) {
       const items = visibleItems(k.kind);
       if (!items.length && !gm) continue;
       const rows = await Promise.all(items.map(async (j) => {
@@ -128,10 +128,11 @@ export class SessionHelper extends Application {
     if ((this._tab === "gm" || this._tab === "settle") && !game.user.isGM) this._tab = "status";
     const tab = this._tab ?? "status";
     return {
-      tab: { status: tab === "status", roll: tab === "roll", plot: tab === "plot", arch: tab === "arch", gm: tab === "gm", settle: tab === "settle", handout: tab === "handout" },
+      tab: { status: tab === "status", roll: tab === "roll", plot: tab === "plot", arch: tab === "arch", gm: tab === "gm", settle: tab === "settle", handout: tab === "handout", enemy: tab === "enemy" },
+      hoTab: tab === "handout" || tab === "enemy",
       settle: tab === "settle" ? this._settleRows() : [],
-      hoGroups: tab === "handout" ? await this._handoutRows() : [],
-      scenarios: tab === "handout" ? scenarios().map((f) => ({ id: f.id, name: f.name, on: f.id === currentScenario() })) : [],
+      hoGroups: tab === "handout" || tab === "enemy" ? await this._handoutRows(tab === "enemy" ? "enemy" : "ho") : [],
+      scenarios: tab === "handout" || tab === "enemy" ? scenarios().map((f) => ({ id: f.id, name: f.name, on: f.id === currentScenario() })) : [],
       scenario: currentScenario(),
       skills: tab === "arch" ? Array.from({ length: 6 }, (_, r) => ({ realm: realmName(r), items: Array.from({ length: 11 }, (_, row) => ({ no: row + 2, name: talentName(r, row) })) })) : [],
       types: tab === "arch" ? await Promise.all(TYPES.map(async (t) => ({ name: t.name, base: effectsToString(parseEffects(await baseEffects(t.name))) }))) : [],
