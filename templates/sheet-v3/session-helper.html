@@ -34,7 +34,7 @@
   <h3 class="mglg-ho-group {{kind}}">{{label}}</h3>
   {{#each rows}}
   <section class="mglg-sess-box mglg-ho" data-id="{{id}}">
-    <h3 class="mglg-ho-head" title="펼치기/접기">{{#if open}}▾{{else}}▸{{/if}} {{name}}{{#if hasSecret}} <span class="mglg-ho-lock">🔒</span>{{/if}}</h3>
+    <h3 class="mglg-ho-head" title="펼치기/접기"><span class="mglg-ho-title">{{#if open}}▾{{else}}▸{{/if}} {{name}}</span>{{#if @root.isGM}}<span class="mglg-ho-quick"><button type="button" class="mglg-ho-all mini {{#if pubAll}}on{{/if}}" data-kind="pub" title="모든 플레이어에게 공개 정보를 보이기/숨기기">공개 정보 전체 공개</button>{{#if hasSecret}}<button type="button" class="mglg-ho-all mini {{#if secAll}}on{{/if}}" data-kind="secret" title="모든 플레이어에게 비밀까지 공개/숨기기">비밀 전체 공개</button>{{/if}}</span>{{/if}}{{#if hasSecret}}<span class="mglg-ho-lock">🔒</span>{{/if}}</h3>
     {{#if open}}
     <div class="mglg-ho3-body">
       <div class="mglg-ho3-col">

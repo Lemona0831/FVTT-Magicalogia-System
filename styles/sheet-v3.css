@@ -605,6 +605,9 @@
 
 /* 핸드아웃 본문의 루비·색·글꼴을 살린다 */
 .mglg-ho-body, .mglg-hand-body { color: var(--ink); }
+.mglg-ho-head { gap: 6px; flex-wrap: wrap; }
+.mglg-ho-title { flex: 1 1 auto; }
+.mglg-ho-quick { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .mglg-ho-body ruby rt, .mglg-hand-body ruby rt { font-size: .55em; }
 .mglg-hoed-bar { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 6px; }
 .mglg-hoed-bar span { display: inline-flex; gap: 3px; align-items: center; }

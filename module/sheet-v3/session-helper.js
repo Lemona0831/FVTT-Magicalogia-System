@@ -266,6 +266,7 @@ export class SessionHelper extends Application {
       await setShown(j, el.dataset.kind, u.id, !isShown(target, u));
     }));
     html.find(".mglg-ho-all").on("click", gmOnly(async (ev) => {
+      ev.stopPropagation();
       const el = ev.currentTarget, j = hoOf(el); if (!j) return;
       const target = el.dataset.kind === "secret" ? secretOf(j) : j;
       await setShownAll(j, el.dataset.kind, !shownToAll(target));
