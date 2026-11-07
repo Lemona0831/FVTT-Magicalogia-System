@@ -4,6 +4,7 @@
  * 파일이 없으면 안내만 띄운다. 아이템은 사용자가 마법을 눌렀을 때만 만들어진다.
  */
 import { escapeHTML } from "./escape.js";
+import { rubyName } from "./spell-card.js";
 
 const DATA_URL = "systems/magicalogia/data/spells.json";
 let _db = null;
@@ -26,12 +27,24 @@ const html = (s) => String(s ?? "").split("\n").filter((l) => l.trim()).map((l) 
 /** 마법 한 건 → ability 아이템 데이터 */
 export function spellToItem(sp) {
   return {
-    name: sp.n, type: "ability", img: "icons/svg/book.svg",
+    // 이름은 한글 명칭(긴급 소환)으로 고정하고, 영어식 이름(콜링)은 읽는 법(루비)으로 flag 에 둔다
+    name: sp.alias || sp.n, type: "ability", img: "icons/svg/book.svg",
+    flags: { magicalogia: { reading: sp.alias ? sp.n : "" } },
     system: {
       type: sp.type, class: sp.cls, talent: sp.talent, target: sp.target, cost: sp.cost, word: sp.word,
-      description: [sp.alias && `<p><b>${escapeHTML(sp.alias)}</b></p>`, sp.summary && `<p><i>${escapeHTML(sp.summary)}</i></p>`, html(sp.effect)].filter(Boolean).join("")
+      description: [sp.summary && `<p><i>${escapeHTML(sp.summary)}</i></p>`, html(sp.effect)].filter(Boolean).join("")
     }
   };
+}
+
+/** 이미 가진 장서 중 영어식 이름(콜링)으로 된 것을 한글 명칭(긴급 소환) + 읽는 법(루비)으로 바꾼다. 사용자가 버튼을 눌렀을 때만 실행 */
+async function normalizeNames(actor, db) {
+  const byName = new Map(db.filter((s) => s.alias).map((s) => [s.n, s]));
+  const ups = actor.items.filter((i) => i.type === "ability" && byName.has(i.name) && !i.getFlag("magicalogia", "reading"))
+    .map((i) => ({ _id: i.id, name: byName.get(i.name).alias, "flags.magicalogia.reading": i.name }));
+  if (!ups.length) return ui.notifications.info("바꿀 장서가 없습니다.");
+  await actor.updateEmbeddedDocuments("Item", ups);
+  ui.notifications.info(`장서 ${ups.length}권의 이름을 한글 명칭 + 루비로 바꿨습니다.`);
 }
 
 export async function openSpellPicker(actor) {
@@ -42,6 +55,7 @@ export async function openSpellPicker(actor) {
     <div class="mglg-sp-bar">
       <input type="search" class="q" placeholder="이름·효과 검색 (예: 소환, 마력)" autofocus>
       <select class="cls"><option value="">전체 분류</option>${classes.map((c) => `<option>${escapeHTML(c)}</option>`).join("")}</select>
+      <button type="button" class="norm" title="이미 가진 장서의 이름을 한글 명칭 + 루비로 정리합니다">이름 정리</button>
       <select class="typ"><option value="">전체 타입</option>${[...new Set(db.map((s) => s.type).filter(Boolean))].map((c) => `<option>${escapeHTML(c)}</option>`).join("")}</select>
     </div>
     <div class="mglg-sp-count"></div>
@@ -58,14 +72,15 @@ export async function openSpellPicker(actor) {
           && (!t || [s.n, s.alias, s.effect, s.summary, s.talent].some((x) => String(x ?? "").toLowerCase().includes(t))));
         count.text(`${hit.length}개${hit.length > 60 ? " (앞의 60개만 표시 — 더 좁혀 보세요)" : ""}`);
         list.html(hit.slice(0, 60).map((s) => {
-          const i = db.indexOf(s), has = actor.items.some((it) => it.type === "ability" && it.name === s.n);
+          const i = db.indexOf(s), has = actor.items.some((it) => it.type === "ability" && it.name === (s.alias || s.n));
           return `<div class="mglg-sp-row${has ? " has" : ""}" data-i="${i}">
-            <div class="mglg-sp-head"><b>${escapeHTML(s.n)}</b>${s.alias ? `<span class="al">${escapeHTML(s.alias)}</span>` : ""}<span class="tag">${escapeHTML(s.cls || "기타")}</span>${has ? `<span class="tag own">보유</span>` : ""}</div>
+            <div class="mglg-sp-head"><b>${s.alias ? rubyName(s.alias, s.n) : escapeHTML(s.n)}</b><span class="tag">${escapeHTML(s.cls || "기타")}</span>${has ? `<span class="tag own">보유</span>` : ""}</div>
             <div class="mglg-sp-meta">${escapeHTML([s.type, s.talent, s.target, s.cost].filter(Boolean).join(" · "))}</div>
             <div class="mglg-sp-eff">${escapeHTML(String(s.effect ?? "").replace(/\n/g, " "))}</div>
             <button type="button" class="mglg-sp-add">+ 장서에 추가</button></div>`;
         }).join("") || `<p class="mglg-sp-none">맞는 마법이 없습니다.</p>`);
       };
+      h.find(".norm").on("click", () => normalizeNames(actor, db));
       q.on("input", draw); cls.on("change", draw); typ.on("change", draw);
       list.on("click", ".mglg-sp-add", async (ev) => {
         const sp = db[Number(ev.currentTarget.closest(".mglg-sp-row").dataset.i)]; if (!sp) return;

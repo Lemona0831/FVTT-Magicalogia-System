@@ -146,7 +146,7 @@
             <div class="mglg-spell">
               <span class="mglg-tag">{{system.type}}</span>
               <div class="mglg-spell-main">
-                <button type="button" class="mglg-link mglg-echo" data-item-id="{{id}}" title="설명을 채팅에 올립니다">{{name}}</button> <span class="mglg-note">{{system.class}}</span>
+                <button type="button" class="mglg-link mglg-echo" data-item-id="{{id}}" title="설명을 채팅에 올립니다">{{#if reading}}<ruby>{{name}}<rp>(</rp><rt>{{reading}}</rt><rp>)</rp></ruby>{{else}}{{name}}{{/if}}</button> <span class="mglg-note">{{system.class}}</span>
                 <span class="mglg-note">{{system.talent}} · {{system.target}} · {{system.cost}}</span>
               </div>
               <div class="mglg-pips mglg-charge-pips">

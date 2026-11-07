@@ -2,6 +2,7 @@ import { escapeHTML } from "./escape.js";
 import { spawnSlips } from "./slip.js";
 import { sheetRows, attendants } from "./handout.js";
 import { openSpellPicker } from "./spell-picker.js";
+import { postSpellCard, spellReading } from "./spell-card.js";
 import { rollTalentCard } from "./roll-card.js";
 import { tableOptions, rollConfigured } from "./tables.js";
 import { openResistDialog } from "./resist.js";
@@ -167,7 +168,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       },
       abilities: byType("ability").map((i) => {
         const charge = num(i.system.charge);
-        return { id: i.id, name: i.name, system: i.system, charge, hasCharge: true, pips: pips(charge, Math.max(5, charge)), wordUsed: !!i.system.word_check };
+        return { id: i.id, name: i.name, reading: spellReading(i), system: i.system, charge, hasCharge: true, pips: pips(charge, Math.max(5, charge)), wordUsed: !!i.system.word_check };
       }),
       relations: [
         ...byType("bond").map((i) => ({
@@ -210,7 +211,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     html.find(".mglg-theme-select").on("change", (ev) => game.settings.set("magicalogia", "v3Theme", ev.currentTarget.value));
     html.find(".mglg-preview-toggle").on("click", () => { this._preview = !this._preview; this.render(); });
     html.find(".mglg-item-edit").on("click", (ev) => this.actor.items.get(ev.currentTarget.dataset.itemId)?.sheet.render(true));
-    html.find(".mglg-echo").on("click", (ev) => this.actor._echoItemDescription(ev.currentTarget.dataset.itemId));
+    html.find(".mglg-echo").on("click", (ev) => { const it = this.actor.items.get(ev.currentTarget.dataset.itemId); return it?.type === "ability" ? postSpellCard(this.actor, it, null) : this.actor._echoItemDescription(ev.currentTarget.dataset.itemId); });
 
     if (!this.isEditable) return;
 
@@ -279,13 +280,16 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     const raw = String(item.system.talent ?? "").trim(), want = raw.replace(/[《》\s]/g, "");
     const cells = [...this.element.find(".mglg-cell")].map((c) => ({ ...c.dataset }));
     const ask = ev.ctrlKey || game.settings.get("magicalogia", "rollAddon");
-    if (!want || want === "없음") return this.actor._echoItemDescription(item.id);
+    if (!want || want === "없음") return postSpellCard(this.actor, item, null);
     let cell = cells.find((c) => c.title === want);
     if (!cell && want === "가변") { // 가변 = 올 랜덤: 분야 1D6, 특기 번호 2D6 으로 특기를 무작위로 정한다
       const r1 = await new Roll("1d6").evaluate(), r2 = await new Roll("2d6").evaluate();
       cell = cells.find((c) => Number(c.realm) === r1.total - 1 && Number(c.row) === r2.total - 2);
-      if (cell) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), rolls: [r1, r2], sound: game.dice3d ? undefined : CONFIG.sounds.dice,
-        content: `<b>${escapeHTML(item.name)}</b> · 무작위 특기 (분야 1D6=${r1.total}, 2D6=${r2.total}) → <b>${escapeHTML(cell.title)}</b>` });
+      if (cell) {
+        await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), rolls: [r1, r2], sound: game.dice3d ? undefined : CONFIG.sounds.dice,
+          content: `<b>${escapeHTML(item.name)}</b> · 무작위 특기 (분야 1D6=${r1.total}, 2D6=${r2.total}) → <b>${escapeHTML(cell.title)}</b>` });
+        return postSpellCard(this.actor, item, { title: `${item.name} · ${cell.title}`, target: cell.target, realm: cell.realm, debuff: cell.debuff === "true", label: `《${cell.title}》로 판정하기`, note: `지정특기 가변 → 무작위로 《${cell.title}》이(가) 정해졌습니다.` });
+      }
     }
     if (!cell) {
       const opts = cells.map((c) => `<option value="${escapeHTML(c.title)}">${escapeHTML(c.title)} (${escapeHTML(c.realm ?? "")} · 목표 ${escapeHTML(c.target)})</option>`).join("");
@@ -297,7 +301,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       cell = cells.find((c) => c.title === pick); if (!cell) return;
     }
     await rollTalentCard(this.actor, { title: `${item.name} · ${cell.title}`, target: Number(cell.target), ask, secret: ev.altKey, debuff: cell.debuff === "true", realm: cell.realm ?? "", theme: resolveTheme() });
-    return this.actor._echoItemDescription(item.id); // 굴린 뒤 마법의 정보(타입·지정특기·목표·코스트)와 효과를 채팅에 올린다
+    return postSpellCard(this.actor, item, null); // 굴린 뒤 마법의 정보(타입·지정특기·목표·코스트)와 효과를 채팅에 올린다
   }
 
   async _onRollSpirit(ev) {
@@ -400,3 +404,14 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     return roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), flavor: formula });
   }
 }
+
+/** 마법 카드의 [판정] 버튼 (가변 등 특기가 정해진 뒤 눌러서 굴린다). 그 액터의 소유자만 누를 수 있다 */
+Hooks.on("renderChatMessage", (message, html) => {
+  html.find(".mglg-spell-judge").on("click", async (ev) => {
+    ev.preventDefault();
+    const d = ev.currentTarget.dataset, actor = game.actors.get(d.actor);
+    if (!actor?.isOwner) return ui.notifications.warn("이 캐릭터의 소유자만 판정할 수 있습니다.");
+    const ask = ev.ctrlKey || game.settings.get("magicalogia", "rollAddon");
+    return rollTalentCard(actor, { title: d.title, target: Number(d.target), ask, secret: ev.altKey, debuff: d.debuff === "true", realm: d.realm ?? "", theme: resolveTheme() });
+  });
+});

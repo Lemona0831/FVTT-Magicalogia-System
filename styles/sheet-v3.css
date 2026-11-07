@@ -660,3 +660,15 @@
 .mglg-sp-eff { font-size: 12px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .mglg-sp-row:hover .mglg-sp-eff { -webkit-line-clamp: unset; }
 .mglg-sp-add { position: absolute; top: 6px; right: 8px; width: auto; padding: 2px 8px; line-height: 1.4; }
+
+/* 마법 사용 채팅 카드 */
+.mglg-spellcard { font-size: 13px; line-height: 1.5; }
+.mglg-spellcard-head { display: flex; align-items: center; gap: 8px; font-size: 18px; margin-bottom: 6px; }
+.mglg-spellcard-head ruby rt, .mglg-sp-head ruby rt { font-size: .5em; font-weight: 400; opacity: .8; }
+.mglg-spellcard-tbl { width: 100%; border-collapse: collapse; text-align: center; margin-bottom: 6px; }
+.mglg-spellcard-tbl th, .mglg-spellcard-tbl td { border: 1px solid #8886; padding: 2px 6px; }
+.mglg-spellcard-tbl th { background: #8883; font-size: 12px; }
+.mglg-spellcard-body p { margin: 0 0 4px; }
+.mglg-spellcard-judge { margin-top: 8px; padding-top: 6px; border-top: 1px dashed #8886; }
+.mglg-spellcard-judge .note { margin: 0 0 6px; font-weight: 700; }
+.mglg-spellcard-judge button { width: 100%; padding: 6px 8px; font-weight: 800; cursor: pointer; }
