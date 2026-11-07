@@ -713,3 +713,9 @@
 .mglg-sp-dialog .mglg-sp-list { display: block; }
 .mglg-sp-dialog .mglg-sp-row { display: block; flex: none; height: auto; min-height: 0; overflow: visible; margin: 0 0 8px; }
 .mglg-sp-dialog .mglg-sp-eff { max-height: none; }
+
+/* 창 크기를 바꾸면 내용이 창을 가득 채우도록: 내용 틀을 창 안에 꽉 붙인다 */
+.mglg-sp-dialog.mglg-sheet .window-content { position: relative; display: block; padding: 0; overflow: hidden; }
+.mglg-sp-dialog .dialog-content { position: static; display: block; margin: 0; padding: 0; height: 100%; }
+.mglg-sp-dialog .dialog-buttons { display: none; }
+.mglg-sp-dialog .mglg-root { position: absolute !important; inset: 0; height: auto !important; margin: 0; overflow: hidden; }
