@@ -9,7 +9,7 @@ import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice
  * 세계 법칙의 본문은 설정에 저장하지 않고 이름만 저장한다. 본문은 data/tables.json 에서 이름으로 찾는다
  * (직접 입력한 법칙만 본문을 함께 저장).
  */
-import { loadBuiltin, tableOptions, rollConfigured } from "./tables.js";
+import { loadBuiltin, tableOptions, rollConfigured, getSceneTables, activeSceneTable, parseSceneTables } from "./tables.js";
 import { openResistDialog } from "./resist.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
 import { KINDS, visibleItems, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, parseBlocks, importBlocks, whoSees, setShown, setShownAll, setShownActor, isShownActor, attendants, removeHandout } from "./handout.js";
@@ -25,7 +25,7 @@ export const PHASES = [
   { id: "main", label: "메인", main: true },
   { id: "climax", label: "클라이맥스" }
 ];
-const DEFAULT_STATE = { sceneType: "drama", phase: "intro", cycle: 1, laws: [], scenario: "", npcs: [] };
+const DEFAULT_STATE = { sceneType: "drama", phase: "intro", cycle: 1, laws: [], scenario: "", npcs: [], sceneTables: [], sceneTable: "" };
 const LAW_TABLE = "세계 법칙 (일람)";
 
 export function getSessionState() {
@@ -156,6 +156,7 @@ export class SessionHelper extends Application {
       laws: st.laws.map((l, i) => ({ i, name: l.name, text: l.text ?? book.get(l.name) ?? "" })),
       lawOptions: [...book.keys()].filter((n) => !inUse.has(n)),
       tables: await tableOptions(),
+      sceneTables: getSceneTables().map((t) => ({ id: t.id, name: t.name, n: t.entries.length, on: t.id === activeSceneTable()?.id })),
       actorName: actor?.name ?? ""
     };
   }
@@ -377,6 +378,26 @@ export class SessionHelper extends Application {
     }));
     html.find(".mglg-sess-law-clear").on("click", gmOnly(async () => saveState({ ...getSessionState(), laws: [] })));
 
+    html.find(".mglg-sc-active").on("change", gmOnly(async (ev) => { await saveState({ ...getSessionState(), sceneTable: ev.currentTarget.value }); this.render(); }));
+    html.find(".mglg-sc-del").on("click", gmOnly(async () => {
+      const t = activeSceneTable(); if (!t) return;
+      if (!(await Dialog.confirm({ title: "장면표 삭제", content: `<p>'${escapeHTML(t.name)}' 장면표를 목록에서 지웁니다.</p>` }))) return;
+      const st = getSessionState(); await saveState({ ...st, sceneTables: getSceneTables().filter((x) => x.id !== t.id), sceneTable: "" }); this.render();
+    }));
+    html.find(".mglg-sc-add").on("click", gmOnly(async () => {
+      const text = await Dialog.prompt({
+        title: "장면표 추가", rejectClose: false, label: "추가",
+        content: `<form><div class="form-group"><label>붙여넣기</label><textarea name="t" rows="14" style="width:100%" placeholder="■해 질 녘의 학생들&#10;1:방과 후. …&#10;2:…"></textarea></div>
+          <p class="notes">'■표 이름' 줄 아래에 '1:내용' '2:내용' … 형식입니다. 여러 표를 한꺼번에 붙여넣어도 됩니다. 플레이어에게는 '장면표' 하나로만 보이고, 지금 쓸 표는 GM 이 위에서 고릅니다.</p></form>`,
+        callback: (h) => String(h.find("[name=t]").val() ?? "")
+      });
+      const found = parseSceneTables(text);
+      if (!found.length) return text ? ui.notifications.warn("표를 찾지 못했습니다. '■이름' 과 '1:내용' 형식을 확인하세요.") : undefined;
+      const st = getSessionState(), cur = getSceneTables();
+      const add = found.map((t) => ({ id: foundry.utils.randomID(), name: t.name, entries: t.entries }));
+      await saveState({ ...st, sceneTables: [...cur, ...add], sceneTable: st.sceneTable || add[0].id });
+      ui.notifications.info(`장면표 ${add.length}개를 추가했습니다.`); this.render();
+    }));
     html.find(".mglg-sess-roll-table").on("click", async () => {
       const value = html.find(".mglg-sess-table").val();
       if (value) rollConfigured(myActor(), value, resolveTheme());

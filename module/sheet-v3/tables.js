@@ -40,19 +40,59 @@ export function getConfig() {
   return Array.isArray(v) ? v.filter((e) => e && (e.k === "b" || e.k === "w") && e.n) : DEFAULT_TABLES.map((e) => ({ ...e }));
 }
 
+/* ---------- 진행 중 장면표 ----------
+ * 시나리오가 장마다 다른 장면표를 쓸 때: GM 이 표들을 세션 도우미에 등록해 두고 '지금 쓸 표'만 바꾼다.
+ * 플레이어 화면에는 '장면표' 하나만 보이고, 굴리면 지금 표로 굴려 채팅에도 '장면표'라고만 나온다 (표 이름·내용은 드러나지 않는다).
+ * 표 내용은 월드 설정 v3Session.sceneTables 에 있다 (롤테이블 문서가 아니라서 플레이어 목록에 나타나지 않는다). */
+const sessionCfg = () => { try { return game.settings.get("magicalogia", "v3Session") ?? {}; } catch (e) { return {}; } };
+export const getSceneTables = () => (Array.isArray(sessionCfg().sceneTables) ? sessionCfg().sceneTables : []);
+export const activeSceneTable = () => { const l = getSceneTables(), id = sessionCfg().sceneTable; return l.find((t) => t.id === id) ?? l[0] ?? null; };
+
+/** '■이름 / 1:본문 / 2:본문 …' 텍스트에서 표들을 뽑는다 (본문이 여러 줄이면 이어 붙인다) */
+export function parseSceneTables(text) {
+  const out = []; let cur = null, last = null;
+  for (const raw of String(text ?? "").replace(/\r\n?/g, "\n").split("\n")) {
+    const line = raw.trim(); if (!line) continue;
+    const h = line.match(/^[■◆●]\s*(.+)$/), e = line.match(/^(\d+)\s*[:：.]\s*(.*)$/);
+    if (h) { cur = { name: h[1].trim(), entries: [] }; out.push(cur); last = null; continue; }
+    if (e) { cur ??= (out[out.push({ name: "장면표", entries: [] }) - 1]); last = { roll: Number(e[1]), text: e[2].trim() }; cur.entries.push(last); continue; }
+    if (last) last.text += (last.text ? " " : "") + line;
+  }
+  return out.filter((t) => t.entries.length);
+}
+
+async function rollScene(actor, theme) {
+  const t = activeSceneTable();
+  if (!t?.entries?.length) return ui.notifications.warn("장면표가 정해져 있지 않습니다. GM 에게 요청하세요.");
+  const sides = t.entries.length, roll = new Roll(`1d${sides}`);
+  await roll.evaluate();
+  const text = t.entries.find((x) => x.roll === roll.total)?.text ?? "(해당 항목 없음)";
+  const nums = diceNumbers(roll), d6 = sides === 6;
+  const content = await renderTemplate("systems/magicalogia/templates/sheet-v3/roll-table-card.html", {
+    theme, actorName: actor?.name ?? "", title: "장면표", formula: roll.formula,
+    dice: d6 ? nums.map((n) => ({ pips: PIPS[n] })) : [], total: roll.total, hideTotal: false, col: "", text, note: ""
+  });
+  const chatData = { user: game.user.id, speaker: ChatMessage.getSpeaker({ actor }), content, rolls: [roll], flags: { magicalogia: { v3Roll: { title: "장면표", total: roll.total, outcome: "success" } } } };
+  ChatMessage.applyRollMode(chatData, game.settings.get("core", "rollMode"));
+  if (!game.dice3d) chatData.sound = CONFIG.sounds.dice;
+  return ChatMessage.create(chatData);
+}
+
 /** 시트 드롭다운용 */
 export async function tableOptions() {
   const db = await loadBuiltin();
-  return getConfig().map((e) => ({
+  const scene = getSceneTables().length ? [{ value: "s:", name: "장면표", missing: false }] : [];
+  return [...scene, ...getConfig().filter((e) => !(e.k === "b" && e.n === "장면표 (기본)" && scene.length)).map((e) => ({
     value: `${e.k}:${e.n}`,
     name: e.n,
     missing: e.k === "b" ? !db.tables.some((t) => t.name === e.n) : !game.tables?.getName(e.n)
-  }));
+  }))];
 }
 
 /** 드롭다운 값("b:이름" / "w:이름")으로 굴린다 */
 export async function rollConfigured(actor, value, theme = "rulebook") {
   const k = value.slice(0, 1), name = value.slice(2);
+  if (k === "s") return rollScene(actor, theme);
   if (k === "w") {
     const table = game.tables?.getName(name);
     if (!table) return ui.notifications.warn(`'${name}' 롤테이블이 없습니다. 같은 이름의 롤테이블을 만들어 주세요.`);
