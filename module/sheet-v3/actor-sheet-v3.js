@@ -233,6 +233,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     html.find(".mglg-slip").on("click", (ev) => {
       spawnSlips([{ actorId: this.actor.id, itemId: ev.currentTarget.dataset.itemId }]);
     });
+    html.find(".mglg-spell-roll").on("click", (ev) => this._onRollSpell(ev));
     html.find(".mglg-spell-pick").on("click", () => openSpellPicker(this.actor));
     html.find(".mglg-slip-all").on("click", () => spawnSlips(this.actor.items.filter((i) => i.type === "ability").map((i) => ({ actorId: this.actor.id, itemId: i.id }))));
     html.find(".mglg-word").on("click", this._onWord.bind(this));
@@ -253,6 +254,27 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     const d = ev.currentTarget.dataset;
     const ask = ev.ctrlKey || game.settings.get("magicalogia", "rollAddon");
     return rollTalentCard(this.actor, { title: d.title, target: Number(d.target), ask, secret: ev.altKey, debuff: d.debuff === "true", realm: d.realm ?? "", theme: resolveTheme() });
+  }
+
+  /** 장서(마법) 판정: 지정특기가 내 특기표에 있으면 그 칸의 목표치로 굴리고, '가변/습득' 처럼 정해지지 않았으면 특기를 고르게 한다. 지정특기가 '없음'이면 설명만 채팅에 올린다 */
+  async _onRollSpell(ev) {
+    ev.preventDefault(); ev.stopPropagation();
+    const item = this.actor.items.get(ev.currentTarget.dataset.itemId); if (!item) return;
+    const raw = String(item.system.talent ?? "").trim(), want = raw.replace(/[《》\s]/g, "");
+    const cells = [...this.element.find(".mglg-cell")].map((c) => ({ ...c.dataset }));
+    const ask = ev.ctrlKey || game.settings.get("magicalogia", "rollAddon");
+    if (!want || want === "없음") return this.actor._echoItemDescription(item.id);
+    let cell = cells.find((c) => c.title === want);
+    if (!cell) {
+      const opts = cells.map((c) => `<option value="${escapeHTML(c.title)}">${escapeHTML(c.title)} (${escapeHTML(c.realm ?? "")} · 목표 ${escapeHTML(c.target)})</option>`).join("");
+      const pick = await Dialog.prompt({
+        title: `${item.name} — 지정특기`, rejectClose: false, label: "판정",
+        content: `<form><p>지정특기가 '${escapeHTML(raw || "미정")}'입니다. 사용할 특기를 고르세요.</p><div class="form-group"><select name="t">${opts}</select></div></form>`,
+        callback: (h) => String(h.find("[name=t]").val() ?? "")
+      });
+      cell = cells.find((c) => c.title === pick); if (!cell) return;
+    }
+    return rollTalentCard(this.actor, { title: `${item.name} · ${cell.title}`, target: Number(cell.target), ask, secret: ev.altKey, debuff: cell.debuff === "true", realm: cell.realm ?? "", theme: resolveTheme() });
   }
 
   async _onRollSpirit(ev) {
