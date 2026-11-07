@@ -708,3 +708,8 @@
 .mglg-sp-dialog .mglg-sp-add { position: absolute; top: 10px; right: 10px; min-height: 28px; }
 .mglg-sp-dialog .mglg-sp-foot { flex: none; display: flex; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
 .mglg-sp-dialog .mglg-sp-none { color: var(--sub); text-align: center; padding: 24px 0; }
+
+/* 목록 행이 찌그러지지 않게: 행은 줄어들지 않고 내용만큼 차지하며, 넘치면 목록이 스크롤된다 */
+.mglg-sp-dialog .mglg-sp-list { display: block; }
+.mglg-sp-dialog .mglg-sp-row { display: block; flex: none; height: auto; min-height: 0; overflow: visible; margin: 0 0 8px; }
+.mglg-sp-dialog .mglg-sp-eff { max-height: none; }
