@@ -260,6 +260,22 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
   async _onRollSpell(ev) {
     ev.preventDefault(); ev.stopPropagation();
     const item = this.actor.items.get(ev.currentTarget.dataset.itemId); if (!item) return;
+    // 룰북(마법 사용 순서): 사용 선언 → 목표 → 코스트 소비 → 지정특기 판정 → 저항 → 효과. 코스트는 판정 전에 내고, 판정에 실패해도 돌려받지 못한다.
+    // 소환·주문은 충전한 마소를 코스트만큼 소비하고, 장비는 충전만 되어 있으면 되고 소비하지 않는다.
+    const costRaw = String(item.system.cost ?? "").trim(), isGear = String(item.system.type ?? "").trim() === "장비";
+    let need = !costRaw || /없음|^[-—]$/.test(costRaw) ? 0 : (costRaw.match(/(\d+)/) ? Number(costRaw.match(/(\d+)/)[1]) : null);
+    if (need === null) { // 코스트가 X 처럼 수치가 정해지지 않은 마법: 이번에 낼 양을 묻는다
+      need = await Dialog.prompt({ title: `${item.name} — 코스트`, rejectClose: false, label: "확인",
+        content: `<form><p>코스트가 '${escapeHTML(costRaw)}'입니다. 이번에 소비할 마소 수를 입력하세요.</p><div class="form-group"><input type="number" name="n" value="1" min="0"></div></form>`,
+        callback: (h) => Math.max(0, Number(h.find("[name=n]").val()) || 0) });
+      if (need === undefined) return;
+    }
+    const have = num(item.system.charge);
+    if (need > have) return ui.notifications.warn(`'${item.name}' 은(는) 충전된 마소가 부족합니다 (필요 ${need}, 충전 ${have}).`);
+    let costNote = "";
+    if (need > 0 && !isGear) { await item.update({ "system.charge": have - need }); costNote = `코스트 ${need} 소비 (충전 ${have} → ${have - need})`; }
+    else if (need > 0) costNote = `장비: 충전 ${have}/${need} — 소비 없음`;
+    if (costNote) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), content: `<b>${escapeHTML(item.name)}</b> · ${escapeHTML(costNote)}` });
     const raw = String(item.system.talent ?? "").trim(), want = raw.replace(/[《》\s]/g, "");
     const cells = [...this.element.find(".mglg-cell")].map((c) => ({ ...c.dataset }));
     const ask = ev.ctrlKey || game.settings.get("magicalogia", "rollAddon");
