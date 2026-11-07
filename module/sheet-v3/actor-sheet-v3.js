@@ -236,7 +236,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       spawnSlips([{ actorId: this.actor.id, itemId: ev.currentTarget.dataset.itemId }]);
     });
     html.find(".mglg-spell-roll").on("click", (ev) => this._onRollSpell(ev));
-    html.find(".mglg-spell-pick").on("click", () => openSpellPicker(this.actor));
+    html.find(".mglg-spell-pick").on("click", () => openSpellPicker(this.actor, resolveTheme()));
     html.find(".mglg-slip-all").on("click", () => spawnSlips(this.actor.items.filter((i) => i.type === "ability").map((i) => ({ actorId: this.actor.id, itemId: i.id }))));
     html.find(".mglg-word").on("click", this._onWord.bind(this));
     html.find(".mglg-item-create").on("click", this._onItemCreate.bind(this));

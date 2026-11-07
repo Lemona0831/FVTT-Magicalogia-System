@@ -47,25 +47,29 @@ async function normalizeNames(actor, db) {
   ui.notifications.info(`장서 ${ups.length}권의 이름을 한글 명칭 + 루비로 바꿨습니다.`);
 }
 
-export async function openSpellPicker(actor) {
+export async function openSpellPicker(actor, theme = "rulebook") {
   const db = await loadSpells();
   if (!db.length) return ui.notifications.warn("마법 데이터(data/spells.json)가 없습니다. 설치본의 data 폴더에 넣어 주세요.");
   const classes = [...new Set(db.map((s) => s.cls || "기타"))];
-  const content = `<div class="mglg-sp">
+  let dlg = null;
+  const content = `<div class="mglg-root theme-${escapeHTML(theme)}"><div class="mglg-sp">
     <div class="mglg-sp-bar">
-      <input type="search" class="q" placeholder="이름·효과 검색 (예: 소환, 마력)" autofocus>
+      <input type="text" class="q" placeholder="이름·효과 검색 (예: 소환, 마력)" autofocus>
       <select class="cls"><option value="">전체 분류</option>${classes.map((c) => `<option>${escapeHTML(c)}</option>`).join("")}</select>
-      <button type="button" class="norm" title="이미 가진 장서의 이름을 한글 명칭 + 루비로 정리합니다">이름 정리</button>
+      <button type="button" class="norm mglg-btn" title="이미 가진 장서의 이름을 한글 명칭 + 루비로 정리합니다">이름 정리</button>
       <select class="typ"><option value="">전체 타입</option>${[...new Set(db.map((s) => s.type).filter(Boolean))].map((c) => `<option>${escapeHTML(c)}</option>`).join("")}</select>
     </div>
     <div class="mglg-sp-count"></div>
     <div class="mglg-sp-list"></div>
-  </div>`;
-  new Dialog({
-    title: `마법 고르기 — ${actor.name}`, content, buttons: { close: { label: "닫기" } }, default: "close",
+    <div class="mglg-sp-foot"><span class="mglg-note">행을 누르면 효과 전체가 펼쳐집니다.</span><span class="mglg-grow"></span><button type="button" class="mglg-btn mglg-sp-close">닫기</button></div>
+  </div></div>`;
+  dlg = new Dialog({
+    title: `마법 고르기 — ${actor.name}`, content, buttons: {},
     render: (h) => {
       const q = h.find(".q"), cls = h.find(".cls"), typ = h.find(".typ"), list = h.find(".mglg-sp-list"), count = h.find(".mglg-sp-count");
       h.find(".q")[0].addEventListener("keydown", (e) => e.stopPropagation());
+      h.find(".mglg-sp-close").on("click", () => dlg.close());
+      h.find(".mglg-sp-list").on("click", ".mglg-sp-row", (ev) => { if (!ev.target.closest(".mglg-sp-add")) ev.currentTarget.classList.toggle("open"); });
       const draw = () => {
         const t = q.val().trim().toLowerCase(), c = cls.val(), ty = typ.val();
         const hit = db.filter((s) => (!c || (s.cls || "기타") === c) && (!ty || s.type === ty)
@@ -77,7 +81,7 @@ export async function openSpellPicker(actor) {
             <div class="mglg-sp-head"><b>${s.alias ? rubyName(s.alias, s.n) : escapeHTML(s.n)}</b><span class="tag">${escapeHTML(s.cls || "기타")}</span>${has ? `<span class="tag own">보유</span>` : ""}</div>
             <div class="mglg-sp-meta">${escapeHTML([s.type, s.talent, s.target, s.cost].filter(Boolean).join(" · "))}</div>
             <div class="mglg-sp-eff">${escapeHTML(String(s.effect ?? "").replace(/\n/g, " "))}</div>
-            <button type="button" class="mglg-sp-add">+ 장서에 추가</button></div>`;
+            <button type="button" class="mglg-sp-add mglg-btn">+ 장서에 추가</button></div>`;
         }).join("") || `<p class="mglg-sp-none">맞는 마법이 없습니다.</p>`);
       };
       h.find(".norm").on("click", () => normalizeNames(actor, db));
@@ -85,10 +89,11 @@ export async function openSpellPicker(actor) {
       list.on("click", ".mglg-sp-add", async (ev) => {
         const sp = db[Number(ev.currentTarget.closest(".mglg-sp-row").dataset.i)]; if (!sp) return;
         await actor.createEmbeddedDocuments("Item", [spellToItem(sp)]);
-        ui.notifications.info(`'${sp.n}' 을(를) 장서에 추가했습니다.`);
+        ui.notifications.info(`'${sp.alias || sp.n}' 을(를) 장서에 추가했습니다.`);
         ev.currentTarget.closest(".mglg-sp-row").classList.add("has");
       });
       draw();
     }
-  }, { width: 560, height: 640, resizable: true, classes: ["mglg-sp-dialog"] }).render(true);
+  }, { width: 600, height: 680, resizable: true, classes: ["mglg-sp-dialog", "mglg-sheet"] });
+  dlg.render(true);
 }

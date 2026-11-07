@@ -683,3 +683,28 @@
 .mglg-sp-dialog .mglg-sp-row { min-width: 0; overflow: hidden; }
 .mglg-sp-dialog .mglg-sp-add { width: auto !important; white-space: nowrap; flex: 0 0 auto; }
 .mglg-sp-dialog .mglg-sp-eff { overflow-wrap: anywhere; }
+
+/* ---- 마법 고르기 창 (시트 테마 적용 + 스크롤) ---- */
+.mglg-sp-dialog.mglg-sheet .window-content { display: flex; flex-direction: column; padding: 0; overflow: hidden; background: var(--bg, #ddd); }
+.mglg-sp-dialog .dialog-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0; }
+.mglg-sp-dialog .mglg-root { flex: 1 1 auto; min-height: 0; height: auto; padding: 12px 14px; }
+.mglg-sp-dialog .mglg-sp { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; height: 100%; }
+.mglg-sp-dialog .mglg-sp-bar { flex: none; }
+.mglg-sp-dialog .mglg-sp-bar .q { background: var(--field-bg); color: var(--ink); border: var(--field-border); border-radius: var(--field-radius); padding: 0 10px; font-size: 14px; }
+.mglg-sp-dialog .mglg-sp-bar select { background: var(--field-bg); color: var(--ink); border: var(--field-border); border-radius: var(--field-radius); padding: 0 6px; font-size: 13px; }
+.mglg-sp-dialog .mglg-sp-count { flex: none; font-size: 12px; color: var(--sub); opacity: 1; }
+.mglg-sp-dialog .mglg-sp-list { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; gap: 8px; padding-right: 4px; scrollbar-width: thin; }
+.mglg-sp-dialog .mglg-sp-row { background: var(--field-bg); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 12px; cursor: pointer; color: var(--ink); }
+.mglg-sp-dialog .mglg-sp-row:hover { border-color: var(--accent); }
+.mglg-sp-dialog .mglg-sp-row.has { opacity: .6; }
+.mglg-sp-dialog .mglg-sp-head { padding-right: 130px; align-items: flex-end; gap: 8px; }
+.mglg-sp-dialog .mglg-sp-head b { font-size: 17px; line-height: 1.7; color: var(--ink); font-family: var(--f-title, inherit); }
+.mglg-sp-dialog .mglg-sp-head ruby rt { font-size: 10px; color: var(--sub); letter-spacing: .02em; }
+.mglg-sp-dialog .mglg-sp-head .tag { background: var(--accent); color: var(--accent-ink); font-size: 11px; padding: 1px 8px; }
+.mglg-sp-dialog .mglg-sp-head .tag.own { background: var(--line); color: var(--ink); }
+.mglg-sp-dialog .mglg-sp-meta { font-size: 12px; font-weight: 700; color: var(--sub); margin: 3px 0 6px; }
+.mglg-sp-dialog .mglg-sp-eff { font-size: 13.5px; line-height: 1.7; color: var(--ink); -webkit-line-clamp: 3; }
+.mglg-sp-dialog .mglg-sp-row.open .mglg-sp-eff { -webkit-line-clamp: unset; display: block; }
+.mglg-sp-dialog .mglg-sp-add { position: absolute; top: 10px; right: 10px; min-height: 28px; }
+.mglg-sp-dialog .mglg-sp-foot { flex: none; display: flex; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.mglg-sp-dialog .mglg-sp-none { color: var(--sub); text-align: center; padding: 24px 0; }
