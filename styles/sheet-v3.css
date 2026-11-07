@@ -635,3 +635,6 @@
 .mglg-sheet .mglg-hogrp .mglg-ho3-tag { margin-left: auto; line-height: 1.35; white-space: nowrap; }
 .mglg-sheet .mglg-hogrp .mglg-hand-body { font-family: "Gothic A1","Malgun Gothic",sans-serif; line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
 .mglg-sheet .mglg-hogrp .mglg-hand-body ruby { ruby-position: over; line-height: 2.2; }
+
+.mglg-npc-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border: 1px dashed currentColor; border-radius: 999px; font-size: 12px; }
+.mglg-ho-toggle.npc::before { content: "NPC "; font-size: 10px; opacity: .7; }

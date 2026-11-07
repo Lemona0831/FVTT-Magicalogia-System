@@ -1,6 +1,6 @@
 import { escapeHTML } from "./escape.js";
 import { spawnSlips } from "./slip.js";
-import { sheetRows } from "./handout.js";
+import { sheetRows, attendants } from "./handout.js";
 import { rollTalentCard } from "./roll-card.js";
 import { tableOptions, rollConfigured } from "./tables.js";
 import { openResistDialog } from "./resist.js";
@@ -96,7 +96,8 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     if (!game.user.isGM) return undefined;
     const ps = game.users.filter((u) => !u.isGM);
     const own = ps.filter((u) => this.actor.testUserPermission(u, "OWNER"));
-    return own.length ? own : ps;
+    if (own.length) return own;
+    return attendants().includes(this.actor.id) ? [] : ps; // 입회 NPC 는 플레이어 시야가 아니라 자기에게 공개된 것만
   }
 
   async getData(options) {
@@ -174,7 +175,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
         })),
         ...byType("item").map((i) => ({ id: i.id, kind: "아이템", name: i.name, system: i.system, isItem: true, qty: num(i.system.quantity, 1) }))
       ],
-      ...(await (async () => { const g = await sheetRows(this._hoSel instanceof Set ? this._hoSel : (this._hoSel = new Set()), this._hoViewers()); return { hoGroups: g.filter((x) => x.kind === "ho"), infoGroups: g.filter((x) => x.kind === "info"), enemyGroups: g.filter((x) => x.kind === "enemy") }; })()),
+      ...(await (async () => { const g = await sheetRows(this._hoSel instanceof Set ? this._hoSel : (this._hoSel = new Set()), this._hoViewers(), this.actor.id); return { hoGroups: g.filter((x) => x.kind === "ho"), infoGroups: g.filter((x) => x.kind === "info"), enemyGroups: g.filter((x) => x.kind === "enemy") }; })()),
       handouts: byType("handout")
         .filter((i) => game.user.isGM || (i.system.visible instanceof Object && i.system.visible[game.user.id]))
         .map((i) => ({

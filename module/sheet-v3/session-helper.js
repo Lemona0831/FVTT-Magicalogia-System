@@ -12,7 +12,7 @@ import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice
 import { loadBuiltin, tableOptions, rollConfigured } from "./tables.js";
 import { openResistDialog } from "./resist.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
-import { KINDS, visibleItems, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, parseBlocks, importBlocks, whoSees, setShown, setShownAll, removeHandout } from "./handout.js";
+import { KINDS, visibleItems, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, parseBlocks, importBlocks, whoSees, setShown, setShownAll, setShownActor, isShownActor, attendants, removeHandout } from "./handout.js";
 import { MISSION, calcMerit, prefill, breakdown, settleActors, applyMerit } from "./settle.js";
 
 export const SCENE_TYPES = [
@@ -25,7 +25,7 @@ export const PHASES = [
   { id: "main", label: "메인", main: true },
   { id: "climax", label: "클라이맥스" }
 ];
-const DEFAULT_STATE = { sceneType: "drama", phase: "intro", cycle: 1, laws: [], scenario: "" };
+const DEFAULT_STATE = { sceneType: "drama", phase: "intro", cycle: 1, laws: [], scenario: "", npcs: [] };
 const LAW_TABLE = "세계 법칙 (일람)";
 
 export function getSessionState() {
@@ -94,8 +94,12 @@ export class SessionHelper extends Application {
     });
   }
 
+  /** 입회 중인 NPC 액터들 */
+  _attendNpcs() { return attendants().map((id) => game.actors.get(id)).filter(Boolean); }
+
   async _handoutRows(only) {
     const players = game.users.filter((u) => !u.isGM), gm = game.user.isGM;
+    const npcs = this._attendNpcs();
     const out = [];
     for (const k of KINDS.filter((x) => !only || x.kind === only)) {
       const items = visibleItems(k.kind);
@@ -110,7 +114,9 @@ export class SessionHelper extends Application {
           secretWho: gm ? whoSees(sj) : "",
           pubAll: shownToAll(j), secAll: shownToAll(sj),
           pubUsers: players.map((u) => ({ id: u.id, name: u.name, on: isShown(j, u) })),
-          secUsers: sj ? players.map((u) => ({ id: u.id, name: u.name, on: isShown(sj, u) })) : []
+          secUsers: sj ? players.map((u) => ({ id: u.id, name: u.name, on: isShown(sj, u) })) : [],
+          pubNpcs: npcs.map((a) => ({ id: a.id, name: a.name, on: isShownActor(j, a.id) })),
+          secNpcs: sj ? npcs.map((a) => ({ id: a.id, name: a.name, on: isShownActor(sj, a.id) })) : []
         };
       }));
       out.push({ kind: k.kind, label: k.label, rows });
@@ -134,6 +140,8 @@ export class SessionHelper extends Application {
       hoGroups: tab === "handout" || tab === "info" || tab === "enemy" ? await this._handoutRows(tab === "enemy" ? "enemy" : tab === "info" ? "info" : "ho") : [],
       scenarios: tab === "handout" || tab === "info" || tab === "enemy" ? scenarios().map((f) => ({ id: f.id, name: f.name, on: f.id === currentScenario() })) : [],
       scenario: currentScenario(),
+      npcs: this._attendNpcs().map((a) => ({ id: a.id, name: a.name })),
+      npcOpts: game.user.isGM && (tab === "handout" || tab === "info" || tab === "enemy") ? game.actors.filter((a) => !attendants().includes(a.id) && !game.users.some((u) => !u.isGM && a.testUserPermission(u, "OWNER"))).map((a) => ({ id: a.id, name: a.name })).sort((a, b) => a.name.localeCompare(b.name, "ko")) : [],
       skills: tab === "arch" ? Array.from({ length: 6 }, (_, r) => ({ realm: realmName(r), items: Array.from({ length: 11 }, (_, row) => ({ no: row + 2, name: talentName(r, row) })) })) : [],
       types: tab === "arch" ? await Promise.all(TYPES.map(async (t) => ({ name: t.name, base: effectsToString(parseEffects(await baseEffects(t.name))) }))) : [],
       zones: placeTargets(), myRole: myRole(), firstA: getFirst() === "A", firstB: getFirst() === "B", firstSide: getFirst(), secondSide: getFirst() === "A" ? "B" : "A", firstName: SIDE[getFirst()], secondName: SIDE[getFirst() === "A" ? "B" : "A"], delegates: game.users.filter((u) => !u.isGM).map((u) => ({ id: u.id, name: u.name, sel: u.id === getDelegate() })), faces: [1, 2, 3, 4, 5, 6], hasZones: hasZones(),
@@ -276,8 +284,18 @@ export class SessionHelper extends Application {
     }));
     html.find(".mglg-ho-scn").on("change", gmOnly(async (ev) => { await saveState({ ...getSessionState(), scenario: ev.currentTarget.value }); }));
     const hoOf = (el) => game.journal.get($(el).closest(".mglg-ho").data("id"));
+    html.find(".mglg-ho-npc-add").on("change", gmOnly(async (ev) => {
+      const id = ev.currentTarget.value; if (!id) return;
+      const st = getSessionState(); await saveState({ ...st, npcs: [...new Set([...(st.npcs ?? []), id])] }); this.render();
+    }));
+    html.find(".mglg-ho-npc-del").on("click", gmOnly(async (ev) => {
+      const id = ev.currentTarget.dataset.actor, st = getSessionState();
+      await saveState({ ...st, npcs: (st.npcs ?? []).filter((x) => x !== id) }); this.render();
+    }));
     html.find(".mglg-ho-toggle").on("click", gmOnly(async (ev) => {
-      const el = ev.currentTarget, j = hoOf(el), u = game.users.get(el.dataset.user); if (!j || !u) return;
+      const el = ev.currentTarget, j = hoOf(el);
+      if (j && el.dataset.actor) { const t = el.dataset.kind === "secret" ? secretOf(j) : j; await setShownActor(j, el.dataset.kind, el.dataset.actor, !isShownActor(t, el.dataset.actor)); this.render(); return; }
+      const u = game.users.get(el.dataset.user); if (!j || !u) return;
       const target = el.dataset.kind === "secret" ? secretOf(j) : j;
       await setShown(j, el.dataset.kind, u.id, !isShown(target, u));
     }));
