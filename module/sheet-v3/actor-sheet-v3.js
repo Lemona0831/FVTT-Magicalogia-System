@@ -296,7 +296,8 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       });
       cell = cells.find((c) => c.title === pick); if (!cell) return;
     }
-    return rollTalentCard(this.actor, { title: `${item.name} · ${cell.title}`, target: Number(cell.target), ask, secret: ev.altKey, debuff: cell.debuff === "true", realm: cell.realm ?? "", theme: resolveTheme() });
+    await rollTalentCard(this.actor, { title: `${item.name} · ${cell.title}`, target: Number(cell.target), ask, secret: ev.altKey, debuff: cell.debuff === "true", realm: cell.realm ?? "", theme: resolveTheme() });
+    return this.actor._echoItemDescription(item.id); // 굴린 뒤 마법의 정보(타입·지정특기·목표·코스트)와 효과를 채팅에 올린다
   }
 
   async _onRollSpirit(ev) {
