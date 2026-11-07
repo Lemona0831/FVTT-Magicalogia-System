@@ -53,7 +53,7 @@ export function breakdown(v) {
 }
 
 export function settleActors() {
-  return game.actors.filter((a) => a.type === "character" && !a.getFlag("magicalogia", "plotDiceActor") && !a.getFlag("magicalogia", "archetypeActor")
+  return game.actors.filter((a) => a.type === "character" && !a.getFlag("magicalogia", "plotDiceActor") && !a.getFlag("magicalogia", "archetypeActor") && !a.getFlag("magicalogia", "slipActor")
     && game.users.some((u) => !u.isGM && a.testUserPermission(u, "OWNER")));
 }
 

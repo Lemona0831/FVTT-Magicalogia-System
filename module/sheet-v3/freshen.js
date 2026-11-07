@@ -17,7 +17,7 @@ async function walk(url, seen, out) {
   if (seen.has(url.href)) return; seen.add(url.href);
   let text = "";
   try {
-    const r = await fetch(url, { cache: "reload" });
+    const r = await fetch(url, { cache: "no-cache" }); // 서버에 재검증만 한다 (안 바뀌었으면 304 로 본문 없이 끝남)
     if (!r.ok) return;
     text = await r.text();
   } catch (e) { return; }

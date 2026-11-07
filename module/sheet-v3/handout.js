@@ -247,6 +247,7 @@ export function editHandoutText(doc) {
     <div class="mglg-hoed-wys" contenteditable="true"></div>
     <textarea class="mglg-hoed-src" spellcheck="false" style="display:none"></textarea>
     <p class="notes">글자를 드래그로 선택한 뒤 위의 버튼을 누르세요. 결과가 그 자리에서 바로 보입니다.</p></div>`;
+  let cleanup = null;
   new Dialog({
     title: `${doc.name} 편집`, content,
     buttons: {
@@ -259,6 +260,7 @@ export function editHandoutText(doc) {
       no: { label: "취소" }
     },
     default: "ok",
+    close: () => cleanup?.(),
     render: (h) => {
       const wys = h.find(".mglg-hoed-wys")[0], src = h.find(".mglg-hoed-src")[0];
       wys.innerHTML = pg.text?.content ?? "";
@@ -301,7 +303,7 @@ export function editHandoutText(doc) {
       h.find(".clr").on("input", (e) => exec("foreColor", e.currentTarget.value));
       h.find(".fnt").on("change", (e) => { if (e.currentTarget.value) exec("fontName", e.currentTarget.value); e.currentTarget.selectedIndex = 0; });
       h.find(".siz").on("change", (e) => { if (e.currentTarget.value) exec("fontSize", e.currentTarget.value); e.currentTarget.selectedIndex = 0; });
-      h.closest(".app").one("close", () => document.removeEventListener("selectionchange", keep));
+      cleanup = () => document.removeEventListener("selectionchange", keep); // Application 은 jQuery close 이벤트를 쏘지 않는다 → Dialog close 콜백에서 제거
     }
   }, { width: 600 }).render(true);
 }

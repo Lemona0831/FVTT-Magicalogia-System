@@ -2,6 +2,7 @@ import { escapeHTML } from "./escape.js";
 import { spawnSlips } from "./slip.js";
 import { sheetRows, attendants } from "./handout.js";
 import { openSpellPicker } from "./spell-picker.js";
+import { ensureFonts } from "./fonts.js";
 import { postSpellCard, spellReading, wordRuleOn, wordCount, WORD_MAX } from "./spell-card.js";
 import { rollTalentCard } from "./roll-card.js";
 import { tableOptions, rollConfigured } from "./tables.js";
@@ -40,6 +41,9 @@ function talentLabel(key) {
   return title !== "" && title != null ? title : game.i18n.localize(key);
 }
 
+/** 다시 그릴 때 스크롤 위치를 보존할 틀 (시트 전체 요소를 훑지 않는다) */
+const SCROLLERS = ".window-content, .mglg-body, .editor-content, .prosemirror, textarea";
+
 export function resolveTheme() {
   let t = "inherit";
   try { t = game.settings.get("magicalogia", "v3Theme"); } catch (e) { /* 미등록 */ }
@@ -75,7 +79,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     const root = this.element?.[0];
     const saved = [];
     if (root) {
-      const els = [root, ...root.querySelectorAll("*")];
+      const els = [root, ...root.querySelectorAll(SCROLLERS)];
       els.forEach((el, i) => {
         if (el.scrollTop > 0 || el.scrollLeft > 0) saved.push({ i, top: el.scrollTop, left: el.scrollLeft, tag: el.tagName, cls: el.className });
       });
@@ -83,7 +87,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     await super._render(force, options);
     const nroot = this.element?.[0];
     if (!nroot || !saved.length) return;
-    const els = [nroot, ...nroot.querySelectorAll("*")];
+    const els = [nroot, ...nroot.querySelectorAll(SCROLLERS)];
     for (const s of saved) {
       // 같은 위치의 같은 요소를 우선, 없으면 태그·클래스가 같은 첫 요소
       let el = els[s.i];
@@ -207,6 +211,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
   /* -------------------------------------------- */
 
   activateListeners(html) {
+    ensureFonts();
     super.activateListeners(html);
     // 읽기만 가능한 동작
     html.find(".mglg-theme-select").on("change", (ev) => game.settings.set("magicalogia", "v3Theme", ev.currentTarget.value));

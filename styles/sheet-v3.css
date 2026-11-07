@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Hahmlet:wght@700;800&family=Gothic+A1:wght@400;500;700&family=Orbit&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Chakra+Petch:wght@600;700&family=Jua&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Black+Han+Sans&family=Space+Grotesk:wght@500;700&display=swap");
+/* 테마 글꼴은 module/sheet-v3/fonts.js 가 v3 화면을 처음 열 때만 불러온다 (모든 접속자 일괄 다운로드 방지) */
 
 /* 시트 v3 전용. 모든 규칙은 .mglg-sheet 아래에만 둔다 (Foundry UI·기존 시트에 영향 없음). */
 

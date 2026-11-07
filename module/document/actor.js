@@ -19,7 +19,6 @@ export class MagicalogiaActor extends Actor {
 
     /** @override */
   async _preUpdate(data, options, userId) {
-    console.log(data);
 
     if ('data' in data && 'talent' in data.system) {
       let table = JSON.parse(JSON.stringify(this.system.talent.table));
@@ -61,7 +60,7 @@ export class MagicalogiaActor extends Actor {
       data.system.talent.table = this._getTalentTable(table, gap, overflowX);
     }
 
-    super._preUpdate(data, options, userId);
+    return super._preUpdate(data, options, userId);
   }
 
   _getTalentTable(table, gap, overflowX) {
@@ -142,7 +141,7 @@ export class MagicalogiaActor extends Actor {
     // GM rolls.
     let chatData = {
         user: game.user.id,
-        speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+        speaker: ChatMessage.getSpeaker({ actor: this }),
         flavor: "<h2><b>" + title + "</b></h2>"
     };
 
@@ -158,7 +157,7 @@ export class MagicalogiaActor extends Actor {
       formula += "-1";
 
     let roll = new Roll(formula);
-    await roll.roll({async: true});
+    await roll.evaluate();
     let d = roll.terms[0].total;
 
     chatData.content = await renderTemplate("systems/magicalogia/templates/roll.html", {
@@ -172,12 +171,10 @@ export class MagicalogiaActor extends Actor {
         num: num
     });
 
-    if (game.dice3d) {
-        game.dice3d.showForRoll(roll, game.user, true, chatData.whisper, chatData.blind).then(displayed => ChatMessage.create(chatData));;
-    } else {
-        chatData.sound = CONFIG.sounds.dice;
-        ChatMessage.create(chatData);
-    }
+    // 메시지를 바로 만들고 굴림을 붙인다 (Dice So Nice 는 메시지 생성 때 스스로 애니메이션한다)
+    chatData.rolls = [roll];
+    if (!game.dice3d) chatData.sound = CONFIG.sounds.dice;
+    ChatMessage.create(chatData);
   }
 
   _echoItemDescription(itemId) {

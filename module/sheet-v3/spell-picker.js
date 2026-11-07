@@ -5,6 +5,7 @@
  */
 import { escapeHTML } from "./escape.js";
 import { rubyName } from "./spell-card.js";
+import { ensureFonts } from "./fonts.js";
 
 const DATA_URL = "systems/magicalogia/data/spells.json";
 let _db = null;
@@ -48,6 +49,7 @@ async function normalizeNames(actor, db) {
 }
 
 export async function openSpellPicker(actor, theme = "rulebook") {
+  ensureFonts();
   const db = await loadSpells();
   if (!db.length) return ui.notifications.warn("마법 데이터(data/spells.json)가 없습니다. 설치본의 data 폴더에 넣어 주세요.");
   const classes = [...new Set(db.map((s) => s.cls || "기타"))];

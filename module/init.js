@@ -59,7 +59,7 @@ Hooks.on("dropCanvasData", async (canvas, data) => {
         const hh = canvas.grid.h / 2;
         const pos = canvas.grid.getSnappedPosition(data.x - hw, data.y - hh);
 
-        const token = (await canvas.scene.createEmbeddedDocuments("Token", [{name: item.name, img: item.img, x: pos.x, y: pos.y}], {}))[0];
+        const token = (await canvas.scene.createEmbeddedDocuments("Token", [{name: item.name, texture: {src: item.img}, x: pos.x, y: pos.y}], {}))[0];
         await token.setFlag("magicalogia", "uuid", data.uuid);
     }
 

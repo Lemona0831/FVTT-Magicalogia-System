@@ -39,11 +39,12 @@
     }
   ],
   "packs": [],
-  "gridDistance": 5,
-  "gridUnits": "ft",
+  "grid": {
+    "distance": 5,
+    "units": "ft"
+  },
   "socket": true,
-  "primaryTokenAttribute": "health",
-  "secondaryTokenAttribute": "sanity",
+  "primaryTokenAttribute": "mana",
   "url": "https://github.com/ksx0330/FVTT-Magicalogia-System",
   "manifest": "https://raw.githubusercontent.com/ksx0330/FVTT-Magicalogia-System/main/system.json",
   "download": "https://codeload.github.com/ksx0330/FVTT-Magicalogia-System/zip/main",

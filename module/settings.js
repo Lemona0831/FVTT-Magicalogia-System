@@ -63,9 +63,8 @@ export class MagicalogiaSettings {
 		});
 
 		Handlebars.registerHelper('doublet', function(arg1, options) {
-			let part = arg1[0];
-			if (part.rolls.length != 2)
-				return "";
+			const part = arg1?.[0];
+			if (!part || part.faces !== 6 || part.rolls?.length !== 2) return ""; // 주사위 없는 굴림·d6 이 아닌 굴림은 더블릿 없음
 
 			let manaList = ["A1", "B1", "C1", "D1", "E1", "F1"];
 			let isDoublet = part.rolls[0].result == part.rolls[1].result;

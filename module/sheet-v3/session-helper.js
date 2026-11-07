@@ -10,6 +10,7 @@ import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice
  * (직접 입력한 법칙만 본문을 함께 저장).
  */
 import { wordRuleOn } from "./spell-card.js";
+import { ensureFonts } from "./fonts.js";
 import { loadBuiltin, tableOptions, rollConfigured, getSceneTables, activeSceneTable, parseSceneTables } from "./tables.js";
 import { openResistDialog } from "./resist.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
@@ -175,6 +176,7 @@ export class SessionHelper extends Application {
   }
 
   activateListeners(html) {
+    ensureFonts();
     super.activateListeners(html);
     const gmOnly = (fn) => (...a) => { if (!game.user.isGM) return ui.notifications.warn("GM 만 바꿀 수 있습니다."); return fn(...a); };
 

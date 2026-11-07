@@ -322,21 +322,20 @@ export class MagicalogiaActorSheet extends ActorSheet {
 
       let chatData = {
         user: game.user.id,
-        speaker: ChatMessage.getSpeaker({ actor: this }),
+        speaker: ChatMessage.getSpeaker({ actor: this.actor }),
         content: `<div class="" data-actor-id=${this.id}>` + `<h2 style='display: flex; padding-bottom: 2px;'>` + title + "</h2>" + description + `</div>`
       };
   
       ChatMessage.create(chatData);
     }
 
-    for (let token of game.scenes.current.tokens) {
-      console.log(token);
-
+    const scene = canvas?.scene ?? game.scenes.viewed;
+    for (let token of scene?.tokens ?? []) {
       if (token.actor != null && token.actor.id == this.actor.id ) {
         if (!state)
-          token.update({"name": this.actor.system.true_look.name, "img": this.actor.system.true_look.img});
+          token.update({"name": this.actor.system.true_look.name, "texture.src": this.actor.system.true_look.img});
         else
-          token.update({"name": this.actor.name, "img": this.actor.img});
+          token.update({"name": this.actor.name, "texture.src": this.actor.img});
       }
     }
 
