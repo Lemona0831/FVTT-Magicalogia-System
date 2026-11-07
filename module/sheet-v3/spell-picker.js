@@ -70,20 +70,33 @@ export async function openSpellPicker(actor, theme = "rulebook") {
       h.find(".q")[0].addEventListener("keydown", (e) => e.stopPropagation());
       h.find(".mglg-sp-close").on("click", () => dlg.close());
       h.find(".mglg-sp-list").on("click", ".mglg-sp-row", (ev) => { if (!ev.target.closest(".mglg-sp-add")) ev.currentTarget.classList.toggle("open"); });
-      const draw = () => {
-        const t = q.val().trim().toLowerCase(), c = cls.val(), ty = typ.val();
-        const hit = db.filter((s) => (!c || (s.cls || "기타") === c) && (!ty || s.type === ty)
-          && (!t || [s.n, s.alias, s.effect, s.summary, s.talent].some((x) => String(x ?? "").toLowerCase().includes(t))));
-        count.text(`${hit.length}개${hit.length > 60 ? " (앞의 60개만 표시 — 더 좁혀 보세요)" : ""}`);
-        list.html(hit.slice(0, 60).map((s) => {
-          const i = db.indexOf(s), has = actor.items.some((it) => it.type === "ability" && it.name === (s.alias || s.n));
-          return `<div class="mglg-sp-row${has ? " has" : ""}" data-i="${i}">
+      // 처음엔 일부만 그리고, 목록 맨 아래까지 내리면 5개씩 더 불러온다 (창이 커서 스크롤이 안 생기면 채워질 때까지 계속 불러온다)
+      const STEP = 5, FIRST = 10;
+      let hit = [], shown = 0;
+      const rowHTML = (s) => {
+        const i = db.indexOf(s), has = actor.items.some((it) => it.type === "ability" && it.name === (s.alias || s.n));
+        return `<div class="mglg-sp-row${has ? " has" : ""}" data-i="${i}">
             <div class="mglg-sp-head"><b>${s.alias ? rubyName(s.alias, s.n) : escapeHTML(s.n)}</b><span class="tag">${escapeHTML(s.cls || "기타")}</span>${has ? `<span class="tag own">보유</span>` : ""}</div>
             <div class="mglg-sp-meta">${escapeHTML([s.type, s.talent, s.target, s.cost].filter(Boolean).join(" · "))}</div>
-            <div class="mglg-sp-eff">${escapeHTML(String(s.effect ?? "").replace(/\n/g, " "))}</div>
+            <div class="mglg-sp-eff">${escapeHTML(String(s.effect ?? "").replace(/[\r\n]+/g, " "))}</div>
             <button type="button" class="mglg-sp-add mglg-btn">+ 장서에 추가</button></div>`;
-        }).join("") || `<p class="mglg-sp-none">맞는 마법이 없습니다.</p>`);
       };
+      const label = () => count.text(`${hit.length}개 중 ${shown}개 표시${shown < hit.length ? " — 아래로 내리면 더 불러옵니다" : ""}`);
+      const more = (n) => {
+        const part = hit.slice(shown, shown + n); if (!part.length) return;
+        list.append(part.map(rowHTML).join("")); shown += part.length; label();
+      };
+      const fill = () => { while (shown < hit.length && list[0].scrollHeight <= list[0].clientHeight + 4) more(STEP); };
+      const draw = () => {
+        const t = q.val().trim().toLowerCase(), c = cls.val(), ty = typ.val();
+        hit = db.filter((s) => (!c || (s.cls || "기타") === c) && (!ty || s.type === ty)
+          && (!t || [s.n, s.alias, s.effect, s.summary, s.talent].some((x) => String(x ?? "").toLowerCase().includes(t))));
+        shown = 0; list.empty(); list[0].scrollTop = 0;
+        if (!hit.length) { list.html(`<p class="mglg-sp-none">맞는 마법이 없습니다.</p>`); count.text("0개"); return; }
+        more(FIRST); fill();
+      };
+      list[0].addEventListener("scroll", () => { if (list[0].scrollTop + list[0].clientHeight >= list[0].scrollHeight - 40) more(STEP); });
+      new ResizeObserver(() => fill()).observe(list[0]);
       h.find(".norm").on("click", () => normalizeNames(actor, db));
       q.on("input", draw); cls.on("change", draw); typ.on("change", draw);
       list.on("click", ".mglg-sp-add", async (ev) => {
