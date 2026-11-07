@@ -65,6 +65,8 @@ function placeTargets() {
     const list = [...(zs[z.key] ?? [])].sort((a, b) => a.y - b.y || a.x - b.x);
     if (list.length > 1) list.forEach((d, i) => out.push({ key: `${z.key}|${d.id}`, label: `${z.label} ${i + 1}` }));
   }
+  // GM 이 플레이어 쪽 입회 칸에 배정돼 있으면(예: 플레이어 입회 3 = GM) 그 칸에도 놓을 수 있게 한다
+  for (const o of observerAreas()) if (o.side === "A" && o.owner === game.user.id) out.push({ key: `A_observer|${o.id}`, label: `${o.label} (내 칸)` });
   return out;
 }
 
