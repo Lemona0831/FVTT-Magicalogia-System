@@ -619,3 +619,10 @@
 .mglg-hoed-src { font-family: monospace; font-size: 12px; }
 .mglg-hoed-wys:focus { outline: 2px solid #3b82f6; }
 .mglg-hoed-wys p { margin: 0 0 .5em; }
+
+/* 핸드아웃 본문 머리글 */
+.mglg-ho-body h2, .mglg-hoed-wys h2 { font-size: 1.35em; margin: .6em 0 .3em; border-bottom: 1px solid currentColor; }
+.mglg-ho-body h3, .mglg-hoed-wys h3 { font-size: 1.15em; margin: .5em 0 .25em; }
+.mglg-ho-body h4, .mglg-hoed-wys h4 { font-size: 1em; margin: .4em 0 .2em; opacity: .85; }
+.mglg-hoed-title { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.mglg-hoed-title input { flex: 1; }

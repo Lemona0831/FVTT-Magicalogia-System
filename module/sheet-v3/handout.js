@@ -212,7 +212,9 @@ export function editHandoutText(doc) {
   if (!pg) return doc.sheet.render(true);
   const fonts = [...new Set([...Object.keys(CONFIG.fontDefinitions ?? {}), "serif", "sans-serif", "monospace", "cursive"])];
   const content = `<div class="mglg-hoed">
+    <div class="form-group mglg-hoed-title"><label>제목</label><input type="text" class="ttl" value="${escapeHTML(doc.name)}"></div>
     <div class="mglg-hoed-bar">
+      <select class="blk" title="머리글(문단 종류)"><option value="">문단</option><option value="p">본문</option><option value="h2">큰 머리글</option><option value="h3">머리글</option><option value="h4">작은 머리글</option></select>
       <button type="button" data-act="bold" title="굵게"><b>B</b></button>
       <button type="button" data-act="italic" title="기울임"><i>I</i></button>
       <button type="button" data-act="ruby" title="선택한 글자에 루비(읽는 법)">루비</button>
@@ -230,6 +232,8 @@ export function editHandoutText(doc) {
     buttons: {
       ok: { label: "저장", callback: async (h) => {
         const src = h.find(".mglg-hoed-src")[0], wys = h.find(".mglg-hoed-wys")[0];
+        const nm = String(h.find(".ttl").val() ?? "").trim();
+        if (nm && nm !== doc.name) await doc.update({ name: nm });
         await pg.update({ "text.content": cleanHTML(src.style.display === "none" ? wys.innerHTML : src.value), "text.format": CONST.JOURNAL_ENTRY_PAGE_FORMATS?.HTML ?? 1 });
       } },
       no: { label: "취소" }
@@ -240,6 +244,7 @@ export function editHandoutText(doc) {
       wys.innerHTML = pg.text?.content ?? "";
       // 엔터·Esc 가 대화창의 저장/닫기로 번역되지 않게 한다 (엔터 = 줄바꿈)
       for (const el of [wys, src]) el.addEventListener("keydown", (e) => e.stopPropagation());
+      h.find(".ttl")[0].addEventListener("keydown", (e) => e.stopPropagation());
       let saved = null;
       const keep = () => { const s = getSelection(); if (s.rangeCount && wys.contains(s.anchorNode)) saved = s.getRangeAt(0).cloneRange(); };
       const restore = () => { wys.focus(); if (saved) { const s = getSelection(); s.removeAllRanges(); s.addRange(saved); } };
@@ -272,6 +277,7 @@ export function editHandoutText(doc) {
           else { wys.innerHTML = src.value; src.style.display = "none"; wys.style.display = ""; }
         }
       });
+      h.find(".blk").on("change", (e) => { if (e.currentTarget.value) exec("formatBlock", e.currentTarget.value); e.currentTarget.selectedIndex = 0; });
       h.find(".clr").on("input", (e) => exec("foreColor", e.currentTarget.value));
       h.find(".fnt").on("change", (e) => { if (e.currentTarget.value) exec("fontName", e.currentTarget.value); e.currentTarget.selectedIndex = 0; });
       h.find(".siz").on("change", (e) => { if (e.currentTarget.value) exec("fontSize", e.currentTarget.value); e.currentTarget.selectedIndex = 0; });
