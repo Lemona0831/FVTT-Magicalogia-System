@@ -20,7 +20,7 @@ export const rubyName = (name, reading) => (reading
 /**
  * @param judge  { title, target, realm, debuff, label, note } | null — 있으면 카드에 판정 버튼을 단다
  */
-export async function postSpellCard(actor, item, judge = null) {
+export async function postSpellCard(actor, item, judge = null, extraNote = "") {
   const s = item.system ?? {};
   const row = (k, v) => `<tr><th>${k}</th><td>${escapeHTML(v ?? "") || "—"}</td></tr>`;
   const btn = judge
@@ -32,6 +32,6 @@ export async function postSpellCard(actor, item, judge = null) {
       <tr><th>타입</th><th>지정특기</th><th>목표</th><th>코스트</th></tr>
       <tr><td>${escapeHTML(s.type) || "—"}</td><td>${escapeHTML(s.talent) || "—"}</td><td>${escapeHTML(s.target) || "—"}</td><td>${escapeHTML(s.cost) || "—"}</td></tr>
     </tbody></table>
-    <div class="mglg-spellcard-body">${s.description ?? ""}</div>${btn}</div>`;
+    <div class="mglg-spellcard-body">${s.description ?? ""}</div>${extraNote ? `<p class="note">${escapeHTML(extraNote)}</p>` : ""}${btn}</div>`;
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content });
 }

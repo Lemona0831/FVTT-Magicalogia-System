@@ -268,28 +268,12 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     ev.preventDefault(); ev.stopPropagation();
     const item = this.actor.items.get(ev.currentTarget.dataset.itemId); if (!item) return;
     // 룰북(주구 규칙, 선택): 소환·주문은 사용 선언 때 주구를 낭독하면 낭독 효과 하나를 쓸 수 있다. 같은 마법은 한 세션에 한 번, 낭독 효과는 한 세션에 최대 3회.
-    let wordMod = 0;
+    let wordMod = 0, wordNote = "";
     const type0 = String(item.system.type ?? "").trim();
-    if (wordRuleOn() && String(item.system.word ?? "").trim() && type0 !== "장비" && !item.system.word_check) {
-      if (wordCount(this.actor) >= WORD_MAX) ui.notifications.info(`이번 세션의 주구 낭독 효과(${WORD_MAX}회)를 모두 사용했습니다.`);
-      else {
-        const pick = await new Promise((resolve) => new Dialog({
-          title: `${item.name} — 주구 낭독`, close: () => resolve(null),
-          content: `<p><b>${escapeHTML(item.system.word)}</b></p><p>주구를 낭독하면 낭독 효과 하나를 쓸 수 있습니다 (이번 세션 ${wordCount(this.actor)}/${WORD_MAX}회 사용).</p>`,
-          buttons: {
-            judge: { label: "판정 +1", callback: () => resolve("judge") },
-            resist: { label: "저항 판정 −1", callback: () => resolve("resist") },
-            mana: { label: "자기 영역 마소 1점", callback: () => resolve("mana") },
-            none: { label: "낭독 안 함", callback: () => resolve(null) }
-          }, default: "none"
-        }).render(true));
-        if (pick) {
-          await item.update({ "system.word_check": true });
-          const fx = { judge: "이 마법의 판정에 +1", resist: "이 주문에 대한 저항 판정에 −1", mana: "자기 영역의 마소 1점 획득" }[pick];
-          await ChatMessage.create({ user: game.user.id, speaker: ChatMessage.getSpeaker({ actor: this.actor }), content: `<h3><b>${escapeHTML(item.name)}</b> · 주구 낭독</h3><b>${escapeHTML(item.system.word)}</b><p>낭독 효과: ${fx}</p>` });
-          if (pick === "judge") wordMod = 1;
-        }
-      }
+    if (wordRuleOn() && String(item.system.word ?? "").trim() && type0 !== "장비" && !item.system.word_check && wordCount(this.actor) < WORD_MAX) {
+      const pick = await this._recite(item);
+      if (pick === "judge") wordMod = 1;
+      if (pick === "resist") wordNote = "주구 낭독: 이 주문에 대한 저항 판정에 −1";
     }
     // 룰북(마법 사용 순서): 사용 선언 → 목표 → 코스트 소비 → 지정특기 판정 → 저항 → 효과. 코스트는 판정 전에 내고, 판정에 실패해도 돌려받지 못한다.
     // 소환·주문은 충전한 마소를 코스트만큼 소비하고, 장비는 충전만 되어 있으면 되고 소비하지 않는다.
@@ -310,7 +294,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     const raw = String(item.system.talent ?? "").trim(), want = raw.replace(/[《》\s]/g, "");
     const cells = [...this.element.find(".mglg-cell")].map((c) => ({ ...c.dataset }));
     const ask = ev.ctrlKey || game.settings.get("magicalogia", "rollAddon");
-    if (!want || want === "없음") return postSpellCard(this.actor, item, null);
+    if (!want || want === "없음") return postSpellCard(this.actor, item, null, wordNote);
     let cell = cells.find((c) => c.title === want);
     if (!cell && want === "가변") { // 가변 = 올 랜덤: 분야 1D6, 특기 번호 2D6 으로 특기를 무작위로 정한다
       const r1 = await new Roll("1d6").evaluate(), r2 = await new Roll("2d6").evaluate();
@@ -318,7 +302,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       if (cell) {
         await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), rolls: [r1, r2], sound: game.dice3d ? undefined : CONFIG.sounds.dice,
           content: `<b>${escapeHTML(item.name)}</b> · 무작위 특기 (분야 1D6=${r1.total}, 2D6=${r2.total}) → <b>${escapeHTML(cell.title)}</b>` });
-        return postSpellCard(this.actor, item, { title: `${item.name} · ${cell.title}`, target: cell.target, realm: cell.realm, debuff: cell.debuff === "true", label: `《${cell.title}》로 판정하기`, modifier: wordMod, note: `지정특기 가변 → 무작위로 《${cell.title}》이(가) 정해졌습니다.` });
+        return postSpellCard(this.actor, item, { title: `${item.name} · ${cell.title}`, target: cell.target, realm: cell.realm, debuff: cell.debuff === "true", label: `《${cell.title}》로 판정하기`, modifier: wordMod, note: `지정특기 가변 → 무작위로 《${cell.title}》이(가) 정해졌습니다.${wordNote ? ` · ${wordNote}` : ""}` });
       }
     }
     if (!cell) {
@@ -331,7 +315,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       cell = cells.find((c) => c.title === pick); if (!cell) return;
     }
     await rollTalentCard(this.actor, { title: `${item.name} · ${cell.title}`, target: Number(cell.target), ask: ask && !wordMod, modifier: wordMod || null, secret: ev.altKey, debuff: cell.debuff === "true", realm: cell.realm ?? "", theme: resolveTheme() });
-    return postSpellCard(this.actor, item, null); // 굴린 뒤 마법의 정보(타입·지정특기·목표·코스트)와 효과를 채팅에 올린다
+    return postSpellCard(this.actor, item, null, wordNote); // 굴린 뒤 마법의 정보(타입·지정특기·목표·코스트)와 효과를 채팅에 올린다
   }
 
   async _onRollSpirit(ev) {
@@ -395,12 +379,54 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     return item.update({ "system.charge": next });
   }
 
+  /**
+   * 주구 낭독 (룰북 18.03 주구, 선택 규칙).
+   * 타이밍: 소환·주문 = 사용 선언 때, 장비 = 그 PC가 등장한 드라마 장면에서.
+   * 낭독 효과 중 하나: 그 마법의 판정 +1 / 그 주문에 대한 저항 판정 −1 / 자기 영역의 마소 1점 획득.
+   * 같은 마법의 낭독 효과는 한 세션에 한 번(주구 칸 체크), 낭독 효과는 한 세션에 최대 3회.
+   * 낭독 타이밍에 얻은 마소는 바로 충전해서 모자란 코스트를 메울 수 있다 (p94 옆주).
+   * 【침묵】으로 걸린 「봉인」 동안은 낭독 효과를 쓸 수 없다.
+   * @returns "judge" | "resist" | "mana" | null
+   */
+  async _recite(item) {
+    const used = wordCount(this.actor);
+    if (item.system.word_check) { ui.notifications.info(`'${item.name}' 의 주구는 이번 세션에 이미 낭독했습니다.`); return null; }
+    if (used >= WORD_MAX) { ui.notifications.warn(`이번 세션의 주구 낭독 효과(${WORD_MAX}회)를 모두 사용했습니다.`); return null; }
+    const type = String(item.system.type ?? "").trim(), isGear = type === "장비";
+    const buttons = { judge: { label: "판정 +1", callback: () => "judge" } };
+    if (type === "주문") buttons.resist = { label: "저항 판정 −1", callback: () => "resist" };
+    buttons.mana = { label: "자기 영역 마소 1점", callback: () => "mana" };
+    buttons.none = { label: "낭독 안 함", callback: () => null };
+    const seal = this.actor.system.status?.seal
+      ? `<p class="mglg-warn">「봉인」 상태입니다. 【침묵】으로 걸린 봉인이라면 회복할 때까지 낭독 효과를 쓸 수 없습니다.</p>` : "";
+    const when = isGear ? "장비의 주구는 이 PC가 등장한 드라마 장면에서 낭독합니다." : `${escapeHTML(type || "마법")}의 주구는 사용 선언 때 낭독합니다.`;
+    const pick = await new Promise((resolve) => {
+      for (const b of Object.values(buttons)) { const f = b.callback; b.callback = () => resolve(f()); }
+      new Dialog({ title: `${item.name} — 주구 낭독`, close: () => resolve(null), buttons, default: "none",
+        content: `<p><b>${escapeHTML(item.system.word ?? "")}</b></p><p>${when} 낭독 효과 하나를 고르세요 (이번 세션 ${used}/${WORD_MAX}회 사용, 같은 마법은 세션에 한 번).</p>${seal}` }).render(true);
+    });
+    if (!pick) return null;
+    await item.update({ "system.word_check": true });
+    const fx = { judge: isGear ? "이 마법을 사용하기 위한 판정에 +1" : "이 마법의 판정에 +1", resist: "이 주문에 대한 저항 판정에 −1", mana: "자기 영역의 마소 1점 획득" }[pick];
+    let extra = "";
+    if (pick === "mana") {
+      const ok = await Dialog.confirm({ title: `${item.name} — 마소 1점`, rejectClose: false, defaultYes: true,
+        content: `<p>얻은 마소 1점을 <b>${escapeHTML(item.name)}</b> 에 바로 충전할까요?</p><p class="mglg-note">코스트 속성이 자기 영역이거나 「전」인 마법에만 충전할 수 있습니다. '아니오'를 고르면 채팅에만 남기니, 다른 마법에 직접 충전하세요.</p>` });
+      if (ok) { const c = num(item.system.charge) + 1; await item.update({ "system.charge": c }); extra = ` → ${escapeHTML(item.name)} 에 충전 (충전 ${c})`; }
+    }
+    await ChatMessage.create({ user: game.user.id, speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+      content: `<h3><b>${escapeHTML(item.name)}</b> · 주구 낭독</h3><b>${escapeHTML(item.system.word ?? "")}</b><p>낭독 효과: ${fx}${extra} <span class="mglg-note">(이번 세션 ${used + 1}/${WORD_MAX})</span></p>` });
+    return pick;
+  }
+
   async _onWord(ev) {
     ev.preventDefault();
     const item = this.actor.items.get(ev.currentTarget.dataset.itemId);
     if (!item) return;
-    ev.currentTarget.classList.toggle("on"); // 즉시 반응
-    if (item.system.word_check) return item.update({ "system.word_check": false });
+    if (item.system.word_check) { ev.currentTarget.classList.remove("on"); return item.update({ "system.word_check": false }); } // 잘못 누른 체크는 그냥 푼다
+    // 주구 규칙을 쓰면: 낭독 효과를 고르게 한다 (장비는 이 칸으로 드라마 장면에서 낭독한다)
+    if (wordRuleOn()) return this._recite(item);
+    ev.currentTarget.classList.add("on"); // 즉시 반응
     await item.update({ "system.word_check": true });
     return ChatMessage.create({
       user: game.user.id, speaker: ChatMessage.getSpeaker({ actor: this.actor }),

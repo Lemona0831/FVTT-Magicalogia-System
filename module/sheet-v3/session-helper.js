@@ -399,6 +399,15 @@ export class SessionHelper extends Application {
     }));
     html.find(".mglg-sess-law-clear").on("click", gmOnly(async () => saveState({ ...getSessionState(), laws: [] })));
 
+    html.find(".mglg-word-reset").on("click", gmOnly(async () => {
+      const pcs = game.actors.filter((a) => a.hasPlayerOwner && a.items.some((i) => i.type === "ability" && i.system.word_check));
+      const n = pcs.reduce((k, a) => k + a.items.filter((i) => i.type === "ability" && i.system.word_check).length, 0);
+      if (!n) return ui.notifications.info("체크된 주구 칸이 없습니다.");
+      const ok = await Dialog.confirm({ title: "주구 칸 비우기", content: `<p>플레이어 캐릭터 ${pcs.length}명의 주구 칸 ${n}개를 비웁니다. (새 세션을 시작할 때)</p>`, rejectClose: false });
+      if (!ok) return;
+      for (const a of pcs) await a.updateEmbeddedDocuments("Item", a.items.filter((i) => i.type === "ability" && i.system.word_check).map((i) => ({ _id: i.id, "system.word_check": false })));
+      ui.notifications.info(`주구 칸 ${n}개를 비웠습니다.`);
+    }));
     html.find(".mglg-wordrule").on("change", gmOnly(async (ev) => { await saveState({ ...getSessionState(), wordRule: ev.currentTarget.checked }); this.render(); }));
     html.find(".mglg-sc-active").on("change", gmOnly(async (ev) => { await saveState({ ...getSessionState(), sceneTable: ev.currentTarget.value }); this.render(); }));
     html.find(".mglg-sc-del").on("click", gmOnly(async () => {
