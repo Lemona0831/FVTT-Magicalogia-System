@@ -2,7 +2,7 @@ import { escapeHTML } from "./escape.js";
 import { spawnSlips } from "./slip.js";
 import { sheetRows, attendants } from "./handout.js";
 import { openSpellPicker } from "./spell-picker.js";
-import { postSpellCard, spellReading } from "./spell-card.js";
+import { postSpellCard, spellReading, wordRuleOn, wordCount, WORD_MAX } from "./spell-card.js";
 import { rollTalentCard } from "./roll-card.js";
 import { tableOptions, rollConfigured } from "./tables.js";
 import { openResistDialog } from "./resist.js";
@@ -166,6 +166,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
         realms, rows, overflowX, curiosity,
         spirit: { name: talent.spirit_talent?.name ?? "", misfortune: spiritMis, target: spiritMis ? 12 : 6 }
       },
+      wordRule: wordRuleOn(), wordCount: wordCount(this.actor), wordMax: WORD_MAX,
       abilities: byType("ability").map((i) => {
         const charge = num(i.system.charge);
         return { id: i.id, name: i.name, reading: spellReading(i), system: i.system, charge, hasCharge: true, pips: pips(charge, Math.max(5, charge)), wordUsed: !!i.system.word_check };
@@ -261,6 +262,30 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
   async _onRollSpell(ev) {
     ev.preventDefault(); ev.stopPropagation();
     const item = this.actor.items.get(ev.currentTarget.dataset.itemId); if (!item) return;
+    // 룰북(주구 규칙, 선택): 소환·주문은 사용 선언 때 주구를 낭독하면 낭독 효과 하나를 쓸 수 있다. 같은 마법은 한 세션에 한 번, 낭독 효과는 한 세션에 최대 3회.
+    let wordMod = 0;
+    const type0 = String(item.system.type ?? "").trim();
+    if (wordRuleOn() && String(item.system.word ?? "").trim() && type0 !== "장비" && !item.system.word_check) {
+      if (wordCount(this.actor) >= WORD_MAX) ui.notifications.info(`이번 세션의 주구 낭독 효과(${WORD_MAX}회)를 모두 사용했습니다.`);
+      else {
+        const pick = await new Promise((resolve) => new Dialog({
+          title: `${item.name} — 주구 낭독`, close: () => resolve(null),
+          content: `<p><b>${escapeHTML(item.system.word)}</b></p><p>주구를 낭독하면 낭독 효과 하나를 쓸 수 있습니다 (이번 세션 ${wordCount(this.actor)}/${WORD_MAX}회 사용).</p>`,
+          buttons: {
+            judge: { label: "판정 +1", callback: () => resolve("judge") },
+            resist: { label: "저항 판정 −1", callback: () => resolve("resist") },
+            mana: { label: "자기 영역 마소 1점", callback: () => resolve("mana") },
+            none: { label: "낭독 안 함", callback: () => resolve(null) }
+          }, default: "none"
+        }).render(true));
+        if (pick) {
+          await item.update({ "system.word_check": true });
+          const fx = { judge: "이 마법의 판정에 +1", resist: "이 주문에 대한 저항 판정에 −1", mana: "자기 영역의 마소 1점 획득" }[pick];
+          await ChatMessage.create({ user: game.user.id, speaker: ChatMessage.getSpeaker({ actor: this.actor }), content: `<h3><b>${escapeHTML(item.name)}</b> · 주구 낭독</h3><b>${escapeHTML(item.system.word)}</b><p>낭독 효과: ${fx}</p>` });
+          if (pick === "judge") wordMod = 1;
+        }
+      }
+    }
     // 룰북(마법 사용 순서): 사용 선언 → 목표 → 코스트 소비 → 지정특기 판정 → 저항 → 효과. 코스트는 판정 전에 내고, 판정에 실패해도 돌려받지 못한다.
     // 소환·주문은 충전한 마소를 코스트만큼 소비하고, 장비는 충전만 되어 있으면 되고 소비하지 않는다.
     const costRaw = String(item.system.cost ?? "").trim(), isGear = String(item.system.type ?? "").trim() === "장비";
@@ -288,7 +313,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       if (cell) {
         await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), rolls: [r1, r2], sound: game.dice3d ? undefined : CONFIG.sounds.dice,
           content: `<b>${escapeHTML(item.name)}</b> · 무작위 특기 (분야 1D6=${r1.total}, 2D6=${r2.total}) → <b>${escapeHTML(cell.title)}</b>` });
-        return postSpellCard(this.actor, item, { title: `${item.name} · ${cell.title}`, target: cell.target, realm: cell.realm, debuff: cell.debuff === "true", label: `《${cell.title}》로 판정하기`, note: `지정특기 가변 → 무작위로 《${cell.title}》이(가) 정해졌습니다.` });
+        return postSpellCard(this.actor, item, { title: `${item.name} · ${cell.title}`, target: cell.target, realm: cell.realm, debuff: cell.debuff === "true", label: `《${cell.title}》로 판정하기`, modifier: wordMod, note: `지정특기 가변 → 무작위로 《${cell.title}》이(가) 정해졌습니다.` });
       }
     }
     if (!cell) {
@@ -300,7 +325,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       });
       cell = cells.find((c) => c.title === pick); if (!cell) return;
     }
-    await rollTalentCard(this.actor, { title: `${item.name} · ${cell.title}`, target: Number(cell.target), ask, secret: ev.altKey, debuff: cell.debuff === "true", realm: cell.realm ?? "", theme: resolveTheme() });
+    await rollTalentCard(this.actor, { title: `${item.name} · ${cell.title}`, target: Number(cell.target), ask: ask && !wordMod, modifier: wordMod || null, secret: ev.altKey, debuff: cell.debuff === "true", realm: cell.realm ?? "", theme: resolveTheme() });
     return postSpellCard(this.actor, item, null); // 굴린 뒤 마법의 정보(타입·지정특기·목표·코스트)와 효과를 채팅에 올린다
   }
 
@@ -360,6 +385,8 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     const item = this.actor.items.get(ev.currentTarget.dataset.itemId);
     const next = num(item?.system.charge) + Number(ev.currentTarget.dataset.add);
     if (!item || next < 0) return;
+    const row = ev.currentTarget.closest(".mglg-spell"); // 서버 응답을 기다리지 않고 칸을 먼저 바꿔 보여 준다
+    if (row) row.querySelectorAll(".mglg-pip").forEach((p, k) => p.classList.toggle("on", k < next));
     return item.update({ "system.charge": next });
   }
 
@@ -367,6 +394,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     ev.preventDefault();
     const item = this.actor.items.get(ev.currentTarget.dataset.itemId);
     if (!item) return;
+    ev.currentTarget.classList.toggle("on"); // 즉시 반응
     if (item.system.word_check) return item.update({ "system.word_check": false });
     await item.update({ "system.word_check": true });
     return ChatMessage.create({
@@ -412,6 +440,7 @@ Hooks.on("renderChatMessage", (message, html) => {
     const d = ev.currentTarget.dataset, actor = game.actors.get(d.actor);
     if (!actor?.isOwner) return ui.notifications.warn("이 캐릭터의 소유자만 판정할 수 있습니다.");
     const ask = ev.ctrlKey || game.settings.get("magicalogia", "rollAddon");
-    return rollTalentCard(actor, { title: d.title, target: Number(d.target), ask, secret: ev.altKey, debuff: d.debuff === "true", realm: d.realm ?? "", theme: resolveTheme() });
+    const mod = Number(d.mod) || 0;
+    return rollTalentCard(actor, { title: d.title, target: Number(d.target), ask: ask && !mod, modifier: mod || null, secret: ev.altKey, debuff: d.debuff === "true", realm: d.realm ?? "", theme: resolveTheme() });
   });
 });

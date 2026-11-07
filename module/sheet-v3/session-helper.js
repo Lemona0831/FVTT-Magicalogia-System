@@ -9,6 +9,7 @@ import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice
  * 세계 법칙의 본문은 설정에 저장하지 않고 이름만 저장한다. 본문은 data/tables.json 에서 이름으로 찾는다
  * (직접 입력한 법칙만 본문을 함께 저장).
  */
+import { wordRuleOn } from "./spell-card.js";
 import { loadBuiltin, tableOptions, rollConfigured, getSceneTables, activeSceneTable, parseSceneTables } from "./tables.js";
 import { openResistDialog } from "./resist.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
@@ -152,6 +153,7 @@ export class SessionHelper extends Application {
       hoGroups: tab === "handout" || tab === "info" || tab === "enemy" ? await this._handoutRows(tab === "enemy" ? "enemy" : tab === "info" ? "info" : "ho") : [],
       scenarios: tab === "handout" || tab === "info" || tab === "enemy" ? scenarios().map((f) => ({ id: f.id, name: f.name, on: f.id === currentScenario() })) : [],
       scenario: currentScenario(),
+      wordRule: wordRuleOn(),
       npcs: this._attendNpcs().map((a) => ({ id: a.id, name: a.name })),
       imgOpts: game.user.isGM && (tab === "handout" || tab === "info" || tab === "enemy") ? scenarioNpcs().map((a) => ({ id: a.id, name: a.name })).sort((a, b) => a.name.localeCompare(b.name, "ko")) : [],
       npcOpts: game.user.isGM && (tab === "handout" || tab === "info" || tab === "enemy") ? game.actors.filter((a) => !attendants().includes(a.id) && !game.users.some((u) => !u.isGM && a.testUserPermission(u, "OWNER"))).map((a) => ({ id: a.id, name: a.name })).sort((a, b) => a.name.localeCompare(b.name, "ko")) : [],
@@ -395,6 +397,7 @@ export class SessionHelper extends Application {
     }));
     html.find(".mglg-sess-law-clear").on("click", gmOnly(async () => saveState({ ...getSessionState(), laws: [] })));
 
+    html.find(".mglg-wordrule").on("change", gmOnly(async (ev) => { await saveState({ ...getSessionState(), wordRule: ev.currentTarget.checked }); this.render(); }));
     html.find(".mglg-sc-active").on("change", gmOnly(async (ev) => { await saveState({ ...getSessionState(), sceneTable: ev.currentTarget.value }); this.render(); }));
     html.find(".mglg-sc-del").on("click", gmOnly(async () => {
       const t = activeSceneTable(); if (!t) return;

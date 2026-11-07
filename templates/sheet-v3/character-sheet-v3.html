@@ -154,7 +154,7 @@
                 {{#each pips}}<span class="mglg-pip {{#if on}}on{{/if}}"></span>{{/each}}
                 <button type="button" class="mglg-mini mglg-charge" data-item-id="{{id}}" data-add="1" title="충전 1 증가" aria-label="충전 증가">+</button>
               </div>
-              <button type="button" class="mglg-check mglg-word {{#if wordUsed}}on{{/if}}" data-item-id="{{id}}" aria-pressed="{{wordUsed}}" aria-label="주구" title="주구 사용 (누르면 채팅에 주구가 올라갑니다)"></button>
+              {{#if @root.v3.wordRule}}<button type="button" class="mglg-check mglg-word {{#if wordUsed}}on{{/if}}" data-item-id="{{id}}" aria-pressed="{{wordUsed}}" aria-label="주구" title="주구 낭독 사용 표시 (룰: 같은 마법은 세션에 한 번, 전체 {{@root.v3.wordMax}}회까지 · 지금 {{@root.v3.wordCount}}회)"></button>{{/if}}
               <span class="mglg-row-tools"><a class="mglg-spell-roll" data-item-id="{{id}}" title="이 마법의 지정특기로 판정 (Ctrl=보정 입력, Alt=비밀 굴림)"><i class="fas fa-dice"></i></a> <a class="mglg-slip" data-item-id="{{id}}" title="이 장서의 토큰을 맵에 놓습니다"><i class="fas fa-map-pin"></i></a> <a class="mglg-item-edit" data-item-id="{{id}}" title="장서 편집"><i class="fas fa-edit"></i></a> <a class="mglg-item-delete" data-item-id="{{id}}" title="장서 삭제"><i class="fas fa-trash"></i></a></span>
             </div>
             {{else}}<p class="mglg-note">장서가 없습니다.</p>{{/each}}
