@@ -143,6 +143,7 @@ export class SessionHelper extends Application {
       scenarios: tab === "handout" || tab === "info" || tab === "enemy" ? scenarios().map((f) => ({ id: f.id, name: f.name, on: f.id === currentScenario() })) : [],
       scenario: currentScenario(),
       npcs: this._attendNpcs().map((a) => ({ id: a.id, name: a.name })),
+      imgOpts: game.user.isGM && (tab === "handout" || tab === "info" || tab === "enemy") ? game.actors.filter((a) => a.img && !a.getFlag("magicalogia", "plotDiceActor") && !game.users.some((u) => !u.isGM && a.testUserPermission(u, "OWNER"))).map((a) => ({ id: a.id, name: a.name })).sort((a, b) => a.name.localeCompare(b.name, "ko")) : [],
       npcOpts: game.user.isGM && (tab === "handout" || tab === "info" || tab === "enemy") ? game.actors.filter((a) => !attendants().includes(a.id) && !game.users.some((u) => !u.isGM && a.testUserPermission(u, "OWNER"))).map((a) => ({ id: a.id, name: a.name })).sort((a, b) => a.name.localeCompare(b.name, "ko")) : [],
       skills: tab === "arch" ? Array.from({ length: 6 }, (_, r) => ({ realm: realmName(r), items: Array.from({ length: 11 }, (_, row) => ({ no: row + 2, name: talentName(r, row) })) })) : [],
       types: tab === "arch" ? await Promise.all(TYPES.map(async (t) => ({ name: t.name, base: effectsToString(parseEffects(await baseEffects(t.name))) }))) : [],
@@ -291,8 +292,9 @@ export class SessionHelper extends Application {
       const id = ev.currentTarget.value; if (!id) return;
       const st = getSessionState(); await saveState({ ...st, npcs: [...new Set([...(st.npcs ?? []), id])] }); this.render();
     }));
-    html.find(".mglg-ho-npc-img").on("click", gmOnly((ev) => {
-      const a = game.actors.get(ev.currentTarget.dataset.actor); if (!a?.img) return;
+    html.find(".mglg-ho-npc-img, .mglg-ho-img-pick").on("click change", gmOnly((ev) => {
+      const id = ev.currentTarget.dataset.actor ?? ev.currentTarget.value; if (ev.type === "click" && !ev.currentTarget.dataset.actor) return;
+      const a = game.actors.get(id); if (ev.currentTarget.tagName === "SELECT") ev.currentTarget.selectedIndex = 0; if (!a?.img) return;
       const p = new ImagePopout(a.img, { title: a.name, shareable: true, uuid: a.uuid });
       p.render(true); p.shareImage(); // 모든 플레이어 화면에 크게 띄운다
     }));

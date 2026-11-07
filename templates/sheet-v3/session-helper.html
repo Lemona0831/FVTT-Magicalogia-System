@@ -32,6 +32,13 @@
       </select>
     </div>
     <div class="mglg-sess-row">
+      <span class="mglg-sess-who">이미지 보여주기</span>
+      <select class="mglg-ho-img-pick" title="고른 NPC의 이미지를 모든 플레이어 화면에 크게 띄웁니다">
+        <option value="">🖼 NPC 선택…</option>
+        {{#each imgOpts}}<option value="{{id}}">{{name}}</option>{{/each}}
+      </select>
+    </div>
+    <div class="mglg-sess-row">
       {{#if tab.handout}}<button type="button" class="mglg-ho-new mini on">+ 새 핸드아웃</button>{{/if}}
       {{#if tab.info}}<button type="button" class="mglg-ho-newinfo mini on">+ 새 정보</button>{{/if}}
       {{#if tab.enemy}}<button type="button" class="mglg-ho-newenemy mini on">+ 새 에너미</button>{{/if}}
