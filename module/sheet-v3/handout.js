@@ -67,7 +67,7 @@ export async function journalHTML(j) {
 }
 
 async function rowFor(j, selId, as) {
-  const f = info(j), s0 = f.secretId ? game.journal.get(f.secretId) : undefined, s = seen(s0, as) ? s0 : undefined, on = j.id === selId;
+  const f = info(j), s0 = f.secretId ? game.journal.get(f.secretId) : undefined, s = seen(s0, as) ? s0 : undefined, on = selId instanceof Set ? selId.has(j.id) : j.id === selId;
   const row = { id: j.id, name: j.name, hasSecret: !!f.secretId, talent: f.talent, on };
   if (on) Object.assign(row, { html: await journalHTML(j), secretShown: !!s, secretHtml: s ? await journalHTML(s) : "", secretWho: game.user.isGM && !as ? whoSees(s) : "", gmNote: game.user.isGM && !as });
   return row;

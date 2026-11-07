@@ -626,3 +626,12 @@
 .mglg-ho-body h4, .mglg-hoed-wys h4 { font-size: 1em; margin: .4em 0 .2em; opacity: .85; }
 .mglg-hoed-title { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
 .mglg-hoed-title input { flex: 1; }
+
+/* 핸드아웃 카드: 읽기 쉬운 글꼴, 겹침 방지 */
+.mglg-sheet .mglg-hogrp, .mglg-sheet .mglg-hogrp * { text-shadow: none !important; letter-spacing: normal; }
+.mglg-sheet .mglg-hogrp .mglg-ho3-name { font-family: "Gothic A1","Malgun Gothic",sans-serif; font-weight: 800; font-size: 16px; line-height: 1.35; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; }
+.mglg-sheet .mglg-hogrp .mglg-ho3-list .mglg-ho-pick { gap: 10px; align-items: flex-start; }
+.mglg-sheet .mglg-hogrp .mglg-ho3-caret { flex: 0 0 auto; line-height: 1.35; order: -1; }
+.mglg-sheet .mglg-hogrp .mglg-ho3-tag { margin-left: auto; line-height: 1.35; white-space: nowrap; }
+.mglg-sheet .mglg-hogrp .mglg-hand-body { font-family: "Gothic A1","Malgun Gothic",sans-serif; line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
+.mglg-sheet .mglg-hogrp .mglg-hand-body ruby { ruby-position: over; line-height: 2.2; }

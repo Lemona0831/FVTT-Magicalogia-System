@@ -174,7 +174,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
         })),
         ...byType("item").map((i) => ({ id: i.id, kind: "아이템", name: i.name, system: i.system, isItem: true, qty: num(i.system.quantity, 1) }))
       ],
-      ...(await (async () => { const g = await sheetRows(this._hoSel, this._hoViewers()); return { hoGroups: g.filter((x) => x.kind === "ho"), infoGroups: g.filter((x) => x.kind === "info"), enemyGroups: g.filter((x) => x.kind === "enemy") }; })()),
+      ...(await (async () => { const g = await sheetRows(this._hoSel instanceof Set ? this._hoSel : (this._hoSel = new Set()), this._hoViewers()); return { hoGroups: g.filter((x) => x.kind === "ho"), infoGroups: g.filter((x) => x.kind === "info"), enemyGroups: g.filter((x) => x.kind === "enemy") }; })()),
       handouts: byType("handout")
         .filter((i) => game.user.isGM || (i.system.visible instanceof Object && i.system.visible[game.user.id]))
         .map((i) => ({
@@ -223,7 +223,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     html.find(".mglg-step").on("click", this._onStep.bind(this));
     html.find(".mglg-charge").on("click", this._onCharge.bind(this));
     html.find(".mglg-ho-open").on("click", (ev) => game.magicalogia?.openSession?.(ev.currentTarget.dataset.tab || "handout"));
-    html.find(".mglg-ho-pick").on("click", (ev) => { const id = ev.currentTarget.dataset.id; this._hoSel = this._hoSel === id ? null : id; this.render(); });
+    html.find(".mglg-ho-pick").on("click", (ev) => { const id = ev.currentTarget.dataset.id; const s = (this._hoSel instanceof Set ? this._hoSel : (this._hoSel = new Set())); if (!s.delete(id)) s.add(id); this.render(); });
     html.find(".mglg-slip").on("click", (ev) => {
       spawnSlips([{ actorId: this.actor.id, itemId: ev.currentTarget.dataset.itemId }]);
     });
