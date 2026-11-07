@@ -70,6 +70,16 @@ function placeTargets() {
   return out;
 }
 
+/** 지금 시나리오 폴더(저널 시나리오와 같은 이름의 액터 폴더, 하위 폴더 포함) 안의 NPC. 시나리오가 없거나 같은 이름의 액터 폴더가 없으면 플레이어가 소유하지 않은 액터 전부 */
+function scenarioNpcs() {
+  const base = game.actors.filter((a) => a.img && !a.getFlag("magicalogia", "plotDiceActor") && !game.users.some((u) => !u.isGM && a.testUserPermission(u, "OWNER")));
+  const name = game.folders.get(currentScenario())?.name?.trim().toLowerCase();
+  if (!name) return base;
+  const inScn = (a) => { for (let f = a.folder; f; f = f.folder) if (f.name.trim().toLowerCase() === name) return true; return false; };
+  const hit = base.filter(inScn);
+  return hit.length ? hit : base;
+}
+
 export class SessionHelper extends Application {
   static get defaultOptions() {
     return foundry.utils.mergeObject(super.defaultOptions, {
@@ -143,7 +153,7 @@ export class SessionHelper extends Application {
       scenarios: tab === "handout" || tab === "info" || tab === "enemy" ? scenarios().map((f) => ({ id: f.id, name: f.name, on: f.id === currentScenario() })) : [],
       scenario: currentScenario(),
       npcs: this._attendNpcs().map((a) => ({ id: a.id, name: a.name })),
-      imgOpts: game.user.isGM && (tab === "handout" || tab === "info" || tab === "enemy") ? game.actors.filter((a) => a.img && !a.getFlag("magicalogia", "plotDiceActor") && !game.users.some((u) => !u.isGM && a.testUserPermission(u, "OWNER"))).map((a) => ({ id: a.id, name: a.name })).sort((a, b) => a.name.localeCompare(b.name, "ko")) : [],
+      imgOpts: game.user.isGM && (tab === "handout" || tab === "info" || tab === "enemy") ? scenarioNpcs().map((a) => ({ id: a.id, name: a.name })).sort((a, b) => a.name.localeCompare(b.name, "ko")) : [],
       npcOpts: game.user.isGM && (tab === "handout" || tab === "info" || tab === "enemy") ? game.actors.filter((a) => !attendants().includes(a.id) && !game.users.some((u) => !u.isGM && a.testUserPermission(u, "OWNER"))).map((a) => ({ id: a.id, name: a.name })).sort((a, b) => a.name.localeCompare(b.name, "ko")) : [],
       skills: tab === "arch" ? Array.from({ length: 6 }, (_, r) => ({ realm: realmName(r), items: Array.from({ length: 11 }, (_, row) => ({ no: row + 2, name: talentName(r, row) })) })) : [],
       types: tab === "arch" ? await Promise.all(TYPES.map(async (t) => ({ name: t.name, base: effectsToString(parseEffects(await baseEffects(t.name))) }))) : [],
