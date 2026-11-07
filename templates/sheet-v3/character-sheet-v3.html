@@ -139,6 +139,7 @@
         <section class="mglg-card">
           <div class="mglg-card-head"><h2>장서</h2><span class="mglg-note">코스트가 맞는 장서에 마소 충전</span><span class="mglg-grow"></span><span class="mglg-note">{{v3.abilities.length}}권</span>
             <button type="button" class="mglg-btn mglg-slip-all" title="모든 장서의 토큰을 맵에 놓습니다 (이미 있는 것은 건너뜀)">장서 토큰</button>
+            <button type="button" class="mglg-btn mglg-spell-pick" title="마법 목록에서 골라 장서로 추가합니다">마법 고르기</button>
             <button type="button" class="mglg-btn mglg-item-create" data-type="ability" data-img="book" title="빈 장서를 추가합니다">+ 추가</button></div>
           <div class="mglg-list">
             {{#each v3.abilities}}
@@ -158,7 +159,7 @@
             </div>
             {{else}}<p class="mglg-note">장서가 없습니다.</p>{{/each}}
           </div>
-          <button type="button" class="mglg-add-row mglg-item-create" data-type="ability" data-img="book">+ 장서 추가 · 마법 목록은 추후 컴펜디움으로 제공</button>
+          <button type="button" class="mglg-add-row mglg-item-create" data-type="ability" data-img="book">+ 빈 장서 추가</button>
         </section>
 
         <section class="mglg-card">

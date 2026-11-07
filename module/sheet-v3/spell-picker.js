@@ -1,0 +1,79 @@
+/**
+ * 마법 고르기: 시트 '장서' 카드의 [마법 고르기] 버튼 → 검색·분류로 마법을 찾아 장서(ability 아이템)로 추가한다.
+ * 데이터는 data/spells.json (룰북 문구라 저장소에는 올리지 않고 설치본에만 둔다. .gitignore 참고).
+ * 파일이 없으면 안내만 띄운다. 아이템은 사용자가 마법을 눌렀을 때만 만들어진다.
+ */
+import { escapeHTML } from "./escape.js";
+
+const DATA_URL = "systems/magicalogia/data/spells.json";
+let _db = null;
+
+async function loadSpells() {
+  if (_db) return _db;
+  try {
+    const r = await fetch(DATA_URL);
+    if (!r.ok) throw new Error(String(r.status));
+    _db = (await r.json()).spells ?? [];
+  } catch (e) {
+    console.warn("magicalogia | data/spells.json 을 불러오지 못했습니다", e);
+    _db = [];
+  }
+  return _db;
+}
+
+const html = (s) => String(s ?? "").split("\n").filter((l) => l.trim()).map((l) => `<p>${escapeHTML(l)}</p>`).join("");
+
+/** 마법 한 건 → ability 아이템 데이터 */
+export function spellToItem(sp) {
+  return {
+    name: sp.n, type: "ability", img: "icons/svg/book.svg",
+    system: {
+      type: sp.type, class: sp.cls, talent: sp.talent, target: sp.target, cost: sp.cost, word: sp.word,
+      description: [sp.alias && `<p><b>${escapeHTML(sp.alias)}</b></p>`, sp.summary && `<p><i>${escapeHTML(sp.summary)}</i></p>`, html(sp.effect)].filter(Boolean).join("")
+    }
+  };
+}
+
+export async function openSpellPicker(actor) {
+  const db = await loadSpells();
+  if (!db.length) return ui.notifications.warn("마법 데이터(data/spells.json)가 없습니다. 설치본의 data 폴더에 넣어 주세요.");
+  const classes = [...new Set(db.map((s) => s.cls || "기타"))];
+  const content = `<div class="mglg-sp">
+    <div class="mglg-sp-bar">
+      <input type="search" class="q" placeholder="이름·효과 검색 (예: 소환, 마력)" autofocus>
+      <select class="cls"><option value="">전체 분류</option>${classes.map((c) => `<option>${escapeHTML(c)}</option>`).join("")}</select>
+      <select class="typ"><option value="">전체 타입</option>${[...new Set(db.map((s) => s.type).filter(Boolean))].map((c) => `<option>${escapeHTML(c)}</option>`).join("")}</select>
+    </div>
+    <div class="mglg-sp-count"></div>
+    <div class="mglg-sp-list"></div>
+  </div>`;
+  new Dialog({
+    title: `마법 고르기 — ${actor.name}`, content, buttons: { close: { label: "닫기" } }, default: "close",
+    render: (h) => {
+      const q = h.find(".q"), cls = h.find(".cls"), typ = h.find(".typ"), list = h.find(".mglg-sp-list"), count = h.find(".mglg-sp-count");
+      h.find(".q")[0].addEventListener("keydown", (e) => e.stopPropagation());
+      const draw = () => {
+        const t = q.val().trim().toLowerCase(), c = cls.val(), ty = typ.val();
+        const hit = db.filter((s) => (!c || (s.cls || "기타") === c) && (!ty || s.type === ty)
+          && (!t || [s.n, s.alias, s.effect, s.summary, s.talent].some((x) => String(x ?? "").toLowerCase().includes(t))));
+        count.text(`${hit.length}개${hit.length > 60 ? " (앞의 60개만 표시 — 더 좁혀 보세요)" : ""}`);
+        list.html(hit.slice(0, 60).map((s) => {
+          const i = db.indexOf(s), has = actor.items.some((it) => it.type === "ability" && it.name === s.n);
+          return `<div class="mglg-sp-row${has ? " has" : ""}" data-i="${i}">
+            <div class="mglg-sp-head"><b>${escapeHTML(s.n)}</b>${s.alias ? `<span class="al">${escapeHTML(s.alias)}</span>` : ""}<span class="tag">${escapeHTML(s.cls || "기타")}</span>${has ? `<span class="tag own">보유</span>` : ""}</div>
+            <div class="mglg-sp-meta">${escapeHTML([s.type, s.talent, s.target, s.cost].filter(Boolean).join(" · "))}</div>
+            <div class="mglg-sp-eff">${escapeHTML(String(s.effect ?? "").replace(/\n/g, " "))}</div>
+            <button type="button" class="mglg-sp-add">+ 장서에 추가</button></div>`;
+        }).join("") || `<p class="mglg-sp-none">맞는 마법이 없습니다.</p>`);
+      };
+      q.on("input", draw); cls.on("change", draw); typ.on("change", draw);
+      list.on("click", ".mglg-sp-add", async (ev) => {
+        const sp = db[Number(ev.currentTarget.closest(".mglg-sp-row").dataset.i)]; if (!sp) return;
+        await actor.createEmbeddedDocuments("Item", [spellToItem(sp)]);
+        ui.notifications.info(`'${sp.n}' 을(를) 장서에 추가했습니다.`);
+        ev.currentTarget.closest(".mglg-sp-row").classList.add("has");
+      });
+      draw();
+    }
+  }, { width: 560, height: 640, resizable: true, classes: ["mglg-sp-dialog"] }).render(true);
+}

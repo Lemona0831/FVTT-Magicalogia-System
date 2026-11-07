@@ -641,3 +641,22 @@
 
 .mglg-sheet .mglg-img-zoom { position: absolute; right: 8px; bottom: 8px; z-index: 3; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--field-bg); color: var(--ink); cursor: pointer; line-height: 1; opacity: .85; }
 .mglg-sheet .mglg-img-zoom:hover { opacity: 1; }
+
+/* 마법 고르기 창 */
+.mglg-sp-dialog .window-content { overflow: hidden; }
+.mglg-sp { display: flex; flex-direction: column; gap: 6px; height: 100%; }
+.mglg-sp-bar { display: flex; gap: 6px; }
+.mglg-sp-bar .q { flex: 1; min-width: 0; }
+.mglg-sp-count { font-size: 12px; opacity: .7; }
+.mglg-sp-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.mglg-sp-row { position: relative; padding: 8px 10px 8px; border: 1px solid #8884; border-radius: 8px; background: #fff8; }
+.mglg-sp-row.has { opacity: .65; }
+.mglg-sp-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; padding-right: 96px; }
+.mglg-sp-head b { font-size: 15px; }
+.mglg-sp-head .al { font-size: 12px; opacity: .75; }
+.mglg-sp-head .tag { font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 999px; background: #6a4fa022; }
+.mglg-sp-head .tag.own { background: #2f8f4a33; }
+.mglg-sp-meta { font-size: 12px; font-weight: 700; margin: 2px 0; }
+.mglg-sp-eff { font-size: 12px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mglg-sp-row:hover .mglg-sp-eff { -webkit-line-clamp: unset; }
+.mglg-sp-add { position: absolute; top: 6px; right: 8px; width: auto; padding: 2px 8px; line-height: 1.4; }
