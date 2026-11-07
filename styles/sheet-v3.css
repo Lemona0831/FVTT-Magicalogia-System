@@ -672,3 +672,14 @@
 .mglg-spellcard-judge { margin-top: 8px; padding-top: 6px; border-top: 1px dashed #8886; }
 .mglg-spellcard-judge .note { margin: 0 0 6px; font-weight: 700; }
 .mglg-spellcard-judge button { width: 100%; padding: 6px 8px; font-weight: 800; cursor: pointer; }
+
+/* 마법 고르기 창: 도구 줄·버튼이 전역 버튼 스타일(width:100%)에 밀려 깨지지 않게 */
+.mglg-sp-dialog .window-content { overflow-x: hidden; box-sizing: border-box; }
+.mglg-sp-dialog .mglg-sp { min-width: 0; }
+.mglg-sp-dialog .mglg-sp-bar { flex-wrap: wrap; align-items: center; }
+.mglg-sp-dialog .mglg-sp-bar .q { flex: 1 1 180px; min-width: 0; width: auto; height: 28px; }
+.mglg-sp-dialog .mglg-sp-bar select { flex: 0 1 auto; width: auto; max-width: 48%; height: 28px; }
+.mglg-sp-dialog .mglg-sp-bar button { flex: 0 0 auto; width: auto !important; min-width: 0; padding: 2px 10px; line-height: 1.4; white-space: nowrap; }
+.mglg-sp-dialog .mglg-sp-row { min-width: 0; overflow: hidden; }
+.mglg-sp-dialog .mglg-sp-add { width: auto !important; white-space: nowrap; flex: 0 0 auto; }
+.mglg-sp-dialog .mglg-sp-eff { overflow-wrap: anywhere; }
