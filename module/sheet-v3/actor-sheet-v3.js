@@ -265,6 +265,12 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     const ask = ev.ctrlKey || game.settings.get("magicalogia", "rollAddon");
     if (!want || want === "없음") return this.actor._echoItemDescription(item.id);
     let cell = cells.find((c) => c.title === want);
+    if (!cell && want === "가변") { // 가변 = 올 랜덤: 분야 1D6, 특기 번호 2D6 으로 특기를 무작위로 정한다
+      const r1 = await new Roll("1d6").evaluate(), r2 = await new Roll("2d6").evaluate();
+      cell = cells.find((c) => Number(c.realm) === r1.total - 1 && Number(c.row) === r2.total - 2);
+      if (cell) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), rolls: [r1, r2], sound: game.dice3d ? undefined : CONFIG.sounds.dice,
+        content: `<b>${escapeHTML(item.name)}</b> · 무작위 특기 (분야 1D6=${r1.total}, 2D6=${r2.total}) → <b>${escapeHTML(cell.title)}</b>` });
+    }
     if (!cell) {
       const opts = cells.map((c) => `<option value="${escapeHTML(c.title)}">${escapeHTML(c.title)} (${escapeHTML(c.realm ?? "")} · 목표 ${escapeHTML(c.target)})</option>`).join("");
       const pick = await Dialog.prompt({
