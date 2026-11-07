@@ -291,6 +291,11 @@ export class SessionHelper extends Application {
       const id = ev.currentTarget.value; if (!id) return;
       const st = getSessionState(); await saveState({ ...st, npcs: [...new Set([...(st.npcs ?? []), id])] }); this.render();
     }));
+    html.find(".mglg-ho-npc-img").on("click", gmOnly((ev) => {
+      const a = game.actors.get(ev.currentTarget.dataset.actor); if (!a?.img) return;
+      const p = new ImagePopout(a.img, { title: a.name, shareable: true, uuid: a.uuid });
+      p.render(true); p.shareImage(); // 모든 플레이어 화면에 크게 띄운다
+    }));
     html.find(".mglg-ho-npc-del").on("click", gmOnly(async (ev) => {
       const id = ev.currentTarget.dataset.actor, st = getSessionState();
       await saveState({ ...st, npcs: (st.npcs ?? []).filter((x) => x !== id) }); this.render();

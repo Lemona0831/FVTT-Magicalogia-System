@@ -638,3 +638,6 @@
 
 .mglg-npc-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border: 1px dashed currentColor; border-radius: 999px; font-size: 12px; }
 .mglg-ho-toggle.npc::before { content: "NPC "; font-size: 10px; opacity: .7; }
+
+.mglg-sheet .mglg-img-zoom { position: absolute; right: 8px; bottom: 8px; z-index: 3; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--field-bg); color: var(--ink); cursor: pointer; line-height: 1; opacity: .85; }
+.mglg-sheet .mglg-img-zoom:hover { opacity: 1; }

@@ -224,6 +224,10 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     html.find(".mglg-step").on("click", this._onStep.bind(this));
     html.find(".mglg-charge").on("click", this._onCharge.bind(this));
     html.find(".mglg-ho-open").on("click", (ev) => game.magicalogia?.openSession?.(ev.currentTarget.dataset.tab || "handout"));
+    html.find(".mglg-img-zoom").on("click", (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      new ImagePopout(this.actor.img, { title: this.actor.name, shareable: game.user.isGM, uuid: this.actor.uuid }).render(true);
+    });
     html.find(".mglg-ho-pick").on("click", (ev) => { const id = ev.currentTarget.dataset.id; const s = (this._hoSel instanceof Set ? this._hoSel : (this._hoSel = new Set())); if (!s.delete(id)) s.add(id); this.render(); });
     html.find(".mglg-slip").on("click", (ev) => {
       spawnSlips([{ actorId: this.actor.id, itemId: ev.currentTarget.dataset.itemId }]);
