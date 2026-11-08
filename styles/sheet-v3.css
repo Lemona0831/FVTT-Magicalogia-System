@@ -743,3 +743,8 @@
 .mglg-sheet .mglg-spell-desc { font-size: 14px; line-height: 1.7; color: var(--ink); overflow-wrap: anywhere; }
 .mglg-sheet .mglg-spell-desc p { margin: 0 0 6px; }
 .mglg-sheet .mglg-spell-foot { display: flex; justify-content: flex-end; margin-top: 6px; }
+
+/* ---- 에너미 시트 ---- */
+.mglg-sheet .mglg-enemy-rules ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.7; color: var(--ink); }
+.mglg-sheet .mglg-enemy-rules .mglg-btn { width: auto; }
+.mglg-sheet .mglg-enemy-kind { width: auto; color: var(--ink); background: var(--field-bg); border: var(--field-border); border-bottom: var(--field-bottom); }

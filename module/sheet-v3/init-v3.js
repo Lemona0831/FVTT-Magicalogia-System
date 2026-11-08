@@ -1,4 +1,5 @@
 import { MagicalogiaActorSheetV3 } from "./actor-sheet-v3.js";
+import { MagicalogiaEnemySheetV3 } from "./enemy-sheet.js";
 import { TablesConfigApp } from "./tables.js";
 import { openSessionHelper, refreshSessionHelper } from "./session-helper.js";
 import { initBoard } from "./plot-board.js";
@@ -15,6 +16,11 @@ Hooks.once("init", () => {
     types: ["character"],
     makeDefault: false,
     label: "마기카로기아 시트 v3 (새 디자인)"
+  });
+  Actors.registerSheet("magicalogia", MagicalogiaEnemySheetV3, {
+    types: ["character"],
+    makeDefault: false,
+    label: "마기카로기아 에너미 시트"
   });
 
   // GM이 정하는 기본 테마 (월드), 사용자별 선택 (클라이언트, inherit = 월드 기본값 따름)
