@@ -56,3 +56,20 @@ export async function postRule(id) {
 
 /** 공백을 무시하고 찾는다 ("집중방어" 로도 "집중 방어" 가 찾아지게) */
 export const ruleMatches = (text, q) => String(text ?? "").replace(/\s+/g, "").toLowerCase().includes(String(q ?? "").replace(/\s+/g, "").toLowerCase());
+
+/**
+ * 룰 창에서 읽기 좋게 본문을 다듬는다 (일지 내용은 바꾸지 않는다).
+ *  - <h2> 에 번호를 붙여 왼쪽 목차로 쓴다
+ *  - "<li><b>용어</b> : 설명" 꼴의 목록은 용어를 윗줄로 분리한다
+ */
+export function decorateRule(html) {
+  const sections = [];
+  const out = String(html ?? "")
+    .replace(/<h2(\s[^>]*)?>([\s\S]*?)<\/h2>/gi, (m, attrs, inner) => {
+      const i = sections.length;
+      sections.push({ i, title: inner.replace(/<[^>]+>/g, "").trim() });
+      return `<h2${attrs ?? ""} data-sec="${i}">${inner}</h2>`;
+    })
+    .replace(/<li>\s*<(b|strong)>([^<]+)<\/\1>\s*[:：]\s*/gi, (m, tag, term) => `<li class="mglg-rb-term"><${tag}>${term}</${tag}>`);
+  return { html: out, sections };
+}
