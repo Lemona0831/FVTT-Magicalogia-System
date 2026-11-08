@@ -5,6 +5,7 @@ import { openSpellPicker } from "./spell-picker.js";
 import { ensureFonts } from "./fonts.js";
 import { postSpellCard, spellReading, wordRuleOn, wordCount, WORD_MAX } from "./spell-card.js";
 import { rollTalentCard } from "./roll-card.js";
+import { loadCreeds, careerCreedText, agencyNoteText } from "./creeds.js";
 import { tableOptions, rollConfigured } from "./tables.js";
 import { openResistDialog } from "./resist.js";
 import { computeTargets, realmDebuff, gapsForCuriosity, stripRealmNumber, REALMS, ROWS } from "./talent-calc.js";
@@ -128,6 +129,12 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     }
   }
 
+  /** 메모 편집기(TinyMCE)는 iframe 이라 시트 CSS 가 닿지 않는다 → 어두운 테마에서는 글자색을 직접 넘긴다 */
+  activateEditor(name, options = {}, initialContent = "") {
+    if (resolveTheme() === "urban") options.content_style = `${CONFIG.TinyMCE?.content_style ?? ""} body { color: #E8ECF2 !important; background: #11151C; } a { color: #3EE6C8; }`;
+    return super.activateEditor(name, options, initialContent);
+  }
+
   /** 라이브 actor.system 을 건드리지 않고 복사본으로 화면용 데이터를 만든다. */
   /** GM 이 시트를 열 때: 이 캐릭터의 플레이어(없으면 모든 플레이어)가 보는 것만 보여 준다. 플레이어 본인은 undefined */
   _hoViewers() {
@@ -178,6 +185,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     const mana = { value: num(sys.mana?.value), max: num(sys.mana?.max), tmp: num(sys.tmp_mana?.value) };
     const spiritMis = !!talent.spirit_talent?.misfortune;
 
+    const creeds = await loadCreeds();
     context.v3 = {
       editable: this.isEditable,
       isGM: game.user.isGM,
@@ -229,8 +237,9 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
         on: !!this.actor.getFlag("magicalogia", `sheetV3.merits.${["duty", "victory", "survival", "creed", "roleplay", "heartstring", "mission", "sacrifice", "other"][k]}`)
       })),
       flags: {
-        careerCreed: this.actor.getFlag("magicalogia", "sheetV3.careerCreed") ?? "",
-        agencyNote: this.actor.getFlag("magicalogia", "sheetV3.agencyNote") ?? "",
+        // 직접 적은 내용이 없으면 경력·기관 칸을 보고 채워서 보여 준다 (저장은 칸을 직접 고칠 때만)
+        careerCreed: this.actor.getFlag("magicalogia", "sheetV3.careerCreed") || careerCreedText(creeds, sys.details?.career),
+        agencyNote: this.actor.getFlag("magicalogia", "sheetV3.agencyNote") || agencyNoteText(creeds, sys.details?.agency),
         race: this.actor.getFlag("magicalogia", "sheetV3.race") ?? "",
         rank: this.actor.getFlag("magicalogia", "sheetV3.rank") ?? "",
         raceCreed: this.actor.getFlag("magicalogia", "sheetV3.raceCreed") ?? ""
@@ -414,11 +423,20 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     return postSpellCard(this.actor, item, null, wordNote); // 굴린 뒤 마법의 정보(타입·지정특기·목표·코스트)와 효과를 채팅에 올린다
   }
 
+  /** 혼의 특기 (룰북 5.06): 주사위를 굴리기 전에 마력 1 감소. 일시적 마력이 있으면 그쪽부터 줄어든다 (1.10.01) */
+  async _paySoulCost() {
+    const tmp = num(this.actor.system.tmp_mana?.value), mana = num(this.actor.system.mana?.value);
+    if (tmp > 0) { await this.actor.update({ "system.tmp_mana.value": tmp - 1 }); return true; }
+    if (mana > 0) { await this.actor.update({ "system.mana.value": mana - 1 }); return true; }
+    ui.notifications.warn("혼의 특기를 쓸 마력이 없습니다.");
+    return false;
+  }
+
   async _onRollSpirit(ev) {
     ev.preventDefault();
     const sp = this.actor.system.talent?.spirit_talent ?? {};
     const ask = ev.ctrlKey || game.settings.get("magicalogia", "rollAddon");
-    return rollTalentCard(this.actor, { title: sp.name || game.i18n.localize("MAGICALOGIA.SpiritTalent"), target: sp.misfortune ? 12 : 6, ask, secret: ev.altKey, theme: resolveTheme() });
+    return rollTalentCard(this.actor, { title: sp.name || game.i18n.localize("MAGICALOGIA.SpiritTalent"), target: sp.misfortune ? 12 : 6, ask, secret: ev.altKey, theme: resolveTheme(), beforeRoll: () => this._paySoulCost() });
   }
 
   async _onToggleMisfortune(ev) {
@@ -498,11 +516,14 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       if (!ok) return;
     }
     const root = num(this.actor.system.details?.root_force);
-    const roll = await new Roll("1d6").evaluate();
+    // 아방궁 특기사항 「희박한 존재」: 주사위 2개를 굴려 낮은 쪽을 쓴다
+    const labo = /아방궁/.test(String(this.actor.system.details?.agency ?? ""));
+    const roll = await new Roll(labo ? "2d6kl" : "1d6").evaluate();
     const total = roll.total + root;
+    const dice = labo ? `2D6 낮은 쪽(${roll.dice[0].results.map((r) => r.result).join("·")} → ${roll.total})` : `1D6(${roll.total})`;
     await this.actor.update({ "system.mana.max": total, "system.mana.value": total }, { mglgSilent: true });
     const data = { speaker: ChatMessage.getSpeaker({ actor: this.actor }), rolls: [roll], sound: game.dice3d ? undefined : CONFIG.sounds.dice,
-      content: `<b>${escapeHTML(this.actor.name)}</b> · 마력 결정<br>1D6(${roll.total}) + 근원력 ${root} = <b>${total}</b>` };
+      content: `<b>${escapeHTML(this.actor.name)}</b> · 마력 결정<br>${dice} + 근원력 ${root} = <b>${total}</b>` };
     if (this.hidesNumbers) data.whisper = ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
     return ChatMessage.create(data);
   }

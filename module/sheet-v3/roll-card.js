@@ -45,8 +45,9 @@ function askModifier(title) {
  * @param {string}  [o.theme]   테마 이름
  * @param {number}  [o.modifier] 보정값을 이미 정했을 때 (묻지 않고 바로 적용)
  * @param {string}  [o.who]     카드 윗줄에 표시할 이름 (기본: 액터 이름)
+ * @param {Function} [o.beforeRoll] 보정값을 정한 뒤, 주사위를 굴리기 직전에 실행. false 를 돌려주면 굴리지 않는다
  */
-export async function rollTalentCard(actor, { title, target, ask = false, secret = false, debuff = false, realm = "", theme = "rulebook", modifier = null, who = null }) {
+export async function rollTalentCard(actor, { title, target, ask = false, secret = false, debuff = false, realm = "", theme = "rulebook", modifier = null, who = null, beforeRoll = null }) {
   let add = 0;
   if (modifier !== null && modifier !== undefined) {
     add = Number(modifier) || 0; // 호출한 쪽에서 이미 정한 보정값 (저항판정 등)
@@ -54,6 +55,7 @@ export async function rollTalentCard(actor, { title, target, ask = false, secret
     add = await askModifier(title);
     if (add === null) return null; // 취소
   }
+  if (beforeRoll && (await beforeRoll()) === false) return null;
 
   const formula = `2d6${add ? (add < 0 ? `${add}` : `+${add}`) : ""}${debuff ? "-1" : ""}`;
   const roll = new Roll(formula);

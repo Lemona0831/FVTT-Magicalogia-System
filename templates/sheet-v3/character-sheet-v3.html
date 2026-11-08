@@ -157,9 +157,9 @@
         {{#if v3.showSoul}}<div class="mglg-soul">
           <span class="mglg-tag">혼의 특기</span>
           <input type="text" class="mglg-soul-name" name="system.talent.spirit_talent.name" value="{{v3.talent.spirit.name}}" placeholder="[미기재]" aria-label="혼의 특기 이름">
-          <span class="mglg-note">목표치 항상 6 · 굴리기 전 마력 1 소비는 직접</span>
+          <span class="mglg-note">목표치 항상 6 · 굴리기 전에 마력 1 자동 소비</span>
           <span class="mglg-grow"></span>
-          <button type="button" class="mglg-btn mglg-spirit-roll" title="혼의 특기로 판정합니다 (목표치 6, 불운이면 12)">혼의 특기로 판정</button>
+          <button type="button" class="mglg-btn mglg-spirit-roll" title="혼의 특기로 판정합니다 (목표치 6, 불운이면 12). 굴리기 전에 일시적 마력부터 1 소비합니다">혼의 특기로 판정</button>
         </div>{{/if}}
       </section>
 
@@ -250,7 +250,7 @@
         <div class="mglg-grid2">
           <label class="mglg-fld"><span class="mglg-label">경력 신조</span><textarea class="mglg-flag" data-flag="careerCreed">{{v3.flags.careerCreed}}</textarea></label>
           <label class="mglg-fld"><span class="mglg-label">의무</span><textarea name="system.duty">{{system.duty}}</textarea></label>
-          <label class="mglg-fld"><span class="mglg-label">기관 조건 · 특기사항</span><textarea class="mglg-flag" data-flag="agencyNote">{{v3.flags.agencyNote}}</textarea></label>
+          <label class="mglg-fld"><span class="mglg-label">기관 신조 · 조건 · 특기사항</span><textarea class="mglg-flag mglg-agency-note" data-flag="agencyNote">{{v3.flags.agencyNote}}</textarea></label>
           <div class="mglg-fld"><span class="mglg-label">진정한 모습 · 효과</span>
             <div class="mglg-line"><button type="button" class="mglg-btn mglg-true-look {{#if v3.trueLook.check}}on{{/if}}" aria-pressed="{{v3.trueLook.check}}" title="진정한 모습 사용 여부를 켜고 끕니다">{{#if v3.trueLook.check}}사용함{{else}}사용 안 함{{/if}}</button></div>
             <input type="text" name="system.true_look.name" value="{{v3.trueLook.name}}" placeholder="이름" aria-label="진정한 모습 이름">

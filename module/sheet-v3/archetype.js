@@ -162,3 +162,25 @@ Hooks.on("refreshToken", (token) => {
     t.position.set(bar.x + b.x + b.width / 2, bar.y + b.y + b.height / 2);
   } catch (e) { /* 표시만 못 할 뿐 */ }
 });
+
+/* ---------- 원형 토큰의 이펙트 마커 크기 ---------- */
+// 코어는 격자 크기 기준(100px 격자면 20px)으로 그린다. 원형 토큰은 폭의 절반으로 키운다 (70px 폭이면 35px, 2열)
+Hooks.on("refreshToken", (token, flags) => {
+  try {
+    if (!flags?.refreshEffects || !token.document.getFlag("magicalogia", "archetype")) return;
+    const fx = token.effects, bg = fx?.bg; if (!bg) return;
+    const { width, height } = token.getSize();
+    const size = Math.floor(width / 2), rows = Math.max(1, Math.floor(height / size));
+    bg.clear().beginFill(0x000000, 0.4).lineStyle(1, 0x000000);
+    let i = 0;
+    for (const e of fx.children) {
+      if (e === bg || e === fx.overlay) continue;
+      e.width = e.height = size;
+      e.x = Math.floor(i / rows) * size;
+      e.y = (i % rows) * size;
+      bg.drawRoundedRect(e.x + 1, e.y + 1, size - 2, size - 2, 2);
+      i++;
+    }
+    bg.endFill();
+  } catch (e) { /* 표시만 못 할 뿐 */ }
+});
