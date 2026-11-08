@@ -171,10 +171,11 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
         spirit: { name: talent.spirit_talent?.name ?? "", misfortune: spiritMis, target: spiritMis ? 12 : 6 }
       },
       wordRule: wordRuleOn(), wordCount: wordCount(this.actor), wordMax: WORD_MAX,
-      abilities: byType("ability").map((i) => {
+      abilities: await Promise.all(byType("ability").map(async (i) => {
         const charge = num(i.system.charge);
-        return { id: i.id, name: i.name, reading: spellReading(i), system: i.system, charge, hasCharge: true, pips: pips(charge, Math.max(5, charge)), wordUsed: !!i.system.word_check };
-      }),
+        const desc = await TextEditor.enrichHTML(i.system.description ?? "", { async: true, secrets: this.actor.isOwner, relativeTo: i });
+        return { id: i.id, name: i.name, reading: spellReading(i), system: i.system, charge, hasCharge: true, pips: pips(charge, Math.max(5, charge)), wordUsed: !!i.system.word_check, desc, open: !!this._spellOpen?.has(i.id) };
+      })),
       relations: [
         ...byType("bond").map((i) => ({
           id: i.id, kind: "앵커", name: i.name, system: i.system, isBond: true,
@@ -217,6 +218,13 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     html.find(".mglg-theme-select").on("change", (ev) => game.settings.set("magicalogia", "v3Theme", ev.currentTarget.value));
     html.find(".mglg-preview-toggle").on("click", () => { this._preview = !this._preview; this.render(); });
     html.find(".mglg-item-edit").on("click", (ev) => this.actor.items.get(ev.currentTarget.dataset.itemId)?.sheet.render(true));
+    // 장서 이름 칸을 누르면 그 자리에서 효과를 펼친다 (여러 개 열어도 되고, 시트가 다시 그려져도 유지)
+    html.find(".mglg-spell-main").on("click", (ev) => {
+      const row = ev.currentTarget.closest(".mglg-spell"), id = row.dataset.itemId;
+      const open = row.classList.toggle("open");
+      (this._spellOpen ??= new Set())[open ? "add" : "delete"](id);
+      row.querySelector(".mglg-spell-toggle")?.setAttribute("aria-expanded", String(open));
+    });
     html.find(".mglg-echo").on("click", (ev) => { const it = this.actor.items.get(ev.currentTarget.dataset.itemId); return it?.type === "ability" ? postSpellCard(this.actor, it, null) : this.actor._echoItemDescription(ev.currentTarget.dataset.itemId); });
 
     if (!this.isEditable) return;

@@ -143,10 +143,10 @@
             <button type="button" class="mglg-btn mglg-item-create" data-type="ability" data-img="book" title="빈 장서를 추가합니다">+ 추가</button></div>
           <div class="mglg-list">
             {{#each v3.abilities}}
-            <div class="mglg-spell">
+            <div class="mglg-spell {{#if open}}open{{/if}}" data-item-id="{{id}}">
               <span class="mglg-tag">{{system.type}}</span>
-              <div class="mglg-spell-main">
-                <button type="button" class="mglg-link mglg-echo" data-item-id="{{id}}" title="설명을 채팅에 올립니다">{{#if reading}}<ruby>{{name}}<rp>(</rp><rt>{{reading}}</rt><rp>)</rp></ruby>{{else}}{{name}}{{/if}}</button> <span class="mglg-note">{{system.class}}</span>
+              <div class="mglg-spell-main" title="누르면 효과를 펼쳐 봅니다">
+                <button type="button" class="mglg-link mglg-spell-toggle" aria-expanded="{{#if open}}true{{else}}false{{/if}}">{{#if reading}}<ruby>{{name}}<rp>(</rp><rt>{{reading}}</rt><rp>)</rp></ruby>{{else}}{{name}}{{/if}} <i class="fas fa-chevron-right mglg-spell-caret" aria-hidden="true"></i></button> <span class="mglg-note">{{system.class}}</span>
                 <span class="mglg-note">{{system.talent}} · {{system.target}} · {{system.cost}}</span>
               </div>
               <div class="mglg-pips mglg-charge-pips">
@@ -156,6 +156,18 @@
               </div>
               {{#if @root.v3.wordRule}}<button type="button" class="mglg-check mglg-word {{#if wordUsed}}on{{/if}}" data-item-id="{{id}}" aria-pressed="{{wordUsed}}" aria-label="주구" title="주구 낭독 사용 표시 (룰: 같은 마법은 세션에 한 번, 전체 {{@root.v3.wordMax}}회까지 · 지금 {{@root.v3.wordCount}}회)"></button>{{/if}}
               <span class="mglg-row-tools"><a class="mglg-spell-roll" data-item-id="{{id}}" title="이 마법의 지정특기로 판정 (Ctrl=보정 입력, Alt=비밀 굴림)"><i class="fas fa-dice"></i></a> <a class="mglg-slip" data-item-id="{{id}}" title="이 장서의 토큰을 맵에 놓습니다"><i class="fas fa-map-pin"></i></a> <a class="mglg-item-edit" data-item-id="{{id}}" title="장서 편집"><i class="fas fa-edit"></i></a> <a class="mglg-item-delete" data-item-id="{{id}}" title="장서 삭제"><i class="fas fa-trash"></i></a></span>
+              <div class="mglg-spell-detail">
+                <dl class="mglg-spell-facts">
+                  <div><dt>타입</dt><dd>{{#if system.type}}{{system.type}}{{else}}—{{/if}}</dd></div>
+                  <div><dt>지정특기</dt><dd>{{#if system.talent}}{{system.talent}}{{else}}—{{/if}}</dd></div>
+                  <div><dt>목표</dt><dd>{{#if system.target}}{{system.target}}{{else}}—{{/if}}</dd></div>
+                  <div><dt>코스트</dt><dd>{{#if system.cost}}{{system.cost}}{{else}}—{{/if}}</dd></div>
+                  <div><dt>충전</dt><dd>{{charge}}</dd></div>
+                </dl>
+                {{#if system.word}}<p class="mglg-spell-chant"><span>주구</span>{{system.word}}</p>{{/if}}
+                <div class="mglg-spell-desc">{{#if desc}}{{{desc}}}{{else}}<p class="mglg-note">적힌 효과가 없습니다.</p>{{/if}}</div>
+                <div class="mglg-spell-foot"><button type="button" class="mglg-btn mglg-echo" data-item-id="{{id}}" title="이 마법의 정보와 효과를 채팅에 올립니다">채팅에 올리기</button></div>
+              </div>
             </div>
             {{else}}<p class="mglg-note">장서가 없습니다.</p>{{/each}}
           </div>

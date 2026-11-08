@@ -725,3 +725,21 @@
 .mglg-sheet .mglg-hp .mglg-mana-pip::after { content: ""; position: absolute; inset: -5px -2px; } /* 칸이 얇아도 누르기 쉽게 */
 .mglg-sheet .mglg-hp .mglg-mana-pip:hover { filter: brightness(.82); outline: 1px solid var(--accent); }
 .mglg-sheet .mglg-hp .mglg-mana-pip:focus-visible { outline: 2px solid var(--accent); }
+
+/* ---- 장서: 눌러서 효과 펼치기 ---- */
+.mglg-sheet .mglg-spell-main { cursor: pointer; }
+.mglg-sheet .mglg-spell-main:hover .mglg-spell-caret { color: var(--accent); }
+.mglg-sheet .mglg-spell-toggle { line-height: 1.9; }
+.mglg-sheet .mglg-spell-toggle ruby rt { font-size: 10px; line-height: 1.2; font-weight: 400; color: var(--sub); text-shadow: none; }
+.mglg-sheet .mglg-spell-caret { margin-left: 3px; font-size: 10px; color: var(--sub); transition: transform .12s; }
+.mglg-sheet .mglg-spell.open .mglg-spell-caret { transform: rotate(90deg); }
+.mglg-sheet .mglg-spell-detail { display: none; grid-column: 1 / -1; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--field-bg); }
+.mglg-sheet .mglg-spell.open .mglg-spell-detail { display: block; }
+.mglg-sheet .mglg-spell-facts { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0 0 8px; }
+.mglg-sheet .mglg-spell-facts dt { font-size: 11px; color: var(--sub); }
+.mglg-sheet .mglg-spell-facts dd { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+.mglg-sheet .mglg-spell-chant { margin: 0 0 8px; font-size: 13.5px; font-style: italic; line-height: 1.6; color: var(--ink); }
+.mglg-sheet .mglg-spell-chant span { display: inline-block; margin-right: 8px; font-size: 11px; font-style: normal; color: var(--sub); }
+.mglg-sheet .mglg-spell-desc { font-size: 14px; line-height: 1.7; color: var(--ink); overflow-wrap: anywhere; }
+.mglg-sheet .mglg-spell-desc p { margin: 0 0 6px; }
+.mglg-sheet .mglg-spell-foot { display: flex; justify-content: flex-end; margin-top: 6px; }
