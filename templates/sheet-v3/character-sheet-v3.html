@@ -210,20 +210,50 @@
         </section>
 
         <section class="mglg-card">
-          <div class="mglg-card-head"><h2>관계</h2><span class="mglg-note">앵커 · 아이템</span><span class="mglg-grow"></span>
+          <div class="mglg-card-head"><h2>관계</h2><span class="mglg-note">앵커 · 부담</span><span class="mglg-grow"></span><span class="mglg-note" title="앵커와 부담을 합쳐 {{v3.relationMax}}칸까지">{{v3.relationCount}}/{{v3.relationMax}}</span>
             {{#if v3.showAnchor}}<button type="button" class="mglg-btn mglg-item-create" data-type="bond" data-img="mystery-man" title="앵커를 추가합니다">+ 추가</button>{{/if}}</div>
           <div class="mglg-list">
             {{#each v3.relations}}
-            <div class="mglg-rel">
+            <div class="mglg-rel {{#if open}}open{{/if}}" data-item-id="{{id}}">
               <span class="mglg-tag">{{kind}}</span>
-              <button type="button" class="mglg-link mglg-echo" data-item-id="{{id}}" title="설명을 채팅에 올립니다">{{name}}</button>
-              {{#if isBond}}<div class="mglg-pips">{{#each pips}}<span class="mglg-pip {{#if on}}on{{/if}}"></span>{{/each}}</div><span class="mglg-note">속성 {{system.attribute}}</span>{{/if}}
+              {{#if isItem}}<button type="button" class="mglg-link mglg-echo" data-item-id="{{id}}" title="설명을 채팅에 올립니다">{{name}}</button>
+              {{else}}<button type="button" class="mglg-link mglg-rel-toggle" aria-expanded="{{#if open}}true{{else}}false{{/if}}" title="누르면 개요와 소원을 펼쳐 봅니다">{{name}} <i class="fas fa-chevron-right mglg-spell-caret" aria-hidden="true"></i></button>{{/if}}
+              {{#if isBond}}<div class="mglg-pips">{{#each pips}}<span class="mglg-pip mglg-fate-pip {{#if on}}on{{/if}}" {{#if @root.v3.editable}}role="button" tabindex="0" data-item-id="{{../id}}" data-n="{{n}}" title="운명을 {{n}}(으)로 (맨 끝 칸을 다시 누르면 1 줄어듭니다)" aria-label="운명 {{n}}"{{/if}}></span>{{/each}}</div><span class="mglg-note">속성 {{#if system.attribute}}{{system.attribute}}{{else}}미정{{/if}}</span>{{#if used}}<span class="mglg-note">· 운명의 힘 사용함</span>{{/if}}{{/if}}
               {{#if isItem}}<span class="mglg-note">개수 {{qty}}</span>{{/if}}
               <span class="mglg-row-tools"><a class="mglg-item-edit" data-item-id="{{id}}" title="편집"><i class="fas fa-edit"></i></a> <a class="mglg-item-delete" data-item-id="{{id}}" title="삭제"><i class="fas fa-trash"></i></a></span>
+              {{#unless isItem}}<div class="mglg-rel-detail">
+                {{#if @root.v3.editable}}
+                <dl class="mglg-spell-facts">
+                  <div class="wide"><dt>이름</dt><dd><input type="text" data-field="name" value="{{name}}" aria-label="이름"></dd></div>
+                  <div><dt>구분</dt><dd><select data-field="flags.magicalogia.burden" aria-label="앵커 또는 부담">{{#each burdenOpts}}<option value="{{v}}" {{#if on}}selected{{/if}}>{{l}}</option>{{/each}}</select></dd></div>
+                  {{#if isBond}}<div><dt>속성</dt><dd class="mglg-rel-attr"><select data-field="system.attribute" aria-label="운명 속성">{{#unless system.attribute}}<option value="" selected>—</option>{{/unless}}{{#each attrOpts}}<option value="{{v}}" {{#if on}}selected{{/if}}>{{v}}</option>{{/each}}</select><button type="button" class="mglg-mini mglg-attr-roll" data-item-id="{{id}}" title="운명 속성 표를 굴립니다 (1D6)" aria-label="운명 속성 표 굴리기">🎲</button></dd></div>{{/if}}
+                </dl>
+                <div class="mglg-rel-label">개요</div>
+                <div class="mglg-spell-desc editable" contenteditable="true" data-field="system.description" role="textbox" aria-multiline="true" aria-label="개요" title="눌러서 바로 고칠 수 있습니다. 칸을 벗어나면 저장됩니다">{{{desc}}}</div>
+                {{#if isBond}}
+                <section class="mglg-wish">
+                  <div class="mglg-line"><span class="mglg-rel-label">소원</span>{{#if dutyLinked}}<span class="mglg-note">의무 칸과 연동됨</span>{{/if}}<span class="mglg-grow"></span><button type="button" class="mglg-btn mglg-wish-roll" data-item-id="{{id}}" title="소원 표를 굴려 이 칸을 채웁니다 (1D6)">소원 표</button></div>
+                  <textarea data-field="flags.magicalogia.wish" rows="2" aria-label="소원" placeholder="운명의 힘을 쓸 때 앵커가 비는 소원">{{wish}}</textarea>
+                  <div class="mglg-line mglg-wish-actions">
+                    {{#if @root.v3.showAnchor}}<button type="button" class="mglg-btn on mglg-fate-use" data-item-id="{{id}}" {{#if used}}disabled{{/if}} title="부활 · 계약 · 영체화 중 하나를 사용합니다. 앵커마다 세션에 한 번입니다">{{#if used}}운명의 힘 사용함{{else}}운명의 힘 사용{{/if}}</button>{{/if}}
+                    {{#if used}}<button type="button" class="mglg-btn mglg-fate-clear" data-item-id="{{id}}" title="새 세션이거나 잘못 눌렀을 때">사용 표시 지우기</button>{{/if}}
+                    <span class="mglg-grow"></span>
+                    {{#if dutyLinked}}<button type="button" class="mglg-btn mglg-wish-done" data-item-id="{{id}}" title="의무에서 해방되고 소원 칸을 비웁니다">소원 이룸</button><button type="button" class="mglg-btn mglg-wish-giveup" data-item-id="{{id}}" title="의무에서 해방되지만 이 앵커가 상흔이 됩니다">소원 포기</button>{{/if}}
+                  </div>
+                </section>
+                {{/if}}
+                {{else}}
+                <div class="mglg-rel-label">개요</div>
+                <div class="mglg-spell-desc">{{#if desc}}{{{desc}}}{{else}}<p class="mglg-note">적힌 개요가 없습니다.</p>{{/if}}</div>
+                {{#if wish}}<div class="mglg-rel-label">소원</div><p class="mglg-spell-chant">{{wish}}</p>{{/if}}
+                {{/if}}
+                <div class="mglg-spell-foot"><span class="mglg-grow"></span><button type="button" class="mglg-btn mglg-echo" data-item-id="{{id}}" title="개요를 채팅에 올립니다">채팅에 올리기</button></div>
+              </div>{{/unless}}
             </div>
             {{else}}<p class="mglg-note">관계가 없습니다.</p>{{/each}}
           </div>
           {{#if v3.showAnchor}}<button type="button" class="mglg-add-row mglg-item-create" data-type="bond" data-img="mystery-man">+ 앵커 추가</button>{{/if}}
+          <button type="button" class="mglg-add-row mglg-item-create" data-type="bond" data-img="hazard" data-burden="1">+ 부담 추가</button>
           <button type="button" class="mglg-add-row mglg-item-create" data-type="item" data-img="item-bag">+ 아이템 추가</button>
         </section>
       </div>

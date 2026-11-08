@@ -770,3 +770,20 @@
 .mglg-sheet .mglg-badge-step .mglg-mini { width: 26px; height: 26px; font-size: 14px; }
 
 .mglg-sheet .mglg-agency-note { min-height: 260px; }
+
+/* ---- 관계: 앵커 펼치기 · 운명 칸 · 소원 ---- */
+.mglg-sheet .mglg-fate-pip[role="button"] { position: relative; cursor: pointer; }
+.mglg-sheet .mglg-fate-pip[role="button"]::after { content: ""; position: absolute; inset: -4px -2px; }
+.mglg-sheet .mglg-fate-pip[role="button"]:hover { filter: brightness(.82); outline: 1px solid var(--accent); }
+.mglg-sheet .mglg-fate-pip[role="button"]:focus-visible { outline: 2px solid var(--accent); }
+.mglg-sheet .mglg-rel.open .mglg-spell-caret { transform: rotate(90deg); }
+.mglg-sheet .mglg-rel-detail { display: none; flex: 1 0 100%; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--field-bg); }
+.mglg-sheet .mglg-rel.open .mglg-rel-detail { display: block; }
+.mglg-sheet .mglg-rel-label { font-size: 11px; color: var(--sub); margin-bottom: 2px; }
+.mglg-sheet .mglg-rel-attr { display: flex; gap: 4px; align-items: center; }
+.mglg-sheet .mglg-rel-attr .mglg-mini { width: 26px; height: 26px; flex: none; font-size: 13px; }
+.mglg-sheet .mglg-wish { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.mglg-sheet .mglg-wish textarea { width: 100%; min-height: 44px; padding: 3px 4px; resize: vertical; font-size: 13.5px; line-height: 1.5; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 0; }
+.mglg-sheet .mglg-wish .mglg-btn { width: auto; flex: none; }
+.mglg-sheet .mglg-wish-actions { flex-wrap: wrap; margin-top: 6px; }
+.mglg-sheet .mglg-wish .mglg-btn[disabled] { opacity: .55; cursor: default; }

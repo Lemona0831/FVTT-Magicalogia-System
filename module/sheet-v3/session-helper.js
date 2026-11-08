@@ -103,7 +103,7 @@ export class SessionHelper extends Application {
         anchorMode: v.mission === "anchor",
         missionOpts: Object.entries(MISSION).map(([value, label]) => ({ value, label, sel: v.mission === value })),
         dutyNone: d === 0, dutyUp: d > 0, dutyDown: d < 0,
-        bonds: a.items.filter((i) => i.type === "bond").map((i) => ({ name: i.name, fate: Number(i.system.destiny) || 0 }))
+        bonds: a.items.filter((i) => i.type === "bond" && !i.getFlag("magicalogia", "burden")).map((i) => ({ name: i.name, fate: Number(i.system.destiny) || 0 }))
       };
     });
   }
@@ -399,6 +399,15 @@ export class SessionHelper extends Application {
     }));
     html.find(".mglg-sess-law-clear").on("click", gmOnly(async () => saveState({ ...getSessionState(), laws: [] })));
 
+    html.find(".mglg-fate-reset").on("click", gmOnly(async () => {
+      const used = (a) => a.items.filter((i) => i.type === "bond" && i.system.check);
+      const pcs = game.actors.filter((a) => a.hasPlayerOwner && used(a).length);
+      if (!pcs.length) return ui.notifications.info("사용 표시된 앵커가 없습니다.");
+      const ok = await Dialog.confirm({ title: "운명의 힘 사용 표시 비우기", content: `<p>플레이어 캐릭터 ${pcs.length}명의 운명의 힘 사용 표시를 비웁니다. (새 세션을 시작할 때)</p>`, rejectClose: false });
+      if (!ok) return;
+      for (const a of pcs) await a.updateEmbeddedDocuments("Item", used(a).map((i) => ({ _id: i.id, "system.check": false })));
+      ui.notifications.info("운명의 힘 사용 표시를 비웠습니다.");
+    }));
     html.find(".mglg-word-reset").on("click", gmOnly(async () => {
       const pcs = game.actors.filter((a) => a.hasPlayerOwner && a.items.some((i) => i.type === "ability" && i.system.word_check));
       const n = pcs.reduce((k, a) => k + a.items.filter((i) => i.type === "ability" && i.system.word_check).length, 0);

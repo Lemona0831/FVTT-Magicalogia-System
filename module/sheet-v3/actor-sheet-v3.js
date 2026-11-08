@@ -6,7 +6,8 @@ import { ensureFonts } from "./fonts.js";
 import { postSpellCard, spellReading, wordRuleOn, wordCount, WORD_MAX } from "./spell-card.js";
 import { rollTalentCard } from "./roll-card.js";
 import { loadCreeds, careerCreedText, agencyNoteText } from "./creeds.js";
-import { tableOptions, rollConfigured } from "./tables.js";
+import { tableOptions, rollConfigured, loadBuiltin } from "./tables.js";
+import { FATE_ATTRS, BURDEN_KINDS, RELATION_MAX, FATE_MAX, fatePowers, dutyLine, replaceDutyLine, addDutyLine } from "./fate.js";
 import { openResistDialog } from "./resist.js";
 import { computeTargets, realmDebuff, gapsForCuriosity, stripRealmNumber, REALMS, ROWS } from "./talent-calc.js";
 
@@ -108,11 +109,11 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     }
     // 장서 칸을 고치는 중에 시트가 다시 그려져도 (다음 칸으로 넘어가며 앞 칸이 저장될 때 등) 입력 중이던 칸과 글자를 잃지 않게 한다
     const a = root ? document.activeElement : null;
-    const typing = a?.dataset?.field && root.contains(a) ? { id: a.closest(".mglg-spell")?.dataset.itemId, field: a.dataset.field, isDiv: a.tagName === "DIV", value: a.tagName === "DIV" ? a.innerHTML : a.value, start: a.selectionStart, end: a.selectionEnd } : null;
+    const typing = a?.dataset?.field && root.contains(a) ? { id: a.closest("[data-item-id]")?.dataset.itemId, field: a.dataset.field, isDiv: a.tagName === "DIV", value: a.tagName === "DIV" ? a.innerHTML : a.value, start: a.selectionStart, end: a.selectionEnd } : null;
     await super._render(force, options);
     const nroot = this.element?.[0];
     if (nroot && typing) {
-      const el = [...nroot.querySelectorAll(`.mglg-spell[data-item-id="${typing.id}"] [data-field]`)].find((e) => e.dataset.field === typing.field);
+      const el = [...nroot.querySelectorAll(`[data-item-id="${typing.id}"] [data-field]`)].find((e) => e.dataset.field === typing.field);
       if (el) {
         el.focus();
         if (typing.isDiv) { el.innerHTML = typing.value; caretToEnd(el); }
@@ -217,11 +218,20 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
         const desc = await TextEditor.enrichHTML(i.system.description ?? "", { async: true, secrets: this.actor.isOwner, relativeTo: i });
         return { id: i.id, name: i.name, reading: spellReading(i), system: i.system, charge, hasCharge: true, pips: pips(charge, Math.max(5, charge)), wordUsed: !!i.system.word_check, desc, fields: spellFields(i), open: !!this._spellOpen?.has(i.id) };
       })),
+      relationMax: RELATION_MAX, relationCount: byType("bond").length + byType("item").length,
       relations: [
-        ...byType("bond").map((i) => ({
-          id: i.id, kind: "앵커", name: i.name, system: i.system, isBond: true,
-          pips: pips(num(i.system.destiny), 5), used: !!i.system.check
-        })),
+        ...(await Promise.all(byType("bond").map(async (i) => {
+          const burden = String(i.getFlag("magicalogia", "burden") ?? ""), attr = String(i.system.attribute ?? "");
+          return {
+            id: i.id, kind: burden || "앵커", name: i.name, system: i.system, isBond: !burden, isBurden: !!burden,
+            pips: pips(Math.min(num(i.system.destiny), FATE_MAX), FATE_MAX), used: !!i.system.check,
+            wish: i.getFlag("magicalogia", "wish") ?? "", dutyLinked: !!i.getFlag("magicalogia", "dutyLine"),
+            desc: await TextEditor.enrichHTML(i.system.description ?? "", { async: true, secrets: this.actor.isOwner, relativeTo: i }),
+            open: !!this._relOpen?.has(i.id),
+            attrOpts: [...FATE_ATTRS, ...(attr && !FATE_ATTRS.includes(attr) ? [attr] : [])].map((v) => ({ v, on: v === attr })),
+            burdenOpts: [{ v: "", l: "앵커", on: !burden }, ...[...BURDEN_KINDS, ...(burden && !BURDEN_KINDS.includes(burden) ? [burden] : [])].map((v) => ({ v, l: v, on: v === burden }))]
+          };
+        }))),
         ...byType("item").map((i) => ({ id: i.id, kind: "아이템", name: i.name, system: i.system, isItem: true, qty: num(i.system.quantity, 1) }))
       ],
       ...(await (async () => { const g = await sheetRows(this._hoSel instanceof Set ? this._hoSel : (this._hoSel = new Set()), this._hoViewers(), this.actor.id); return { hoGroups: g.filter((x) => x.kind === "ho"), infoGroups: g.filter((x) => x.kind === "info"), enemyGroups: g.filter((x) => x.kind === "enemy") }; })()),
@@ -267,6 +277,11 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       (this._spellOpen ??= new Set())[open ? "add" : "delete"](id);
       row.querySelector(".mglg-spell-toggle")?.setAttribute("aria-expanded", String(open));
     });
+    html.find(".mglg-rel-toggle").on("click", (ev) => {
+      const row = ev.currentTarget.closest(".mglg-rel"), open = row.classList.toggle("open");
+      (this._relOpen ??= new Set())[open ? "add" : "delete"](row.dataset.itemId);
+      ev.currentTarget.setAttribute("aria-expanded", String(open));
+    });
     html.find(".mglg-echo").on("click", (ev) => { const it = this.actor.items.get(ev.currentTarget.dataset.itemId); return it?.type === "ability" ? postSpellCard(this.actor, it, null) : this.actor._echoItemDescription(ev.currentTarget.dataset.itemId); });
 
     if (!this.isEditable) return;
@@ -282,6 +297,14 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     html.find(".mglg-step").on("click", this._onStep.bind(this));
     html.find(".mglg-charge").on("click", this._onCharge.bind(this));
     html.find(".mglg-mana-roll").on("click", this._onRollMana.bind(this));
+    html.find(".mglg-fate-pip").on("click", this._onFatePip.bind(this));
+    html.find(".mglg-fate-pip").on("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); this._onFatePip(ev); } });
+    html.find(".mglg-attr-roll").on("click", this._onAttrRoll.bind(this));
+    html.find(".mglg-wish-roll").on("click", this._onWishRoll.bind(this));
+    html.find(".mglg-fate-use").on("click", this._onFateUse.bind(this));
+    html.find(".mglg-fate-clear").on("click", (ev) => this.actor.items.get(ev.currentTarget.dataset.itemId)?.update({ "system.check": false }));
+    html.find(".mglg-wish-done").on("click", this._onWishDone.bind(this));
+    html.find(".mglg-wish-giveup").on("click", this._onWishGiveUp.bind(this));
     html.find(".mglg-grade-step").on("click", this._onGradeStep.bind(this));
     html.find(".mglg-mana-pip").on("click", this._onManaPip.bind(this));
     html.find(".mglg-mana-pip").on("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); this._onManaPip(ev); } });
@@ -296,7 +319,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     });
     html.find(".mglg-spell-roll").on("click", (ev) => this._onRollSpell(ev));
     // 펼친 장서 칸에서 바로 고치기: 칸을 벗어나면 저장
-    const spellFieldEls = html.find(".mglg-spell-detail [data-field]");
+    const spellFieldEls = html.find(".mglg-spell-detail [data-field], .mglg-rel-detail [data-field]");
     spellFieldEls.filter("select").on("change", (ev) => this._saveSpellField(ev.currentTarget));
     spellFieldEls.not("select").on("blur", (ev) => this._saveSpellField(ev.currentTarget));
     spellFieldEls.filter("input").on("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); ev.currentTarget.blur(); } });
@@ -330,7 +353,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
   _beginDescEdit(el) {
     if (el._editing) return;
     el._editing = true;
-    const item = this.actor.items.get(el.closest(".mglg-spell")?.dataset.itemId);
+    const item = this.actor.items.get(el.closest("[data-item-id]")?.dataset.itemId);
     const t = document.createElement("div"); t.innerHTML = item?.system.description ?? "";
     el._shown = el.innerHTML; el._raw = t.innerHTML;
     if (el.innerHTML !== el._raw) { el.innerHTML = el._raw; caretToEnd(el); } // 같으면 그대로 두어 누른 위치의 커서를 지킨다
@@ -339,7 +362,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
 
   /** 펼친 장서 칸의 값 저장. 바뀐 게 없으면 아무것도 하지 않는다 */
   async _saveSpellField(el) {
-    const item = this.actor.items.get(el.closest(".mglg-spell")?.dataset.itemId); if (!item) return;
+    const item = this.actor.items.get(el.closest("[data-item-id]")?.dataset.itemId); if (!item) return;
     const field = el.dataset.field;
     if (el.tagName === "DIV") {
       el._editing = false;
@@ -350,7 +373,8 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     const cur = String(foundry.utils.getProperty(item, field) ?? "");
     if (el.value === cur) return;
     if (field === "name" && !el.value.trim()) { el.value = cur; return; } // 이름은 비울 수 없다
-    return item.update({ [field]: el.value });
+    await item.update({ [field]: el.value });
+    if (item.type === "bond" && (field === "name" || field === "flags.magicalogia.wish")) return this._syncDuty(item);
   }
 
   get gradeLabel() { return "계제"; }
@@ -606,9 +630,177 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     });
   }
 
+  /* ---------- 앵커 · 부담 · 운명의 힘 ---------- */
+
+  _fateChat(content, rolls) {
+    const data = { speaker: ChatMessage.getSpeaker({ actor: this.actor }), content };
+    if (rolls?.length) { data.rolls = rolls; data.sound = game.dice3d ? undefined : CONFIG.sounds.dice; }
+    if (this.hidesNumbers) data.whisper = ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
+    return ChatMessage.create(data);
+  }
+
+  /** 운명 속성 표 (1D6) */
+  async _rollFateAttr() {
+    const roll = await new Roll("1d6").evaluate();
+    return { roll, attr: FATE_ATTRS[roll.total - 1] };
+  }
+
+  /** 관계 칸은 앵커와 부담을 합쳐 10개까지 */
+  get _relationCount() { return this.actor.items.filter((i) => i.type === "bond" || i.type === "item").length; }
+
+  async _createRelation({ type, img, burden }) {
+    const isAnchor = type === "bond" && !burden;
+    if (this._relationCount >= RELATION_MAX) {
+      if (!isAnchor) return ui.notifications.warn(`관계 칸이 가득 찼습니다 (${RELATION_MAX}칸). 먼저 하나를 지워 주세요.`);
+      // 룰: 칸이 찼는데 새 【운명】을 맺으면 앵커 중 무작위로 하나를 지운다
+      const anchors = this.actor.items.filter((i) => i.type === "bond" && !i.getFlag("magicalogia", "burden"));
+      if (!anchors.length) return ui.notifications.warn("관계 칸이 부담으로 가득 차서 앵커를 지울 수 없습니다.");
+      const ok = await Dialog.confirm({ title: "관계 칸이 가득 찼습니다", rejectClose: false, content: `<p>룰에 따라 앵커 중 하나를 무작위로 지우고 새 앵커를 추가합니다.</p>` });
+      if (!ok) return;
+      const out = anchors[Math.floor(Math.random() * anchors.length)];
+      await out.delete();
+      await this._fateChat(`<b>${escapeHTML(out.name)}</b> · 관계 칸이 가득 차 앵커에서 지워졌습니다.`);
+    }
+    const data = { type, img: `icons/svg/${img}.svg`, system: {} };
+    if (isAnchor) {
+      const { roll, attr } = await this._rollFateAttr();
+      Object.assign(data, { name: "새 앵커" }); data.system.attribute = attr;
+      await this._fateChat(`<b>운명 속성 표</b> · 1D6(${roll.total}) → <b>${attr}</b>`, [roll]);
+    } else if (type === "bond") {
+      Object.assign(data, { name: "새 부담", flags: { magicalogia: { burden: "기타 부담" } } });
+    } else data.name = `New ${type}`;
+    const [doc] = await this.actor.createEmbeddedDocuments("Item", [data]);
+    if (doc && type === "bond") (this._relOpen ??= new Set()).add(doc.id);
+    return doc;
+  }
+
+  /** 운명 칸 클릭: 그 칸까지 채운다. 맨 끝 칸을 다시 누르면 한 칸 줄인다. 0 이 되면 룰대로 관계 칸에서 지울지 묻는다 */
+  async _onFatePip(ev) {
+    ev.preventDefault();
+    const el = ev.currentTarget, item = this.actor.items.get(el.dataset.itemId); if (!item) return;
+    const n = Number(el.dataset.n), next = n === num(item.system.destiny) ? n - 1 : n;
+    if (next <= 0) {
+      const ok = await Dialog.confirm({ title: `${item.name} — 운명 0`, rejectClose: false, content: `<p>【운명】이 0이 되면 앵커를 관계 칸에서 지웁니다. 지울까요?</p>` });
+      return ok ? item.delete() : undefined;
+    }
+    el.closest(".mglg-pips")?.querySelectorAll(".mglg-fate-pip").forEach((p, k) => p.classList.toggle("on", k < next));
+    return item.update({ "system.destiny": String(next) });
+  }
+
+  async _onAttrRoll(ev) {
+    ev.preventDefault();
+    const item = this.actor.items.get(ev.currentTarget.dataset.itemId); if (!item) return;
+    const { roll, attr } = await this._rollFateAttr();
+    await item.update({ "system.attribute": attr });
+    return this._fateChat(`<b>${escapeHTML(item.name)}</b> · 운명 속성 표 1D6(${roll.total}) → <b>${attr}</b>`, [roll]);
+  }
+
+  /** 입력 중인 소원 (칸을 벗어나며 저장되는 중일 수 있어 화면 값을 먼저 본다) */
+  _wishOf(el, item) {
+    const box = el.closest(".mglg-rel")?.querySelector('[data-field="flags.magicalogia.wish"]');
+    return String(box?.value ?? item.getFlag("magicalogia", "wish") ?? "").trim();
+  }
+
+  async _onWishRoll(ev) {
+    ev.preventDefault();
+    const item = this.actor.items.get(ev.currentTarget.dataset.itemId); if (!item) return;
+    const table = (await loadBuiltin()).tables?.find((t) => t.name === "소원표");
+    if (!table) return ui.notifications.warn("소원표 데이터가 없습니다.");
+    const roll = await new Roll("1d6").evaluate();
+    const wish = String(table.entries.find((e) => e.roll === roll.total)?.text ?? "").split(" ※")[0];
+    await item.update({ "flags.magicalogia.wish": wish });
+    await this._syncDuty(item);
+    return this._fateChat(`<b>${escapeHTML(item.name)}</b> · 소원 표 1D6(${roll.total})<br>${escapeHTML(wish)}`, [roll]);
+  }
+
+  /** 앵커 이름이나 소원이 바뀌면 의무 칸의 줄도 함께 고친다 */
+  async _syncDuty(item) {
+    const old = item.getFlag("magicalogia", "dutyLine"); if (!old) return;
+    const line = dutyLine(item.name, String(item.getFlag("magicalogia", "wish") ?? "").trim());
+    if (line === old) return;
+    await this.actor.update({ "system.duty": replaceDutyLine(this.actor.system.duty, old, line) });
+    return item.update({ "flags.magicalogia.dutyLine": line });
+  }
+
+  /** 운명의 힘 (룰북 17.04~17.06): 앵커마다 세션에 한 번. 소원을 맹세해야 쓸 수 있고(지배 속성은 소원 없이), 소원은 의무 칸에 적힌다 */
+  async _onFateUse(ev) {
+    ev.preventDefault();
+    const el = ev.currentTarget, item = this.actor.items.get(el.dataset.itemId); if (!item) return;
+    if (item.system.check) return ui.notifications.info(`'${item.name}' 의 운명의 힘은 이번 세션에 이미 사용했습니다.`);
+    const fate = num(item.system.destiny), free = item.system.attribute === "지배", wish = this._wishOf(el, item);
+    if (fate < 1) return ui.notifications.warn("【운명】이 있어야 운명의 힘을 쓸 수 있습니다.");
+    if (!free && !wish) return ui.notifications.warn("소원을 먼저 적어 주세요 (소원 표로 정할 수도 있습니다).");
+    const can = fatePowers(this.actor.system.details?.grade);
+    const buttons = {};
+    const add = (k, label) => { buttons[k] = { label, callback: () => k }; };
+    add("attack", "계약 · 공격 주사위"); add("defence", "계약 · 방어 주사위");
+    if (can.revive) add("revive", "부활"); if (can.spirit) add("spirit", "영체화");
+    add("cancel", "취소");
+    const pick = await new Promise((resolve) => {
+      for (const b of Object.values(buttons)) { const f = b.callback; b.callback = () => resolve(f()); }
+      new Dialog({ title: `${item.name} — 운명의 힘 (운명 ${fate})`, close: () => resolve(null), buttons, default: "cancel",
+        content: free ? `<p>속성이 「지배」라 소원 없이 힘을 빌립니다.</p>` : `<p>이 소원을 이루어 주겠다고 맹세합니다.</p><p><b>${escapeHTML(wish)}</b></p>` }).render(true);
+    });
+    if (!pick || pick === "cancel") return;
+
+    const contract = pick === "attack" || pick === "defence";
+    const now = contract ? Math.min(FATE_MAX, fate + 1) : fate;
+    const ups = { "system.check": true, "flags.magicalogia.wish": wish };
+    if (contract) ups["system.destiny"] = String(now);
+    if (!free) {
+      const line = dutyLine(item.name, wish), old = item.getFlag("magicalogia", "dutyLine");
+      const duty = this.actor.system.duty;
+      await this.actor.update({ "system.duty": old ? replaceDutyLine(duty, old, line) : addDutyLine(duty, line) });
+      ups["flags.magicalogia.dutyLine"] = line;
+    }
+    await item.update(ups);
+    const head = `<b>${escapeHTML(item.name)}</b> · 운명의 힘`;
+    const vow = free ? "" : `<br>소원: ${escapeHTML(wish)}`;
+    if (contract) {
+      const roll = await new Roll(`${now}d6`).evaluate();
+      const side = pick === "attack" ? "공격" : "방어", faces = roll.dice[0].results.map((r) => r.result).join(" · ");
+      return this._fateChat(`${head} 「계약」 (운명 ${fate} → ${now})${vow}<br>추가 ${side} 주사위 ${now}개: <b>${faces}</b>`, [roll]);
+    }
+    if (pick === "spirit") return this._fateChat(`${head} 「영체화」${vow}<br>소환 스텝에 레벨 ${now} 이하의 원형 1개체를 소환합니다 (특기는 혼의 특기 외 임의).`);
+    // 부활: 무작위 특기로 판정, 앵커의 운명만큼 플러스 수정
+    const r1 = await new Roll("1d6").evaluate(), r2 = await new Roll("2d6").evaluate();
+    const cell = [...this.element.find(".mglg-cell")].map((c) => ({ ...c.dataset })).find((c) => Number(c.realm) === r1.total - 1 && Number(c.row) === r2.total - 2);
+    await this._fateChat(`${head} 「부활」${vow}<br>무작위 특기 (분야 1D6=${r1.total}, 2D6=${r2.total})${cell ? ` → <b>${escapeHTML(cell.title)}</b>` : ""}<br>성공하면 사망이 무효가 됩니다. '마력 결정'을 눌러 마력을 리셋하세요.`, [r1, r2]);
+    if (cell) return rollTalentCard(this.actor, { title: `부활 · ${cell.title}`, target: Number(cell.target), modifier: now, debuff: cell.debuff === "true", realm: cell.realm ?? "", theme: resolveTheme() });
+  }
+
+  async _clearDuty(item) {
+    const old = item.getFlag("magicalogia", "dutyLine");
+    if (old) await this.actor.update({ "system.duty": replaceDutyLine(this.actor.system.duty, old) });
+  }
+
+  /** 세션 종료의 의무 확인: 소원을 이루면 의무에서 해방되고 그 세션 공적점이 1 오른다 */
+  async _onWishDone(ev) {
+    ev.preventDefault();
+    const item = this.actor.items.get(ev.currentTarget.dataset.itemId); if (!item) return;
+    const wish = String(item.getFlag("magicalogia", "wish") ?? "");
+    await this._clearDuty(item);
+    await item.update({ "flags.magicalogia.wish": "", "flags.magicalogia.dutyLine": "" });
+    return this._fateChat(`<b>${escapeHTML(item.name)}</b> · 소원을 이루어 의무에서 해방되었습니다. 이번 세션 공적점 +1<br>${escapeHTML(wish)}`);
+  }
+
+  /** 소원 포기: 의무에서 해방되지만 앵커가 상흔이 된다. 이름 자리에 소원의 내용을 적는다 */
+  async _onWishGiveUp(ev) {
+    ev.preventDefault();
+    const item = this.actor.items.get(ev.currentTarget.dataset.itemId); if (!item) return;
+    const wish = String(item.getFlag("magicalogia", "wish") ?? "").trim();
+    const ok = await Dialog.confirm({ title: `${item.name} — 소원 포기`, rejectClose: false, content: `<p>소원을 포기하면 의무에서 해방되지만, <b>${escapeHTML(item.name)}</b> 은(는) 상흔으로 바뀝니다.</p>` });
+    if (!ok) return;
+    const name = item.name;
+    await this._clearDuty(item);
+    await item.update({ name: wish || name, "system.check": false, "flags.magicalogia.burden": "상흔", "flags.magicalogia.wish": "", "flags.magicalogia.dutyLine": "" });
+    return this._fateChat(`<b>${escapeHTML(name)}</b> · 소원을 포기해 상흔이 되었습니다.`);
+  }
+
   async _onItemCreate(ev) {
     ev.preventDefault();
-    const { type, img } = ev.currentTarget.dataset;
+    const { type, img, burden } = ev.currentTarget.dataset;
+    if (type === "bond" || type === "item") return this._createRelation({ type, img, burden });
     const data = { name: `New ${type}`, type, img: `icons/svg/${img}.svg`, system: {} };
     if (type === "handout") data.system.visible = { [game.user.id]: true };
     return this.actor.createEmbeddedDocuments("Item", [data]);
