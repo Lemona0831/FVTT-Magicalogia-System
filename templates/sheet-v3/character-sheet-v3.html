@@ -179,15 +179,21 @@
               <span class="mglg-row-tools"><a class="mglg-spell-roll" data-item-id="{{id}}" title="이 마법의 지정특기로 판정 (Ctrl=보정 입력, Alt=비밀 굴림)"><i class="fas fa-dice"></i></a> {{#unless @root.v3.enemy}}<a class="mglg-slip" data-item-id="{{id}}" title="이 장서의 토큰을 맵에 놓습니다"><i class="fas fa-map-pin"></i></a> {{/unless}}<a class="mglg-item-edit" data-item-id="{{id}}" title="장서 편집"><i class="fas fa-edit"></i></a> <a class="mglg-item-delete" data-item-id="{{id}}" title="장서 삭제"><i class="fas fa-trash"></i></a></span>
               <div class="mglg-spell-detail">
                 <dl class="mglg-spell-facts">
-                  <div><dt>타입</dt><dd>{{#if system.type}}{{system.type}}{{else}}—{{/if}}</dd></div>
-                  <div><dt>지정특기</dt><dd>{{#if system.talent}}{{system.talent}}{{else}}—{{/if}}</dd></div>
-                  <div><dt>목표</dt><dd>{{#if system.target}}{{system.target}}{{else}}—{{/if}}</dd></div>
-                  <div><dt>코스트</dt><dd>{{#if system.cost}}{{system.cost}}{{else}}—{{/if}}</dd></div>
+                  {{#each fields}}
+                  {{#if @root.v3.editable}}
+                  <div class="{{#if wide}}wide{{/if}}"><dt>{{label}}</dt><dd>{{#if isSelect}}<select data-field="{{field}}" aria-label="{{label}}">{{#unless value}}<option value="" selected>—</option>{{/unless}}{{#each opts}}<option value="{{v}}" {{#if on}}selected{{/if}}>{{v}}</option>{{/each}}</select>{{else}}<input type="text" data-field="{{field}}" value="{{value}}" aria-label="{{label}}">{{/if}}</dd></div>
+                  {{else}}{{#unless editOnly}}<div><dt>{{label}}</dt><dd>{{#if value}}{{value}}{{else}}—{{/if}}</dd></div>{{/unless}}{{/if}}
+                  {{/each}}
                   {{#unless @root.v3.enemy}}<div><dt>충전</dt><dd>{{charge}}</dd></div>{{/unless}}
                 </dl>
+                {{#if @root.v3.editable}}
+                <label class="mglg-spell-chant-edit"><span>주구</span><textarea data-field="system.word" rows="2" aria-label="주구">{{system.word}}</textarea></label>
+                <div class="mglg-spell-desc editable" contenteditable="true" data-field="system.description" role="textbox" aria-multiline="true" aria-label="효과" title="눌러서 바로 고칠 수 있습니다. 칸을 벗어나면 저장됩니다">{{{desc}}}</div>
+                {{else}}
                 {{#if system.word}}<p class="mglg-spell-chant"><span>주구</span>{{system.word}}</p>{{/if}}
                 <div class="mglg-spell-desc">{{#if desc}}{{{desc}}}{{else}}<p class="mglg-note">적힌 효과가 없습니다.</p>{{/if}}</div>
-                <div class="mglg-spell-foot"><button type="button" class="mglg-btn mglg-echo" data-item-id="{{id}}" title="이 마법의 정보와 효과를 채팅에 올립니다">채팅에 올리기</button></div>
+                {{/if}}
+                <div class="mglg-spell-foot">{{#if @root.v3.editable}}<span class="mglg-note mglg-grow">고친 내용은 칸을 벗어나면 저장됩니다.</span>{{/if}}<button type="button" class="mglg-btn mglg-echo" data-item-id="{{id}}" title="이 마법의 정보와 효과를 채팅에 올립니다">채팅에 올리기</button></div>
               </div>
             </div>
             {{else}}<p class="mglg-note">장서가 없습니다.</p>{{/each}}

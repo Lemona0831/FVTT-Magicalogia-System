@@ -34,6 +34,21 @@ const THEME_TEXT = {
 const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
 const pips = (on, total) => Array.from({ length: Math.max(0, total) }, (_, i) => ({ on: i < on, n: i + 1 }));
 
+/** 장서를 펼친 칸에서 바로 고치는 항목. editOnly 는 고칠 수 있을 때만 보인다 */
+function spellFields(item) {
+  const s = item.system ?? {}, type = String(s.type ?? "");
+  const types = ["소환", "주문", "장비"]; if (type && !types.includes(type)) types.push(type);
+  return [
+    { label: "이름", field: "name", value: item.name, editOnly: true, wide: true },
+    { label: "읽는 법", field: "flags.magicalogia.reading", value: spellReading(item), editOnly: true, wide: true },
+    { label: "타입", field: "system.type", value: type, isSelect: true, opts: types.map((v) => ({ v, on: v === type })) },
+    { label: "분류", field: "system.class", value: s.class ?? "" },
+    { label: "지정특기", field: "system.talent", value: s.talent ?? "" },
+    { label: "목표", field: "system.target", value: s.target ?? "" },
+    { label: "코스트", field: "system.cost", value: s.cost ?? "" }
+  ];
+}
+
 /** 월드 설정(특기 이름 덮어쓰기) → 언어 파일 순서로 이름을 구한다. 기존 localTalent 헬퍼와 같은 규칙. */
 function talentLabel(key) {
   let title = "";
@@ -43,6 +58,12 @@ function talentLabel(key) {
 
 /** 다시 그릴 때 스크롤 위치를 보존할 틀 (시트 전체 요소를 훑지 않는다) */
 const SCROLLERS = ".window-content, .mglg-body, .editor-content, .prosemirror, textarea";
+
+function caretToEnd(el) {
+  const sel = window.getSelection(); if (!sel) return;
+  const r = document.createRange(); r.selectNodeContents(el); r.collapse(false);
+  sel.removeAllRanges(); sel.addRange(r);
+}
 
 export function resolveTheme() {
   let t = "inherit";
@@ -84,8 +105,19 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
         if (el.scrollTop > 0 || el.scrollLeft > 0) saved.push({ i, top: el.scrollTop, left: el.scrollLeft, tag: el.tagName, cls: el.className });
       });
     }
+    // 장서 칸을 고치는 중에 시트가 다시 그려져도 (다음 칸으로 넘어가며 앞 칸이 저장될 때 등) 입력 중이던 칸과 글자를 잃지 않게 한다
+    const a = root ? document.activeElement : null;
+    const typing = a?.dataset?.field && root.contains(a) ? { id: a.closest(".mglg-spell")?.dataset.itemId, field: a.dataset.field, isDiv: a.tagName === "DIV", value: a.tagName === "DIV" ? a.innerHTML : a.value, start: a.selectionStart, end: a.selectionEnd } : null;
     await super._render(force, options);
     const nroot = this.element?.[0];
+    if (nroot && typing) {
+      const el = [...nroot.querySelectorAll(`.mglg-spell[data-item-id="${typing.id}"] [data-field]`)].find((e) => e.dataset.field === typing.field);
+      if (el) {
+        el.focus();
+        if (typing.isDiv) { el.innerHTML = typing.value; caretToEnd(el); }
+        else { el.value = typing.value; try { el.setSelectionRange(typing.start, typing.end); } catch (e) { /* select 등 */ } }
+      }
+    }
     if (!nroot || !saved.length) return;
     const els = [nroot, ...nroot.querySelectorAll(SCROLLERS)];
     for (const s of saved) {
@@ -175,7 +207,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       abilities: await Promise.all(byType("ability").map(async (i) => {
         const charge = num(i.system.charge);
         const desc = await TextEditor.enrichHTML(i.system.description ?? "", { async: true, secrets: this.actor.isOwner, relativeTo: i });
-        return { id: i.id, name: i.name, reading: spellReading(i), system: i.system, charge, hasCharge: true, pips: pips(charge, Math.max(5, charge)), wordUsed: !!i.system.word_check, desc, open: !!this._spellOpen?.has(i.id) };
+        return { id: i.id, name: i.name, reading: spellReading(i), system: i.system, charge, hasCharge: true, pips: pips(charge, Math.max(5, charge)), wordUsed: !!i.system.word_check, desc, fields: spellFields(i), open: !!this._spellOpen?.has(i.id) };
       })),
       relations: [
         ...byType("bond").map((i) => ({
@@ -252,6 +284,15 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       spawnSlips([{ actorId: this.actor.id, itemId: ev.currentTarget.dataset.itemId }]);
     });
     html.find(".mglg-spell-roll").on("click", (ev) => this._onRollSpell(ev));
+    // 펼친 장서 칸에서 바로 고치기: 칸을 벗어나면 저장
+    const spellFieldEls = html.find(".mglg-spell-detail [data-field]");
+    spellFieldEls.filter("select").on("change", (ev) => this._saveSpellField(ev.currentTarget));
+    spellFieldEls.not("select").on("blur", (ev) => this._saveSpellField(ev.currentTarget));
+    spellFieldEls.filter("input").on("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); ev.currentTarget.blur(); } });
+    const spellDesc = spellFieldEls.filter("div");
+    spellDesc.on("mousedown", (ev) => { if (ev.target.closest("a")) ev.preventDefault(); }); // 본문 속 링크는 수정이 아니라 열기
+    spellDesc.on("focus", (ev) => this._beginDescEdit(ev.currentTarget));
+    spellDesc.on("paste", (ev) => { ev.preventDefault(); document.execCommand("insertText", false, ev.originalEvent.clipboardData.getData("text/plain")); });
     html.find(".mglg-spell-pick").on("click", () => openSpellPicker(this.actor, resolveTheme()));
     html.find(".mglg-slip-all").on("click", () => spawnSlips(this.actor.items.filter((i) => i.type === "ability").map((i) => ({ actorId: this.actor.id, itemId: i.id }))));
     html.find(".mglg-word").on("click", this._onWord.bind(this));
@@ -272,6 +313,33 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     const d = ev.currentTarget.dataset;
     const ask = ev.ctrlKey || game.settings.get("magicalogia", "rollAddon");
     return rollTalentCard(this.actor, { title: d.title, target: Number(d.target), ask, secret: ev.altKey, debuff: d.debuff === "true", realm: d.realm ?? "", theme: resolveTheme() });
+  }
+
+  /** 효과 본문 수정 시작: 화면용(링크가 풀린) HTML 대신 저장된 원문을 고치게 한다 */
+  _beginDescEdit(el) {
+    if (el._editing) return;
+    el._editing = true;
+    const item = this.actor.items.get(el.closest(".mglg-spell")?.dataset.itemId);
+    const t = document.createElement("div"); t.innerHTML = item?.system.description ?? "";
+    el._shown = el.innerHTML; el._raw = t.innerHTML;
+    if (el.innerHTML !== el._raw) { el.innerHTML = el._raw; caretToEnd(el); } // 같으면 그대로 두어 누른 위치의 커서를 지킨다
+    try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch (e) { /* 미지원 */ }
+  }
+
+  /** 펼친 장서 칸의 값 저장. 바뀐 게 없으면 아무것도 하지 않는다 */
+  async _saveSpellField(el) {
+    const item = this.actor.items.get(el.closest(".mglg-spell")?.dataset.itemId); if (!item) return;
+    const field = el.dataset.field;
+    if (el.tagName === "DIV") {
+      el._editing = false;
+      const v = !el.textContent.trim() && !el.querySelector("img") ? "" : el.innerHTML;
+      if (v === (el._raw ?? "")) { if (el._shown != null) el.innerHTML = el._shown; return; }
+      return item.update({ [field]: v });
+    }
+    const cur = String(foundry.utils.getProperty(item, field) ?? "");
+    if (el.value === cur) return;
+    if (field === "name" && !el.value.trim()) { el.value = cur; return; } // 이름은 비울 수 없다
+    return item.update({ [field]: el.value });
   }
 
   /** 이 시트의 주인이 마소를 쓰는가 (에너미 시트는 false) */

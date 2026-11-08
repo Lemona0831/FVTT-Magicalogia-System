@@ -748,3 +748,17 @@
 .mglg-sheet .mglg-enemy-rules ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.7; color: var(--ink); }
 .mglg-sheet .mglg-enemy-rules .mglg-btn { width: auto; }
 .mglg-sheet .mglg-enemy-kind { width: auto; color: var(--ink); background: var(--field-bg); border: var(--field-border); border-bottom: var(--field-bottom); }
+
+/* ---- 장서: 펼친 칸에서 바로 고치기 ---- */
+.mglg-sheet .mglg-spell-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px 14px; }
+.mglg-sheet .mglg-spell-facts .wide { grid-column: span 2; }
+.mglg-sheet .mglg-spell-facts input, .mglg-sheet .mglg-spell-facts select { width: 100%; height: 26px; padding: 0 2px; font-size: 14px; font-weight: 700; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.mglg-sheet .mglg-spell-facts input:focus, .mglg-sheet .mglg-spell-facts select:focus { border-bottom-color: var(--accent); outline: 0; box-shadow: none; }
+.mglg-sheet .mglg-spell-chant-edit { display: block; margin: 0 0 8px; }
+.mglg-sheet .mglg-spell-chant-edit span { display: block; font-size: 11px; color: var(--sub); }
+.mglg-sheet .mglg-spell-chant-edit textarea { width: 100%; min-height: 44px; padding: 3px 4px; resize: vertical; font-size: 13.5px; font-style: italic; line-height: 1.5; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 0; }
+.mglg-sheet .mglg-spell-desc.editable { min-height: 3em; padding: 5px 6px; border: 1px dashed var(--line); cursor: text; }
+.mglg-sheet .mglg-spell-desc.editable:hover { border-color: var(--accent); }
+.mglg-sheet .mglg-spell-desc.editable:focus { border: 1px solid var(--accent); outline: 0; }
+.mglg-sheet .mglg-spell-desc.editable:empty::before { content: "여기에 효과를 적으세요"; color: var(--sub); }
+.mglg-sheet .mglg-spell-foot { align-items: center; gap: 8px; }
