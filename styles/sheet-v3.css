@@ -787,3 +787,12 @@
 .mglg-sheet .mglg-wish .mglg-btn { width: auto; flex: none; }
 .mglg-sheet .mglg-wish-actions { flex-wrap: wrap; margin-top: 6px; }
 .mglg-sheet .mglg-wish .mglg-btn[disabled] { opacity: .55; cursor: default; }
+
+/* ---- 운명의 힘 선택 창 ---- */
+.mglg-fate-dialog .dialog-content p { margin: 0 0 4px; }
+.mglg-fate-dialog .dialog-content .wish { margin: 2px 0 8px; padding: 6px 8px; font-weight: 700; border-left: 3px solid currentColor; }
+.mglg-fate-dialog .dialog-content .hint { margin: 0 0 10px; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.6; }
+.mglg-fate-dialog .dialog-content .hint b { display: inline-block; min-width: 46px; }
+.mglg-fate-dialog .dialog-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mglg-fate-dialog .dialog-buttons .dialog-button { margin: 0; height: 34px; line-height: 1; white-space: nowrap; }
+.mglg-fate-dialog .dialog-buttons .dialog-button[data-button="cancel"] { grid-column: 1 / -1; }

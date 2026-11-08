@@ -733,13 +733,13 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     const can = fatePowers(this.actor.system.details?.grade);
     const buttons = {};
     const add = (k, label) => { buttons[k] = { label, callback: () => k }; };
-    add("attack", "계약 · 공격 주사위"); add("defence", "계약 · 방어 주사위");
+    add("attack", "계약 (공격)"); add("defence", "계약 (방어)");
     if (can.revive) add("revive", "부활"); if (can.spirit) add("spirit", "영체화");
     add("cancel", "취소");
     const pick = await new Promise((resolve) => {
       for (const b of Object.values(buttons)) { const f = b.callback; b.callback = () => resolve(f()); }
       new Dialog({ title: `${item.name} — 운명의 힘 (운명 ${fate})`, close: () => resolve(null), buttons, default: "cancel",
-        content: free ? `<p>속성이 「지배」라 소원 없이 힘을 빌립니다.</p>` : `<p>이 소원을 이루어 주겠다고 맹세합니다.</p><p><b>${escapeHTML(wish)}</b></p>` }).render(true);
+        content: `${free ? `<p>속성이 「지배」라 소원 없이 힘을 빌립니다.</p>` : `<p>이 소원을 이루어 주겠다고 맹세합니다.</p><p class="wish">${escapeHTML(wish)}</p>`}<ul class="hint"><li><b>계약</b> 운명 +1, 플롯 공개 뒤 주사위 ${Math.min(FATE_MAX, fate + 1)}개 추가</li>${can.revive ? `<li><b>부활</b> 무작위 특기 판정 +${fate}, 성공하면 사망 무효</li>` : ""}${can.spirit ? `<li><b>영체화</b> 소환 스텝에 레벨 ${fate} 이하 원형 1개체</li>` : ""}</ul>` }, { classes: ["dialog", "mglg-fate-dialog"], width: 400 }).render(true);
     });
     if (!pick || pick === "cancel") return;
 
