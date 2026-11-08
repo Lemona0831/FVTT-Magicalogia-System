@@ -1,0 +1,58 @@
+/**
+ * 세션 도우미 '룰' 탭. 내용은 일지 폴더 "룰 모음" 에 있는 일지들이다 (GM 이 일지를 추가·수정하면 그대로 반영).
+ * 기본 항목은 data/rules.json (설치본에만 둔다 — .gitignore 참고) 에서 GM 이 버튼을 눌러 일지로 만든다.
+ * 월드 데이터는 GM 이 버튼을 누를 때만 바뀐다.
+ */
+import { escapeHTML } from "./escape.js";
+
+const DATA_URL = "systems/magicalogia/data/rules.json";
+export const RULE_FOLDER = "룰 모음";
+
+export const ruleFolder = () => game.folders.find((f) => f.type === "JournalEntry" && f.name === RULE_FOLDER) ?? null;
+
+const pageHTML = (j) => j.pages.contents.filter((p) => p.type === "text").sort((a, b) => a.sort - b.sort).map((p) => p.text?.content ?? "").join("");
+const enrich = (j, secrets) => TextEditor.enrichHTML(pageHTML(j), { async: true, secrets, relativeTo: j });
+
+/** 지금 사용자가 볼 수 있는 룰 항목 (새로 추가한 일지는 sort 가 0 이라 맨 뒤로 보낸다) */
+export async function ruleRows(open) {
+  const f = ruleFolder(); if (!f) return [];
+  const key = (j) => j.sort || Number.MAX_SAFE_INTEGER;
+  const docs = game.journal.filter((j) => j.folder?.id === f.id && j.testUserPermission(game.user, "OBSERVER"))
+    .sort((a, b) => key(a) - key(b) || a.name.localeCompare(b.name, "ko"));
+  return Promise.all(docs.map(async (j) => ({ id: j.id, name: j.name, html: await enrich(j, j.isOwner), open: !!open?.has(j.id), canEdit: j.isOwner })));
+}
+
+const entryData = (name, html, folder, sort = 0) => ({
+  name, folder, sort, ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER },
+  pages: [{ name, type: "text", text: { content: html, format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML } }]
+});
+
+const ensureFolder = async () => ruleFolder() ?? Folder.create({ name: RULE_FOLDER, type: "JournalEntry" });
+
+/** 기본 룰을 일지로 만든다. 이름이 같은 일지가 이미 있으면 건너뛴다 (수정한 내용을 덮어쓰지 않는다). 만든 개수를 돌려준다 */
+export async function seedRules() {
+  let db;
+  try { const r = await fetch(DATA_URL, { cache: "no-cache" }); if (!r.ok) throw new Error(String(r.status)); db = await r.json(); }
+  catch (e) { ui.notifications.warn("data/rules.json 을 불러오지 못했습니다."); return 0; }
+  const folder = await ensureFolder();
+  const have = new Set(game.journal.filter((j) => j.folder?.id === folder.id).map((j) => j.name));
+  const add = (db.rules ?? []).map((r, i) => ({ r, i })).filter(({ r }) => !have.has(r.name)).map(({ r, i }) => entryData(r.name, r.html, folder.id, (i + 1) * 100000));
+  if (add.length) await JournalEntry.createDocuments(add);
+  return add.length;
+}
+
+export async function newRule() {
+  const folder = await ensureFolder();
+  const j = await JournalEntry.create(entryData("새 룰", "", folder.id));
+  j?.sheet.render(true);
+  return j;
+}
+
+export async function postRule(id) {
+  const j = game.journal.get(id); if (!j) return;
+  const html = await enrich(j, false);
+  return ChatMessage.create({ speaker: { alias: "룰" }, content: `<div class="mglg-rule-chat"><h3>${escapeHTML(j.name)}</h3>${html}</div>` });
+}
+
+/** 공백을 무시하고 찾는다 ("집중방어" 로도 "집중 방어" 가 찾아지게) */
+export const ruleMatches = (text, q) => String(text ?? "").replace(/\s+/g, "").toLowerCase().includes(String(q ?? "").replace(/\s+/g, "").toLowerCase());

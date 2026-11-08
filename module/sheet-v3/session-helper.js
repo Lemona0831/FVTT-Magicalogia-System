@@ -10,6 +10,7 @@ import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice
  * (직접 입력한 법칙만 본문을 함께 저장).
  */
 import { wordRuleOn } from "./spell-card.js";
+import { ruleRows, seedRules, newRule, postRule, ruleMatches } from "./rules.js";
 import { ensureFonts } from "./fonts.js";
 import { loadBuiltin, tableOptions, rollConfigured, getSceneTables, activeSceneTable, parseSceneTables } from "./tables.js";
 import { openResistDialog } from "./resist.js";
@@ -148,8 +149,9 @@ export class SessionHelper extends Application {
     if ((this._tab === "gm" || this._tab === "settle") && !game.user.isGM) this._tab = "status";
     const tab = this._tab ?? "status";
     return {
-      tab: { status: tab === "status", roll: tab === "roll", plot: tab === "plot", arch: tab === "arch", gm: tab === "gm", settle: tab === "settle", handout: tab === "handout", info: tab === "info", enemy: tab === "enemy" },
+      tab: { rules: tab === "rules", status: tab === "status", roll: tab === "roll", plot: tab === "plot", arch: tab === "arch", gm: tab === "gm", settle: tab === "settle", handout: tab === "handout", info: tab === "info", enemy: tab === "enemy" },
       hoTab: tab === "handout" || tab === "info" || tab === "enemy",
+      rules: tab === "rules" ? await ruleRows(this._ruleOpen) : [], ruleQ: this._ruleQ ?? "",
       settle: tab === "settle" ? this._settleRows() : [],
       hoGroups: tab === "handout" || tab === "info" || tab === "enemy" ? await this._handoutRows(tab === "enemy" ? "enemy" : tab === "info" ? "info" : "ho") : [],
       scenarios: tab === "handout" || tab === "info" || tab === "enemy" ? scenarios().map((f) => ({ id: f.id, name: f.name, on: f.id === currentScenario() })) : [],
@@ -343,6 +345,26 @@ export class SessionHelper extends Application {
       this._hoOpen.has(id) ? this._hoOpen.delete(id) : this._hoOpen.add(id);
       this.render();
     });
+    // 룰 탭
+    const filterRules = () => {
+      const q = this._ruleQ ?? ""; let shown = 0;
+      html.find(".mglg-rule").each((_, el) => { el.hidden = !!q && !ruleMatches(el.textContent, q); if (!el.hidden) shown++; });
+      html.find(".mglg-rule-none").prop("hidden", !q || shown > 0);
+    };
+    html.find(".mglg-rule-q").on("input", (ev) => { this._ruleQ = ev.currentTarget.value; filterRules(); });
+    filterRules();
+    html.find(".mglg-rule-toggle").on("click", (ev) => {
+      const row = ev.currentTarget.closest(".mglg-rule"), open = row.classList.toggle("open");
+      (this._ruleOpen ??= new Set())[open ? "add" : "delete"](row.dataset.id);
+      ev.currentTarget.setAttribute("aria-expanded", String(open));
+    });
+    html.find(".mglg-rule-share").on("click", (ev) => postRule(ev.currentTarget.closest(".mglg-rule").dataset.id));
+    html.find(".mglg-rule-edit").on("click", (ev) => game.journal.get(ev.currentTarget.closest(".mglg-rule").dataset.id)?.sheet.render(true));
+    html.find(".mglg-rule-new").on("click", gmOnly(() => newRule()));
+    html.find(".mglg-rule-seed").on("click", gmOnly(async () => {
+      const n = await seedRules();
+      ui.notifications.info(n ? `기본 룰 ${n}개를 "룰 모음" 일지 폴더에 넣었습니다.` : "새로 넣을 기본 룰이 없습니다 (이미 들어 있습니다).");
+    }));
     html.find(".mglg-sess-tab").on("click", (ev) => { this._tab = ev.currentTarget.dataset.tab; this.render(); });
     const say = (head, body) => ChatMessage.create({
       content: `<div class="mglg-sess-chat"><b>${head}</b> · ${escapeHTML(body)}</div>`, speaker: { alias: "세션" }

@@ -133,6 +133,6 @@ const refreshHelperSoon = foundry.utils.debounce(() => refreshSessionHelper(), 2
 const refreshSheetsSoon = foundry.utils.debounce(() => {
   Object.values(ui.windows).filter((w) => w instanceof MagicalogiaActorSheetV3 && w.rendered).forEach((w) => w.render());
 }, 250);
-for (const h of ["canvasReady", "createDrawing", "deleteDrawing", "updateDrawing", "updateScene", "createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createFolder", "updateFolder", "deleteFolder"]) Hooks.on(h, refreshHelperSoon);
+for (const h of ["updateJournalEntryPage", "canvasReady", "createDrawing", "deleteDrawing", "updateDrawing", "updateScene", "createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createFolder", "updateFolder", "deleteFolder"]) Hooks.on(h, refreshHelperSoon);
 // 핸드아웃(저널)이 바뀌면 열린 캐릭터 시트의 핸드아웃 탭도 갱신
 for (const h of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createFolder", "updateFolder", "deleteFolder"]) Hooks.on(h, refreshSheetsSoon);
