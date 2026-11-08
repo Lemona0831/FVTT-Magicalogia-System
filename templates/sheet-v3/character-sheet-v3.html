@@ -59,7 +59,13 @@
               <div class="mglg-meta">경력 <input type="text" name="system.details.career" value="{{v3.hero.career}}" aria-label="경력"> · 기관 <input type="text" name="system.details.agency" value="{{v3.hero.agency}}" aria-label="기관"> · 영역 <b>{{#if v3.hero.realmName}}{{v3.hero.realmName}}{{else}}미정{{/if}}</b></div>
               {{/if}}
             </div>
-            <div class="mglg-badge" title="{{#if v3.enemy}}랭크 (계제가 필요한 규칙에서는 랭크를 계제로 봅니다){{else}}계제{{/if}}"><span>{{#if v3.enemy}}랭크{{else}}계제{{/if}}</span><b>{{#if v3.hero.gradeNumber}}{{v3.hero.gradeNumber}}{{else}}–{{/if}}</b></div>
+            <div class="mglg-badge-wrap">
+              <div class="mglg-badge" title="{{#if v3.enemy}}랭크 (계제가 필요한 규칙에서는 랭크를 계제로 봅니다){{else}}계제{{/if}}"><span>{{#if v3.enemy}}랭크{{else}}계제{{/if}}</span><b>{{#if v3.hero.gradeNumber}}{{v3.hero.gradeNumber}}{{else}}–{{/if}}</b></div>
+              {{#if v3.editable}}<div class="mglg-badge-step">
+                <button type="button" class="mglg-mini mglg-grade-step" data-add="-1" title="{{#if v3.enemy}}랭크{{else}}계제{{/if}} 1 낮추기" aria-label="{{#if v3.enemy}}랭크{{else}}계제{{/if}} 낮추기">−</button>
+                <button type="button" class="mglg-mini mglg-grade-step" data-add="1" title="{{#if v3.enemy}}랭크{{else}}계제{{/if}} 1 올리기" aria-label="{{#if v3.enemy}}랭크{{else}}계제{{/if}} 올리기">+</button>
+              </div>{{/if}}
+            </div>
           </div>
 
           <div class="mglg-live mglg-panel-live">

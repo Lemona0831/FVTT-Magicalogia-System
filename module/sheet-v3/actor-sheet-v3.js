@@ -273,6 +273,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     html.find(".mglg-step").on("click", this._onStep.bind(this));
     html.find(".mglg-charge").on("click", this._onCharge.bind(this));
     html.find(".mglg-mana-roll").on("click", this._onRollMana.bind(this));
+    html.find(".mglg-grade-step").on("click", this._onGradeStep.bind(this));
     html.find(".mglg-mana-pip").on("click", this._onManaPip.bind(this));
     html.find(".mglg-mana-pip").on("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); this._onManaPip(ev); } });
     html.find(".mglg-ho-open").on("click", (ev) => game.magicalogia?.openSession?.(ev.currentTarget.dataset.tab || "handout"));
@@ -342,6 +343,9 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     if (field === "name" && !el.value.trim()) { el.value = cur; return; } // 이름은 비울 수 없다
     return item.update({ [field]: el.value });
   }
+
+  get gradeLabel() { return "계제"; }
+  get gradeMax() { return 7; }
 
   /** 수치를 플레이어에게 숨기는가 (에너미 시트는 true) */
   get hidesNumbers() { return false; }
@@ -459,6 +463,30 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     const next = cur + Number(add);
     if (next < 0) return;
     return this.actor.update({ [path]: next });
+  }
+
+  /** 계제(에너미는 랭크) 한 단계 변경. 공격력·방어력·근원력을 그 값으로 맞출지도 고른다. 값이 비어 있으면 3부터 시작한다 */
+  async _onGradeStep(ev) {
+    ev.preventDefault();
+    const raw = String(this.actor.system.details?.grade ?? "").trim();
+    const m = raw.match(/\d+/);
+    const next = m ? Number(m[0]) + Number(ev.currentTarget.dataset.add) : 3;
+    if (next < 1 || next > this.gradeMax) return;
+    const label = this.gradeLabel;
+    const stats = `공격력·방어력·근원력을 모두 ${next}(으)로 맞출까요?`;
+    const pick = await new Promise((resolve) => new Dialog({
+      title: `${this.actor.name} — ${label} ${next}`, close: () => resolve(null), default: "only",
+      content: `<p>${label}을(를) ${m ? `${m[0]} → ` : ""}${next}(으)로 바꿉니다. ${stats}</p>`,
+      buttons: {
+        all: { label: "능력치도 맞추기", callback: () => resolve("all") },
+        only: { label: `${label}만 바꾸기`, callback: () => resolve("only") },
+        cancel: { label: "취소", callback: () => resolve(null) }
+      }
+    }).render(true));
+    if (!pick) return;
+    const data = { "system.details.grade": m ? raw.replace(/\d+/, String(next)) : String(next) };
+    if (pick === "all") Object.assign(data, { "system.details.attack": next, "system.details.defence": next, "system.details.root_force": next });
+    return this.actor.update(data);
   }
 
   /** 마력 결정·마력 리셋 (룰북 7.05, 12.02.01): 1D6 + 근원력 = 마력 최대치, 현재치도 그 값이 된다. 일시적 마력은 변하지 않는다 */

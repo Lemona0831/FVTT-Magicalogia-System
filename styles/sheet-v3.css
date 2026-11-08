@@ -764,3 +764,7 @@
 .mglg-sheet .mglg-spell-foot { align-items: center; gap: 8px; }
 
 .mglg-sheet .mglg-mana-roll { width: auto; flex: none; }
+
+.mglg-sheet .mglg-badge-wrap { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.mglg-sheet .mglg-badge-step { display: flex; gap: 6px; }
+.mglg-sheet .mglg-badge-step .mglg-mini { width: 26px; height: 26px; font-size: 14px; }
