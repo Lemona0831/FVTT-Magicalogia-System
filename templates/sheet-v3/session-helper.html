@@ -7,7 +7,7 @@
     <button type="button" class="mglg-sess-tab {{#if tab.handout}}on{{/if}}" data-tab="handout">핸드아웃</button>
     <button type="button" class="mglg-sess-tab {{#if tab.info}}on{{/if}}" data-tab="info">정보</button>
     <button type="button" class="mglg-sess-tab {{#if tab.enemy}}on{{/if}}" data-tab="enemy">에너미</button>
-    <button type="button" class="mglg-sess-tab {{#if tab.rules}}on{{/if}}" data-tab="rules">룰</button>
+    <button type="button" class="mglg-sess-tab" data-tab="rules" title="룰 창을 엽니다">룰</button>
     {{#if isGM}}<button type="button" class="mglg-sess-tab gm {{#if tab.settle}}on{{/if}}" data-tab="settle">정산</button>{{/if}}
     {{#if isGM}}<button type="button" class="mglg-sess-tab gm {{#if tab.gm}}on{{/if}}" data-tab="gm">GM</button>{{/if}}
   </nav>
@@ -94,31 +94,6 @@
   {{else}}<p class="mglg-sess-empty">{{#if @root.isGM}}없습니다. 위의 버튼으로 만드세요.{{else}}공개된 것이 없습니다.{{/if}}</p>{{/each}}
   {{/each}}
   {{#unless hoGroups.length}}<p class="mglg-sess-empty">{{#if tab.enemy}}공개된 에너미 정보가 없습니다.{{else}}{{#if tab.info}}공개된 정보가 없습니다.{{else}}공개된 핸드아웃이 없습니다.{{/if}}{{/if}}</p>{{/unless}}
-  {{/if}}
-
-  {{#if tab.rules}}
-  <div class="mglg-rules">
-    <div class="mglg-rule-bar">
-      <input type="text" class="mglg-rule-q" value="{{ruleQ}}" placeholder="룰 검색 (예: 집중 방어, 속주)" aria-label="룰 검색">
-      {{#if isGM}}<button type="button" class="mglg-rule-new mini" title='"룰 모음" 일지 폴더에 새 항목을 만듭니다'>+ 새 룰</button>
-      <button type="button" class="mglg-rule-seed mini" title="기본 룰을 일지로 만듭니다. 이미 있는 항목은 건너뜁니다">기본 룰 넣기</button>{{/if}}
-    </div>
-    {{#each rules}}
-    <section class="mglg-rule {{#if open}}open{{/if}}" data-id="{{id}}">
-      <div class="mglg-rule-head">
-        <button type="button" class="mglg-rule-toggle" aria-expanded="{{#if open}}true{{else}}false{{/if}}"><i class="fas fa-chevron-right" aria-hidden="true"></i> {{name}}</button>
-        {{#if canEdit}}<button type="button" class="mglg-rule-edit mini" title="이 항목을 일지 창에서 고칩니다">수정</button>{{/if}}
-      </div>
-      <div class="mglg-rule-body">
-        {{{html}}}
-        <div class="mglg-rule-foot"><button type="button" class="mglg-rule-share mini" title="이 항목을 채팅에 올립니다">채팅에 올리기</button></div>
-      </div>
-    </section>
-    {{else}}
-    <p class="mglg-sess-empty">{{#if isGM}}룰이 없습니다. '기본 룰 넣기'를 누르거나 "룰 모음" 일지 폴더에 일지를 만드세요.{{else}}아직 등록된 룰이 없습니다.{{/if}}</p>
-    {{/each}}
-    <p class="mglg-sess-empty mglg-rule-none" hidden>검색 결과가 없습니다.</p>
-  </div>
   {{/if}}
 
   {{#if tab.settle}}

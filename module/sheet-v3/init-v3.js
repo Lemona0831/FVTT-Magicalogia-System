@@ -7,6 +7,7 @@ import { initTracker } from "./tracker.js";
 import { freshen } from "./freshen.js";
 import { initSlips } from "./slip.js";
 import { initEnemyTokens } from "./enemy-token.js";
+import { refreshRuleBook } from "./rule-book.js";
 import "./fonts.js";
 
 export const THEMES = ["rulebook", "academy", "summer", "urban"];
@@ -130,9 +131,11 @@ Hooks.on("chatMessage", (log, message) => {
 
 // 문서가 한꺼번에 여러 개 바뀌어도(가져오기·드로잉 이동 등) 한 번만 다시 그린다
 const refreshHelperSoon = foundry.utils.debounce(() => refreshSessionHelper(), 200);
+const refreshRulesSoon = foundry.utils.debounce(() => refreshRuleBook(), 200);
+for (const h of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage", "createFolder", "updateFolder", "deleteFolder"]) Hooks.on(h, refreshRulesSoon);
 const refreshSheetsSoon = foundry.utils.debounce(() => {
   Object.values(ui.windows).filter((w) => w instanceof MagicalogiaActorSheetV3 && w.rendered).forEach((w) => w.render());
 }, 250);
-for (const h of ["updateJournalEntryPage", "canvasReady", "createDrawing", "deleteDrawing", "updateDrawing", "updateScene", "createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createFolder", "updateFolder", "deleteFolder"]) Hooks.on(h, refreshHelperSoon);
+for (const h of ["canvasReady", "createDrawing", "deleteDrawing", "updateDrawing", "updateScene", "createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createFolder", "updateFolder", "deleteFolder"]) Hooks.on(h, refreshHelperSoon);
 // 핸드아웃(저널)이 바뀌면 열린 캐릭터 시트의 핸드아웃 탭도 갱신
 for (const h of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createFolder", "updateFolder", "deleteFolder"]) Hooks.on(h, refreshSheetsSoon);

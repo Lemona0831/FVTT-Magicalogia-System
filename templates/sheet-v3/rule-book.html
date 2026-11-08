@@ -1,0 +1,27 @@
+<div class="mglg-root theme-{{theme}} mglg-rb">
+  <aside class="mglg-rb-side">
+    <input type="text" class="mglg-rb-q" value="{{q}}" placeholder="룰 검색 (예: 집중 방어)" aria-label="룰 검색">
+    <nav class="mglg-rb-list" aria-label="룰 목록">
+      {{#each rows}}<button type="button" class="mglg-rb-item {{#if on}}on{{/if}}" data-id="{{id}}">{{name}}</button>{{/each}}
+      <p class="mglg-rb-none" hidden>검색 결과가 없습니다.</p>
+    </nav>
+    {{#if isGM}}<div class="mglg-rb-gm">
+      <button type="button" class="mglg-btn mglg-rb-new" title='"룰 모음" 일지 폴더에 새 항목을 만듭니다'>+ 새 룰</button>
+      <button type="button" class="mglg-btn mglg-rb-seed" title="기본 룰을 일지로 만듭니다. 이미 있는 항목은 건너뜁니다">기본 룰 넣기</button>
+    </div>{{/if}}
+  </aside>
+  <main class="mglg-rb-pane">
+    {{#each rows}}
+    <article class="mglg-rb-page {{#if on}}on{{/if}}" data-id="{{id}}">
+      <header class="mglg-rb-head">
+        <h1>{{name}}</h1>
+        <button type="button" class="mglg-btn mglg-rb-share" title="이 항목을 채팅에 올립니다">채팅에 올리기</button>
+        {{#if canEdit}}<button type="button" class="mglg-btn mglg-rb-edit" title="이 항목을 일지 창에서 고칩니다">수정</button>{{/if}}
+      </header>
+      <div class="mglg-rb-body">{{{html}}}</div>
+    </article>
+    {{else}}
+    <p class="mglg-rb-empty">{{#if isGM}}룰이 없습니다. 왼쪽 아래의 '기본 룰 넣기'를 누르거나 "룰 모음" 일지 폴더에 일지를 만드세요.{{else}}아직 등록된 룰이 없습니다.{{/if}}</p>
+    {{/each}}
+  </main>
+</div>

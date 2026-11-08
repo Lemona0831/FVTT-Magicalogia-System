@@ -800,24 +800,40 @@
 /* ---- 세션 도우미: 룰 탭 ---- */
 .mglg-sess-tabs { flex-wrap: wrap; }
 .mglg-sess-tabs .mglg-sess-tab { flex: 1 1 auto !important; width: auto; padding: 4px 6px !important; white-space: nowrap; }
-.mglg-rule-bar { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
-.mglg-rule-bar .mglg-rule-q { flex: 1 1 auto; min-width: 0; height: 28px; color: var(--ink); background: var(--box); border: 2px solid var(--line); border-radius: 8px; padding: 0 8px; }
-.mglg-rule-bar .mini, .mglg-rule-head .mini { flex: none; width: auto; white-space: nowrap; }
-.mglg-rule { margin-bottom: 6px; background: var(--box); border: 2px solid var(--line); border-radius: 10px; }
-.mglg-rule[hidden] { display: none; }
-.mglg-rule-head { display: flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; }
-.mglg-rule-head .mglg-rule-toggle { flex: 1 1 auto; width: auto; min-width: 0; padding: 5px 6px; text-align: left; font-size: 14px; font-weight: 800; line-height: 1.3; color: var(--ink); background: none; border: 0; box-shadow: none; }
-.mglg-rule-head .mglg-rule-toggle:hover { color: var(--acc); }
-.mglg-rule-toggle i { font-size: 10px; margin-right: 3px; transition: transform .12s; }
-.mglg-rule.open .mglg-rule-toggle i { transform: rotate(90deg); }
-.mglg-rule-body { display: none; padding: 4px 12px 10px; font-size: 13.5px; line-height: 1.7; color: var(--ink); overflow-wrap: anywhere; }
-.mglg-rule.open .mglg-rule-body { display: block; }
-.mglg-rule-body h2 { margin: 10px 0 4px; padding: 0; font-size: 14.5px; font-weight: 800; border: 0; color: var(--ink); }
-.mglg-rule-body h3 { margin: 8px 0 2px; font-size: 13.5px !important; color: var(--ink); }
-.mglg-rule-body p { margin: 0 0 6px; }
-.mglg-rule-body ul, .mglg-rule-body ol { margin: 0 0 6px; padding-left: 20px; }
-.mglg-rule-foot { display: flex; justify-content: flex-end; margin-top: 6px; }
 .mglg-rule-chat h3 { margin: 0 0 4px; font-weight: 800; }
 .mglg-rule-chat h2 { margin: 6px 0 2px; font-size: 14px; font-weight: 800; border: 0; }
 .mglg-rule-chat p { margin: 0 0 4px; }
 .mglg-rule-chat ul, .mglg-rule-chat ol { margin: 0 0 4px; padding-left: 18px; }
+
+/* ---- 룰 창 ---- */
+.mglg-rulebook .window-content { position: relative; padding: 0; overflow: hidden; }
+.mglg-sheet.mglg-rulebook .mglg-rb { position: absolute; inset: 0; display: flex; flex-direction: row; padding: 0; height: auto; min-height: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); }
+.mglg-rb-side { flex: 0 0 236px; display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 14px 12px; border-right: 1px solid var(--line); }
+.mglg-rb .mglg-rb-q { flex: none; width: 100%; height: 34px; padding: 0 10px; font-size: 14px; color: var(--ink); background: var(--field-bg); border: 1px solid var(--line); border-radius: 4px; }
+.mglg-rb-list { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; }
+.mglg-rb .mglg-rb-item { flex: none; width: 100%; padding: 9px 10px; text-align: left; font-size: 14.5px; font-weight: 500; line-height: 1.4; color: var(--ink); background: transparent; border: 0; border-left: 3px solid transparent; border-radius: 0; box-shadow: none; cursor: pointer; }
+.mglg-rb .mglg-rb-item[hidden] { display: none; }
+.mglg-rb .mglg-rb-item:hover { background: var(--field-bg); }
+.mglg-rb .mglg-rb-item.on { font-weight: 700; border-left-color: var(--accent); background: var(--field-bg); }
+.mglg-rb-none, .mglg-rb-empty { padding: 12px; font-size: 14px; color: var(--sub); }
+.mglg-rb-gm { flex: none; display: flex; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mglg-rb-gm .mglg-btn { flex: 1 1 0; width: auto; white-space: nowrap; font-size: 13px; padding: 0 4px; }
+.mglg-rb-pane { flex: 1 1 0; min-width: 0; overflow-y: auto; padding: 26px 40px 40px; scrollbar-width: thin; }
+.mglg-rb-page { display: none; max-width: 680px; margin: 0 auto; }
+.mglg-rb-page.on { display: block; }
+.mglg-rb-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
+.mglg-rb-head h1 { flex: 1 1 auto; min-width: 0; margin: 0; border: 0; font-family: var(--f-title); font-size: 26px; font-weight: var(--title-w); line-height: 1.3; color: var(--ink); }
+.mglg-rb-head .mglg-btn { flex: none; width: auto; white-space: nowrap; font-size: 13px; }
+.mglg-rb-body { font-size: 16px; line-height: 1.85; color: var(--ink); word-break: keep-all; overflow-wrap: break-word; }
+.mglg-rb-body p { margin: 0 0 14px; }
+.mglg-rb-body h2 { margin: 30px 0 10px; padding: 0 0 0 10px; font-size: 19px; font-weight: 700; line-height: 1.4; color: var(--ink); border: 0; border-left: 4px solid var(--accent); }
+.mglg-rb-body h3 { margin: 22px 0 6px; font-size: 16.5px; font-weight: 700; color: var(--ink); border: 0; }
+.mglg-rb-body > :first-child { margin-top: 0; }
+.mglg-rb-body ul, .mglg-rb-body ol { margin: 0 0 16px; padding-left: 22px; }
+.mglg-rb-body li { margin-bottom: 8px; }
+.mglg-rb-body li::marker { color: var(--accent); }
+.mglg-rb-body b, .mglg-rb-body strong { font-weight: 700; color: var(--strong, var(--ink)); }
+.mglg-rb-head h1, .mglg-rb-body h2, .mglg-rb-body h3 { text-shadow: none; }
+.mglg-rb-body h2, .mglg-rb-body h3 { font-family: var(--f-body); }
+.mglg-rb-list, .mglg-rb-pane { scrollbar-color: var(--line) transparent; }
+.mglg-rb-head h1 { font-size: 24px; word-break: keep-all; }
