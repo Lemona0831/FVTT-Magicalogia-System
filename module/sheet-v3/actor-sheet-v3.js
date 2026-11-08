@@ -272,6 +272,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     html.find(".mglg-status").on("click", this._onToggleStatus.bind(this));
     html.find(".mglg-step").on("click", this._onStep.bind(this));
     html.find(".mglg-charge").on("click", this._onCharge.bind(this));
+    html.find(".mglg-mana-roll").on("click", this._onRollMana.bind(this));
     html.find(".mglg-mana-pip").on("click", this._onManaPip.bind(this));
     html.find(".mglg-mana-pip").on("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); this._onManaPip(ev); } });
     html.find(".mglg-ho-open").on("click", (ev) => game.magicalogia?.openSession?.(ev.currentTarget.dataset.tab || "handout"));
@@ -341,6 +342,9 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     if (field === "name" && !el.value.trim()) { el.value = cur; return; } // 이름은 비울 수 없다
     return item.update({ [field]: el.value });
   }
+
+  /** 수치를 플레이어에게 숨기는가 (에너미 시트는 true) */
+  get hidesNumbers() { return false; }
 
   /** 이 시트의 주인이 마소를 쓰는가 (에너미 시트는 false) */
   get usesMana() { return true; }
@@ -455,6 +459,24 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     const next = cur + Number(add);
     if (next < 0) return;
     return this.actor.update({ [path]: next });
+  }
+
+  /** 마력 결정·마력 리셋 (룰북 7.05, 12.02.01): 1D6 + 근원력 = 마력 최대치, 현재치도 그 값이 된다. 일시적 마력은 변하지 않는다 */
+  async _onRollMana(ev) {
+    ev.preventDefault();
+    const cur = this.actor.system.mana ?? {};
+    if (num(cur.value) > 0) {
+      const ok = await Dialog.confirm({ title: `${this.actor.name} — 마력 결정`, rejectClose: false, defaultYes: true, content: `<p>현재 마력 ${num(cur.value)}/${num(cur.max)} 을(를) 1D6 + 근원력으로 다시 정합니다.</p>` });
+      if (!ok) return;
+    }
+    const root = num(this.actor.system.details?.root_force);
+    const roll = await new Roll("1d6").evaluate();
+    const total = roll.total + root;
+    await this.actor.update({ "system.mana.max": total, "system.mana.value": total }, { mglgSilent: true });
+    const data = { speaker: ChatMessage.getSpeaker({ actor: this.actor }), rolls: [roll], sound: game.dice3d ? undefined : CONFIG.sounds.dice,
+      content: `<b>${escapeHTML(this.actor.name)}</b> · 마력 결정<br>1D6(${roll.total}) + 근원력 ${root} = <b>${total}</b>` };
+    if (this.hidesNumbers) data.whisper = ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
+    return ChatMessage.create(data);
   }
 
   /** 마력 칸 클릭: 그 칸까지 채운다. 이미 맨 끝으로 채워진 칸을 다시 누르면 한 칸 줄인다 */

@@ -762,3 +762,5 @@
 .mglg-sheet .mglg-spell-desc.editable:focus { border: 1px solid var(--accent); outline: 0; }
 .mglg-sheet .mglg-spell-desc.editable:empty::before { content: "여기에 효과를 적으세요"; color: var(--sub); }
 .mglg-sheet .mglg-spell-foot { align-items: center; gap: 8px; }
+
+.mglg-sheet .mglg-mana-roll { width: auto; flex: none; }

@@ -48,6 +48,7 @@ export class MagicalogiaEnemySheetV3 extends MagicalogiaActorSheetV3 {
   }
 
   get usesMana() { return false; }
+  get hidesNumbers() { return true; }
 
   get _kindKey() { const k = this.actor.getFlag("magicalogia", "sheetV3.enemyKind"); return ENEMY_KINDS[k] ? k : "fragment"; }
   get _kind() { return ENEMY_KINDS[this._kindKey]; }

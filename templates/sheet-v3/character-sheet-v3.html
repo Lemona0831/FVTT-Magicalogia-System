@@ -69,6 +69,7 @@
                   <b class="mglg-big">{{v3.hero.mana.value}}</b><span class="mglg-sub">/ <input class="mglg-inline-num" type="number" name="system.mana.max" value="{{v3.hero.mana.max}}" aria-label="마력 최대치"></span>
                   <span class="mglg-note">일시적 {{v3.hero.mana.tmp}}</span>
                   <span class="mglg-grow"></span>
+                  <button type="button" class="mglg-btn mglg-mana-roll" title="1D6 + 근원력으로 마력 최대치를 정하고 그만큼 회복합니다 (도입 장면의 마력 결정, 조율의 마력 리셋){{#if v3.enemy}}. 결과는 GM에게만 보입니다{{/if}}">마력 결정</button>
                   <button type="button" class="mglg-mini mglg-step" data-path="system.mana.value" data-add="-1" title="마력 1 감소" aria-label="마력 감소">−</button>
                   <button type="button" class="mglg-mini mglg-step" data-path="system.mana.value" data-add="1" title="마력 1 증가" aria-label="마력 증가">+</button>
                 </div>
