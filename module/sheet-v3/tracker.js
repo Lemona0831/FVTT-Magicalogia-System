@@ -5,14 +5,10 @@
  * 설정 'v3Track': 모두에게 공개 / GM에게만 귓속말 / 끔.  GM 만 조작하는 액터는 제외 옵션도 둔다.
  */
 import { escapeHTML } from "./escape.js";
+import { usesEnemySheet } from "./enemy-token.js";
 
 const get = (o, p) => foundry.utils.getProperty(o, p);
 const MODE = () => game.settings.get("magicalogia", "v3Track");
-/** 에너미 시트를 쓰는 액터인가. 개별 지정이면 그대로, 시트 기본값으로 에너미 시트가 된 경우에는 플레이어 소유 캐릭터(PC)를 제외한다 */
-const usesEnemySheet = (actor) => {
-  if (actor?._getSheetClass?.()?.name !== "MagicalogiaEnemySheetV3") return false;
-  return !!actor.getFlag("core", "sheetClass") || !actor.hasPlayerOwner;
-};
 
 const ACTOR_FIELDS = [
   ["system.mana.value", "마력"], ["system.tmp_mana.value", "일시적 마력"], ["system.mana.max", "최대 마력"]

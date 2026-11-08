@@ -101,6 +101,7 @@
       {{#if v3.enemy}}
       <section class="mglg-card mglg-enemy-rules">
         <div class="mglg-card-head"><h2>{{v3.enemy.label}} 규칙</h2><span class="mglg-grow"></span>
+          {{#if v3.isGM}}<button type="button" class="mglg-btn mglg-enemy-token" title="이 액터의 토큰에 이름 항상 표시, 막대 항상 표시(마력·일시적 마력)를 적용합니다. 맵에 이미 놓인 토큰도 함께 바뀝니다">토큰 설정 적용</button>{{/if}}
           {{#if v3.enemy.randomPlot}}
           <button type="button" class="mglg-btn mglg-enemy-plot" data-side="attack" title="공격력 수만큼 굴려 GM에게만 보여 줍니다">무작위 공격 플롯</button>
           <button type="button" class="mglg-btn mglg-enemy-plot" data-side="defence" title="방어력 수만큼 굴려 GM에게만 보여 줍니다">무작위 방어 플롯</button>

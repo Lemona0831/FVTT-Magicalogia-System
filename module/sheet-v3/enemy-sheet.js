@@ -6,6 +6,7 @@
  */
 import { MagicalogiaActorSheetV3 } from "./actor-sheet-v3.js";
 import { escapeHTML } from "./escape.js";
+import { applyEnemyToken } from "./enemy-token.js";
 
 const FREE = "마법을 쓸 때 마소가 필요 없습니다 (무한한 마소).";
 export const ENEMY_KINDS = {
@@ -66,6 +67,10 @@ export class MagicalogiaEnemySheetV3 extends MagicalogiaActorSheetV3 {
     super.activateListeners(html);
     if (!this.isEditable) return;
     html.find(".mglg-enemy-plot").on("click", (ev) => this._onRandomPlot(ev));
+    html.find(".mglg-enemy-token").on("click", async () => {
+      const n = await applyEnemyToken(this.actor);
+      ui.notifications.info(`토큰 설정을 적용했습니다 (맵에 놓인 토큰 ${n}개).`);
+    });
   }
 
   /** 무한한 마소: 충전을 확인하지도 소비하지도 않는다. 코스트 X 는 효과의 크기를 정하므로 값만 물어 채팅에 남긴다 */

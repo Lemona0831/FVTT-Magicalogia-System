@@ -15,6 +15,13 @@ export class MagicalogiaActor extends Actor {
     for (var i = 0; i < 6; ++i)
     for (var j = 0; j < 11; ++j)
         this.system.talent.table[i][j].debuf = misfortuneState[i];
+
+    // 토큰 막대용 계산값 (저장되지 않음). 일시적 마력에는 최대값이 없어서 최대 마력 기준으로 그리고, 0 이면 막대를 숨긴다
+    const tmp = this.system.tmp_mana;
+    if (tmp) {
+      const v = Number(tmp.value) || 0;
+      tmp.max = v > 0 ? Math.max(Number(this.system.mana?.max) || 0, v) : 0;
+    }
   }
 
     /** @override */
