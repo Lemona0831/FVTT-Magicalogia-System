@@ -63,7 +63,7 @@
                   <button type="button" class="mglg-mini mglg-step" data-path="system.mana.value" data-add="-1" title="마력 1 감소" aria-label="마력 감소">−</button>
                   <button type="button" class="mglg-mini mglg-step" data-path="system.mana.value" data-add="1" title="마력 1 증가" aria-label="마력 증가">+</button>
                 </div>
-                <div class="mglg-pips mglg-hp">{{#each v3.hero.manaPips}}<span class="mglg-pip {{#if on}}on{{/if}}"></span>{{/each}}</div>
+                <div class="mglg-pips mglg-hp">{{#each v3.hero.manaPips}}<span class="mglg-pip mglg-mana-pip {{#if on}}on{{/if}}" role="button" tabindex="0" data-n="{{n}}" title="마력을 {{n}}(으)로 (맨 끝 칸을 다시 누르면 1 줄어듭니다)" aria-label="마력 {{n}}"></span>{{/each}}</div>
                 <div class="mglg-line"><span class="mglg-label">일시적 마력</span>
                   <button type="button" class="mglg-mini mglg-step" data-path="system.tmp_mana.value" data-add="-1" title="일시적 마력 1 감소" aria-label="일시적 마력 감소">−</button>
                   <button type="button" class="mglg-mini mglg-step" data-path="system.tmp_mana.value" data-add="1" title="일시적 마력 1 증가" aria-label="일시적 마력 증가">+</button>

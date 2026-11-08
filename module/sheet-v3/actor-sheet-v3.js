@@ -32,7 +32,7 @@ const THEME_TEXT = {
 };
 
 const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
-const pips = (on, total) => Array.from({ length: Math.max(0, total) }, (_, i) => ({ on: i < on }));
+const pips = (on, total) => Array.from({ length: Math.max(0, total) }, (_, i) => ({ on: i < on, n: i + 1 }));
 
 /** 월드 설정(특기 이름 덮어쓰기) → 언어 파일 순서로 이름을 구한다. 기존 localTalent 헬퍼와 같은 규칙. */
 function talentLabel(key) {
@@ -231,6 +231,8 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     html.find(".mglg-status").on("click", this._onToggleStatus.bind(this));
     html.find(".mglg-step").on("click", this._onStep.bind(this));
     html.find(".mglg-charge").on("click", this._onCharge.bind(this));
+    html.find(".mglg-mana-pip").on("click", this._onManaPip.bind(this));
+    html.find(".mglg-mana-pip").on("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); this._onManaPip(ev); } });
     html.find(".mglg-ho-open").on("click", (ev) => game.magicalogia?.openSession?.(ev.currentTarget.dataset.tab || "handout"));
     html.find(".mglg-img-zoom").on("click", (ev) => {
       ev.preventDefault(); ev.stopPropagation();
@@ -367,6 +369,19 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     const next = cur + Number(add);
     if (next < 0) return;
     return this.actor.update({ [path]: next });
+  }
+
+  /** 마력 칸 클릭: 그 칸까지 채운다. 이미 맨 끝으로 채워진 칸을 다시 누르면 한 칸 줄인다 */
+  async _onManaPip(ev) {
+    ev.preventDefault();
+    const n = Number(ev.currentTarget.dataset.n), cur = num(this.actor.system.mana?.value);
+    const next = n === cur ? n - 1 : n;
+    const box = ev.currentTarget.closest(".mglg-mana"); // 서버 응답을 기다리지 않고 먼저 바꿔 보여 준다
+    if (box) {
+      box.querySelectorAll(".mglg-mana-pip").forEach((p, k) => p.classList.toggle("on", k < next));
+      const big = box.querySelector(".mglg-big"); if (big) big.textContent = next;
+    }
+    return this.actor.update({ "system.mana.value": next });
   }
 
   async _onCharge(ev) {

@@ -719,3 +719,9 @@
 .mglg-sp-dialog .dialog-content { position: static; display: block; margin: 0; padding: 0; height: 100%; }
 .mglg-sp-dialog .dialog-buttons { display: none; }
 .mglg-sp-dialog .mglg-root { position: absolute !important; inset: 0; height: auto !important; margin: 0; overflow: hidden; }
+
+/* ---- 마력 칸: 눌러서 채우고 줄이기 ---- */
+.mglg-sheet .mglg-hp .mglg-mana-pip { position: relative; height: 16px; cursor: pointer; transition: filter .1s; }
+.mglg-sheet .mglg-hp .mglg-mana-pip::after { content: ""; position: absolute; inset: -5px -2px; } /* 칸이 얇아도 누르기 쉽게 */
+.mglg-sheet .mglg-hp .mglg-mana-pip:hover { filter: brightness(.82); outline: 1px solid var(--accent); }
+.mglg-sheet .mglg-hp .mglg-mana-pip:focus-visible { outline: 2px solid var(--accent); }
