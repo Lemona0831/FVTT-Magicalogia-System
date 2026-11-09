@@ -1,7 +1,7 @@
 /**
  * 룰북 창. 왼쪽 목록과 검색, 오른쪽 본문으로 나눠 "룰 모음" 일지를 읽는다 (세션 도우미의 '룰' 버튼으로 연다).
  */
-import { ruleRows, seedRules, newRule, postRule, ruleMatches, decorateRule } from "./rules.js";
+import { ruleRows, seedRules, newRule, postRule, ruleMatches, decorateRule, linkRules } from "./rules.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
 import { ensureFonts } from "./fonts.js";
 
@@ -52,7 +52,7 @@ export class RuleBookApp extends Application {
     return {
       theme: resolveTheme(), isGM: game.user.isGM, q: this._q ?? "", size: readSize(),
       rows: rows.map((r, i) => {
-        const d = decorateRule(r.html);
+        const d = decorateRule(linkRules(r.html, r.id, rows));
         return { ...r, html: d.html, sections: d.sections, multi: d.sections.length > 1, on: r.id === this._sel, prev: rows[i - 1] ?? null, next: rows[i + 1] ?? null };
       })
     };
@@ -71,7 +71,18 @@ export class RuleBookApp extends Application {
       this._sel = id;
       for (const el of root.querySelectorAll(".mglg-rb-item, .mglg-rb-toc, .mglg-rb-page")) el.classList.toggle("on", el.dataset.id === id);
       if (top && pane) pane.scrollTop = 0;
+      for (const b of root.querySelectorAll(".mglg-rb-back")) b.hidden = true;
     };
+    // 본문 링크로 옮겨 가면 돌아올 곳을 보여 준다 (본문은 검색 강조 때 다시 만들어지므로 위임으로 받는다)
+    const nameOf = (id) => root.querySelector(`.mglg-rb-item[data-id="${id}"]`)?.textContent.trim() ?? "";
+    html.find(".mglg-rb-body").on("click", "a.mglg-rb-link", (ev) => {
+      ev.preventDefault();
+      const from = this._sel, to = ev.currentTarget.dataset.go;
+      select(to);
+      const back = root.querySelector(`.mglg-rb-page[data-id="${to}"] .mglg-rb-back`);
+      if (back) { back.dataset.go = from; back.textContent = `← ${nameOf(from)}`; back.hidden = false; }
+    });
+    html.find(".mglg-rb-back").on("click", (ev) => select(ev.currentTarget.dataset.go));
 
     const filter = (scroll) => {
       const q = this._q ?? "";

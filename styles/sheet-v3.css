@@ -857,3 +857,8 @@
 .mglg-rb-zoombar b { min-width: 22px; text-align: center; color: var(--ink); }
 .mglg-rb .mglg-rb-zoom { flex: none; width: 26px; height: 26px; padding: 0; line-height: 1; font-size: 15px; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 4px; box-shadow: none; cursor: pointer; }
 .mglg-rb-gm { padding-top: 0; border-top: 0; }
+
+/* 룰 창: 항목 사이 링크 · 돌아가기 */
+.mglg-rb-body a.mglg-rb-link { color: var(--accent); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+.mglg-rb-body a.mglg-rb-link:hover { text-decoration-style: solid; }
+.mglg-rb .mglg-rb-back[hidden] { display: none; }

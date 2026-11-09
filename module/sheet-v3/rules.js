@@ -73,3 +73,62 @@ export function decorateRule(html) {
     .replace(/<li>\s*<(b|strong)>([^<]+)<\/\1>\s*[:：]\s*/gi, (m, tag, term) => `<li class="mglg-rb-term"><${tag}>${term}</${tag}>`);
   return { html: out, sections };
 }
+
+/**
+ * 룰 이름에서 본문 링크용 별칭을 만든다. 이름이 길어도("드라마 장면에서의 간단 마법(속주)") 본문의 짧은 말("속주")로 이어지게 한다.
+ *  - 이름 전체, 괄호 안의 말, "와/과/및/·/," 로 나눈 토막, 끝의 "장면/효과/확정" 을 뗀 말
+ */
+export function ruleAliases(name) {
+  const out = new Set();
+  const add = (s) => { s = String(s ?? "").trim(); if ([...s.replace(/\s+/g, "")].length >= 2) out.add(s); };
+  const full = String(name ?? "").trim();
+  add(full);
+  for (const piece of full.split(/[()（）]/)) {
+    // "A와 B" 는 첫 접속어에서 한 번만 나눈다 (뒤쪽 이름 안의 "과" 에서 또 쪼개지지 않게)
+    const m = /^(.+?)(?:와|과|및) (.+)$/.exec(piece.trim());
+    for (const part of m ? [m[1], m[2]] : [piece]) {
+      add(part);
+      const cut = part.trim().replace(/\s*(장면|효과|확정)$/, "");
+      if (cut !== part.trim()) add(cut);
+    }
+  }
+  return [...out].sort((a, b) => b.length - a.length);
+}
+
+const escapeRe = (c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** 공백이 있든 없든 맞는 정규식 조각 */
+const looseRe = (s) => [...s.replace(/\s+/g, "")].map(escapeRe).join("\\s*");
+
+/**
+ * 본문에서 다른 룰 항목의 이름(별칭)이 나오면 그 항목으로 가는 링크로 감싼다. 같은 대상은 한 항목에서 처음 한 번만 건다.
+ * 태그 안, 링크 안, 제목(h1~h6) 안은 건드리지 않는다. 일지 내용은 바꾸지 않고 보여 줄 때만 적용한다.
+ * @param {string} html
+ * @param {string} selfId  지금 항목 (자기 자신으로는 링크하지 않는다)
+ * @param {{id:string,name:string}[]} targets
+ */
+export function linkRules(html, selfId, targets) {
+  const map = new Map();   // 공백 없는 소문자 별칭 → 대상
+  for (const t of targets) {
+    if (t.id === selfId) continue;
+    for (const a of ruleAliases(t.name)) { const k = a.replace(/\s+/g, "").toLowerCase(); if (!map.has(k)) map.set(k, t); }
+  }
+  if (!map.size) return String(html ?? "");
+  const keys = [...map.keys()].sort((a, b) => b.length - a.length);
+  const re = new RegExp(keys.map(looseRe).join("|"), "gi");
+  const done = new Set();
+  let skip = 0;
+  return String(html ?? "").split(/(<[^>]+>)/).map((seg) => {
+    if (seg.startsWith("<")) {
+      const m = /^<(\/?)(a|h[1-6])[\s>/]/i.exec(seg);
+      if (m) skip = Math.max(0, skip + (m[1] ? -1 : 1));
+      return seg;
+    }
+    if (skip || !seg) return seg;
+    return seg.replace(re, (hit) => {
+      const t = map.get(hit.replace(/\s+/g, "").toLowerCase());
+      if (!t || done.has(t.id)) return hit;
+      done.add(t.id);
+      return `<a href="#" class="mglg-rb-link" data-go="${t.id}" title="${escapeHTML(t.name)}">${hit}</a>`;
+    });
+  }).join("");
+}
