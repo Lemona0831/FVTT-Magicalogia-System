@@ -1,46 +1,32 @@
 /**
  * 에너미 시트. PC 시트(v3)와 같은 틀에 룰북 「23 마법사의 적」의 예외만 얹는다.
  * 액터 타입은 그대로 character 이고 시트 설정에서 이 시트를 고르면 된다. 종류는 플래그 sheetV3.enemyKind 에 저장한다.
- *  - 무한한 마소(p153, p164): 마법을 쓸 때 마소가 필요 없다 → 장서의 충전 칸이 없고 코스트 확인·소비를 건너뛴다
+ * 종류별 룰 요약 문구는 data/enemy-notes.json (룰북 내용이라 저장소에는 없고 설치본에만 둔다 — .gitignore 참고).
+ *  - 무한한 마소: 마법을 쓸 때 마소가 필요 없다 → 장서의 충전 칸이 없고 코스트 확인·소비를 건너뛴다
  *  - 랭크는 계제로 취급한다 → system.details.grade 를 랭크 칸으로 쓴다
  */
 import { MagicalogiaActorSheetV3 } from "./actor-sheet-v3.js";
 import { escapeHTML } from "./escape.js";
 import { applyEnemyToken } from "./enemy-token.js";
 
-const FREE = "마법을 쓸 때 마소가 필요 없습니다 (무한한 마소).";
+const DATA_URL = "systems/magicalogia/data/enemy-notes.json";
 export const ENEMY_KINDS = {
-  fragment: { label: "단장", xCap: true, randomPlot: true, soul: false, trueLook: false, anchor: false, notes: [
-    `${FREE} 코스트 X의 최대치는 근원력 ÷ 2(올림)입니다.`,
-    "공격과 방어의 플롯은 주사위를 굴려 무작위로 정합니다 (집중 방어 불가). 금서 중독자에게 빙의했다면 마음대로 플롯합니다.",
-    "혼의 특기와 진정한 모습이 없고, 운명의 힘을 쓸 수 없습니다.",
-    "마력 0: 빙의가 풀리고 행동불능. 승리한 쪽이 프라이즈로 회수합니다."
-  ] },
-  grimoire: { label: "금서", xCap: false, randomPlot: false, soul: false, trueLook: false, anchor: false, notes: [
-    `${FREE} 플롯은 마음대로 합니다.`,
-    "주문은 라운드에 두 번 이상 쓸 수 있습니다. 두 번째부터는 쓸 때마다 마력 1을 소비하고, 같은 이름의 주문은 한 번씩만 씁니다.",
-    "데이터: 마력 = 단장 초기 마력의 합 (마력 박탈은 절반 올림) · 공격/방어 = 단장 중 최고 · 단장의 특기와 마법 전부 (마법 박탈 제외)",
-    "혼의 특기와 진정한 모습이 없고, 운명의 힘을 쓸 수 없습니다.",
-    "마력 0: 행동불능이 되어 대법전에 봉인됩니다. 마법전에서 승리하면 봉인할 수 있습니다."
-  ] },
-  magus: { label: "서적경", xCap: false, randomPlot: false, soul: true, trueLook: true, anchor: true, notes: [
-    `${FREE} 그 밖에는 PC와 똑같이 관리합니다 (앵커가 있으면 운명의 힘도 사용).`,
-    "마력 0: 행동불능. 다음 장면 이후 한 장면이 지날 때마다 마력 1 회복, 1 이상이면 행동불능에서 회복합니다.",
-    "마법전에서 승리하면 몽서에 봉인하거나, 최후의 일격을 선언해 사망시킬 수 있습니다."
-  ] },
-  golem: { label: "시전", xCap: true, randomPlot: false, soul: false, trueLook: false, anchor: false, notes: [
-    `단장과 같은 데이터로 관리합니다. ${FREE} 코스트 X의 최대치는 근원력 ÷ 2(올림)입니다.`,
-    "단장과 달리 플롯은 마음대로 합니다.",
-    "회수할 수 없습니다. 마법전에서 승리하거나 마력이 0이 되면 소멸합니다. 앵커로 둔 PC에게 상흔이 생기지 않습니다.",
-    "목 없는 자·죽음의 짐승·무지개 보옥의 특수 효과는 룰북 p165~166을 참조하세요."
-  ] },
-  outsider: { label: "월경자", xCap: false, randomPlot: false, soul: true, trueLook: true, anchor: true, notes: [
-    "전용 마법에는 마소가 필요 없습니다. 이 시트는 모든 마법을 마소 없이 처리합니다.",
-    "혼의 특기와 진정한 모습은 에너미 데이터에 있는 경우에만 적습니다."
-  ] }
+  fragment: { label: "단장", xCap: true, randomPlot: true, soul: false, trueLook: false, anchor: false },
+  grimoire: { label: "금서", xCap: false, randomPlot: false, soul: false, trueLook: false, anchor: false },
+  magus: { label: "서적경", xCap: false, randomPlot: false, soul: true, trueLook: true, anchor: true },
+  golem: { label: "시전", xCap: true, randomPlot: false, soul: false, trueLook: false, anchor: false },
+  outsider: { label: "월경자", xCap: false, randomPlot: false, soul: true, trueLook: true, anchor: true }
 };
 
 const num = (v) => Number(v) || 0;
+
+let _notes = null;
+/** 종류별 룰 요약. 파일이 없으면 빈 목록으로 두고 (다음에 다시 시도한다) 시트는 그대로 동작한다 */
+async function loadNotes() {
+  if (_notes) return _notes;
+  try { const r = await fetch(DATA_URL, { cache: "no-cache" }); if (!r.ok) throw new Error(String(r.status)); _notes = (await r.json()).notes ?? {}; return _notes; }
+  catch (e) { return {}; }
+}
 
 export class MagicalogiaEnemySheetV3 extends MagicalogiaActorSheetV3 {
   static get defaultOptions() {
@@ -57,9 +43,9 @@ export class MagicalogiaEnemySheetV3 extends MagicalogiaActorSheetV3 {
 
   async getData(options) {
     const context = await super.getData(options);
-    const k = this._kind, cur = this._kindKey;
+    const k = this._kind, cur = this._kindKey, notes = await loadNotes();
     context.v3.enemy = {
-      label: k.label, notes: k.notes, randomPlot: k.randomPlot,
+      label: k.label, notes: notes[cur] ?? [], randomPlot: k.randomPlot,
       kinds: Object.entries(ENEMY_KINDS).map(([value, v]) => ({ value, label: v.label, selected: value === cur }))
     };
     context.v3.showSoul = k.soul; context.v3.showTrueLook = k.trueLook; context.v3.showAnchor = k.anchor;
