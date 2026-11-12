@@ -28,9 +28,9 @@ const SIGILS = [
 ];
 const THEME_TEXT = {
   rulebook: { eyebrow: "마도서 대전 TRPG · 캐릭터 시트", legend: "검은 띠 = 칠한 갭 · 테두리 = 습득 특기" },
-  academy: { eyebrow: "MAGUS REGISTRATION CARD", legend: "하늘색 띠 = 칠한 갭 · 남색 칸 = 습득 특기" },
+  academy: { eyebrow: "마법사 등록증", legend: "하늘색 띠 = 칠한 갭 · 남색 칸 = 습득 특기" },
   summer: { eyebrow: "마기카로기아 · 캐릭터 시트", legend: "파란 띠 = 칠한 갭 · 형광펜 = 습득 특기" },
-  urban: { eyebrow: "마기카로기아 · 캐릭터 시트", legend: "빛나는 줄 = 칠한 갭 · 빛나는 칸 = 습득 특기" }
+  urban: { eyebrow: "마기카로기아 · 캐릭터 시트", legend: "청록 줄 = 칠한 갭 · 청록 테두리 = 습득 특기" }
 };
 
 const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
@@ -52,6 +52,40 @@ function spellFields(item) {
 }
 
 /** 월드 설정(특기 이름 덮어쓰기) → 언어 파일 순서로 이름을 구한다. 기존 localTalent 헬퍼와 같은 규칙. */
+/**
+ * 지정특기 글(빈칸·《》 제거)이 가변인지 읽는다. 가변이 아니면 null, '가변'이면 [] (전 영역),
+ * '짐승가변' '2.짐승가변' '별·짐승가변' 이면 그 영역 번호들. 영역 이름이 아닌 말이 섞여 있으면 null.
+ */
+export function variableRealms(want, realmNames) {
+  const m = /^(.*)가변$/.exec(String(want ?? ""));
+  if (!m) return null;
+  const parts = m[1].split(/[·ㆍ・,，、\/&+]|또는|혹은/).map((p) => p.replace(/^\d+\.?/, "").replace(/(영역|분야)?의?$/, "")).filter(Boolean);
+  const idx = [...new Set(parts.map((p) => realmNames.indexOf(p)))];
+  return idx.includes(-1) ? null : idx;
+}
+
+/**
+ * 가변 장서의 지정특기를 어떻게 정할지. 가변이 아니면 null.
+ * { realms } = 그 영역들에서 무작위([] 는 전 영역), { ask } = 글로는 정할 수 없어 물어봐야 함
+ * (own: 자기 영역인데 시트에 영역이 없음, realm: 영역이 상황에 따라 다름, pick: 무작위가 아님, none: 효과가 비어 있음).
+ * 지정특기 칸에 적힌 영역이 먼저이고, 없으면 효과 글을 읽는다. ownRealm 은 캐릭터의 영역 번호(0~5, 없으면 음수).
+ */
+export function variablePlan(want, description, realmNames, ownRealm) {
+  const written = variableRealms(want, realmNames);
+  if (!written) return null;
+  if (written.length) return { realms: written };
+  const text = String(description ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  if (!text) return { ask: "none" };
+  const RANDOM = "[^.。]{0,15}?(?:무작위|랜덤)";
+  const names = realmNames.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  const fixed = new RegExp(`[「『《]?(${names})[」』》]?\\s*(?:영역|분야)\\s*(?:에서|중)${RANDOM}`).exec(text);
+  if (fixed) return { realms: [realmNames.indexOf(fixed[1])] };
+  if (new RegExp(`(?:자기|자신의)\\s*(?:영역|분야)\\s*(?:에서|중)${RANDOM}`).test(text)) return ownRealm >= 0 && ownRealm < realmNames.length ? { realms: [ownRealm] } : { ask: "own" };
+  if (new RegExp(`(?:영역|분야)\\s*(?:에서|중)${RANDOM}`).test(text)) return { ask: "realm" };
+  if (/(?:무작위로|랜덤으로)\s*특기/.test(text)) return { realms: [] };
+  return { ask: "pick" };
+}
+
 function talentLabel(key) {
   let title = "";
   try { title = game.settings.get("magicalogia", key); } catch (e) { /* 설정 미등록 */ }
@@ -77,13 +111,11 @@ export function resolveTheme() {
 }
 
 /**
- * 마기카로기아 캐릭터 시트 v3. 기존 MagicalogiaActorSheet 는 건드리지 않는다.
+ * 마기카로기아 캐릭터 시트 v3 (기본 캐릭터 시트).
  * 루트 클래스는 `mglg-sheet` 만 쓰고 기존 CSS 가 걸리는 `magicalogia` 클래스는 쓰지 않는다.
  */
 export class MagicalogiaActorSheetV3 extends ActorSheet {
 
-  /** 목표치 미리보기 (시트 안 일시 상태, 데이터 아님) */
-  _preview = false;
 
   static get defaultOptions() {
     return foundry.utils.mergeObject(super.defaultOptions, {
@@ -195,7 +227,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       themes: [["rulebook", "룰북 편집"], ["academy", "학원 도시"], ["summer", "여름 청춘"], ["urban", "어반 판타지"]]
         .map(([value, label]) => ({ value, label, selected: value === theme })),
       themeText: THEME_TEXT[theme],
-      preview: this._preview,
+      hideTargets: this.hidesNumbers && !game.user.isGM, // 에너미 시트를 플레이어가 볼 때는 특기 목표치 숫자를 숨긴다
       showSoul: true, showTrueLook: true, showAnchor: true, // 에너미 시트가 종류에 따라 끈다
       hero: {
         img: this.actor.img, tmpName: this.actor.name,
@@ -235,12 +267,6 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
         ...byType("item").map((i) => ({ id: i.id, kind: "아이템", name: i.name, system: i.system, isItem: true, qty: num(i.system.quantity, 1) }))
       ],
       ...(await (async () => { const g = await sheetRows(this._hoSel instanceof Set ? this._hoSel : (this._hoSel = new Set()), this._hoViewers(), this.actor.id); return { hoGroups: g.filter((x) => x.kind === "ho"), infoGroups: g.filter((x) => x.kind === "info"), enemyGroups: g.filter((x) => x.kind === "enemy") }; })()),
-      handouts: byType("handout")
-        .filter((i) => game.user.isGM || (i.system.visible instanceof Object && i.system.visible[game.user.id]))
-        .map((i) => ({
-          id: i.id, name: i.name, description: i.system.description,
-          secret: (game.user.isGM || (i.system.sVisible instanceof Object && i.system.sVisible[game.user.id])) ? i.system.secret : null
-        })),
       tables: await tableOptions(),
       merits: ["의무", "승리", "생존", "신조", "롤플레이", "심금", "사명", "희생", "기타"].map((label, k) => ({
         label, key: ["duty", "victory", "survival", "creed", "roleplay", "heartstring", "mission", "sacrifice", "other"][k],
@@ -268,7 +294,6 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     super.activateListeners(html);
     // 읽기만 가능한 동작
     html.find(".mglg-theme-select").on("change", (ev) => game.settings.set("magicalogia", "v3Theme", ev.currentTarget.value));
-    html.find(".mglg-preview-toggle").on("click", () => { this._preview = !this._preview; this.render(); });
     html.find(".mglg-item-edit").on("click", (ev) => this.actor.items.get(ev.currentTarget.dataset.itemId)?.sheet.render(true));
     // 장서 이름 칸을 누르면 그 자리에서 효과를 펼친다 (여러 개 열어도 되고, 시트가 다시 그려져도 유지)
     html.find(".mglg-spell-main").on("click", (ev) => {
@@ -386,8 +411,12 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
   /** 이 시트의 주인이 마소를 쓰는가 (에너미 시트는 false) */
   get usesMana() { return true; }
 
-  /** 코스트 확인·소비. 마법을 쓸 수 없거나 취소했으면 false */
-  async _payCost(item) {
+  /**
+   * 코스트 확인만 한다 (X 같은 코스트는 값을 묻는다). 아직 아무것도 소비하지 않는다.
+   * 쓸 수 없거나 취소했으면 false, 아니면 실제로 소비하는 함수(성공하면 true)를 돌려준다.
+   * @param {number} [bonus] 소비하기 전에 이 마법에 더 충전될 수 있는 마소 (주구 낭독 '마소 1점')
+   */
+  async _prepareCost(item, { bonus = 0 } = {}) {
     const costRaw = String(item.system.cost ?? "").trim(), isGear = String(item.system.type ?? "").trim() === "장비";
     let need = !costRaw || /없음|^[-—]$/.test(costRaw) ? 0 : (costRaw.match(/(\d+)/) ? Number(costRaw.match(/(\d+)/)[1]) : null);
     if (need === null) { // 코스트가 X 처럼 수치가 정해지지 않은 마법: 이번에 낼 양을 묻는다
@@ -396,46 +425,95 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
         callback: (h) => Math.max(0, Number(h.find("[name=n]").val()) || 0) });
       if (need == null) return false;
     }
-    const have = num(item.system.charge);
-    if (need > have) { ui.notifications.warn(`'${item.name}' 은(는) 충전된 마소가 부족합니다 (필요 ${need}, 충전 ${have}).`); return false; }
-    let costNote = "";
-    if (need > 0 && !isGear) { await item.update({ "system.charge": have - need }); costNote = `코스트 ${need} 소비 (충전 ${have} → ${have - need})`; }
-    else if (need > 0) costNote = `장비: 충전 ${have}/${need} — 소비 없음`;
-    if (costNote) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), content: `<b>${escapeHTML(item.name)}</b> · ${escapeHTML(costNote)}` });
-    return true;
+    const short = (have) => {
+      if (need <= have) return false;
+      ui.notifications.warn(`'${escapeHTML(item.name)}' 은(는) 충전된 마소가 부족합니다 (필요 ${need}, 충전 ${num(item.system.charge)}).`);
+      return true;
+    };
+    if (short(num(item.system.charge) + bonus)) return false;
+    return async () => {
+      const have = num(item.system.charge); // 고르는 사이에 바뀌었을 수 있으니 다시 확인한다
+      if (short(have)) return false;
+      let costNote = "";
+      if (need > 0 && !isGear) { await item.update({ "system.charge": have - need }); costNote = `코스트 ${need} 소비 (충전 ${have} → ${have - need})`; }
+      else if (need > 0) costNote = `장비: 충전 ${have}/${need} — 소비 없음`;
+      if (costNote) await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), content: `<b>${escapeHTML(item.name)}</b> · ${escapeHTML(costNote)}` });
+      return true;
+    };
+  }
+
+  /** 코스트 확인·소비를 한 번에. 마법을 쓸 수 없거나 취소했으면 false */
+  async _payCost(item) {
+    const pay = await this._prepareCost(item);
+    return pay ? pay() : false;
   }
 
   /** 장서(마법) 판정: 지정특기가 내 특기표에 있으면 그 칸의 목표치로 굴리고, '가변/습득' 처럼 정해지지 않았으면 특기를 고르게 한다. 지정특기가 '없음'이면 설명만 채팅에 올린다 */
   async _onRollSpell(ev) {
     ev.preventDefault(); ev.stopPropagation();
     const item = this.actor.items.get(ev.currentTarget.dataset.itemId); if (!item) return;
+    const cells = [...this.element.find(".mglg-cell")].map((c) => ({ ...c.dataset })); // 창을 기다리는 사이 시트가 닫혀도 쓸 수 있게 먼저 읽어 둔다
+    // 고르는 단계: 주구 낭독 효과 → 코스트(X 면 값) → 지정특기 → 보정값. 이 사이에 창을 닫으면 아무것도 바뀌지 않는다.
     // 룰북(주구 규칙, 선택): 소환·주문은 사용 선언 때 주구를 낭독하면 낭독 효과 하나를 쓸 수 있다. 같은 마법은 한 세션에 한 번, 낭독 효과는 한 세션에 최대 3회.
-    let wordMod = 0, wordNote = "";
+    let recite = null, wordMod = 0, wordNote = "";
     const type0 = String(item.system.type ?? "").trim();
     if (wordRuleOn() && String(item.system.word ?? "").trim() && type0 !== "장비" && !item.system.word_check && wordCount(this.actor) < WORD_MAX) {
-      const pick = await this._recite(item);
-      if (pick === "judge") wordMod = 1;
-      if (pick === "resist") wordNote = "주구 낭독: 이 주문에 대한 저항 판정에 −1";
+      recite = await this._pickRecite(item);
+      if (recite?.pick === "judge") wordMod = 1;
+      if (recite?.pick === "resist") wordNote = "주구 낭독: 이 주문에 대한 저항 판정에 −1";
     }
     // 룰북(마법 사용 순서): 사용 선언 → 목표 → 코스트 소비 → 지정특기 판정 → 저항 → 효과. 코스트는 판정 전에 내고, 판정에 실패해도 돌려받지 못한다.
     // 소환·주문은 충전한 마소를 코스트만큼 소비하고, 장비는 충전만 되어 있으면 되고 소비하지 않는다.
-    if ((await this._payCost(item)) === false) return;
+    const pay = await this._prepareCost(item, { bonus: recite?.pick === "mana" ? 1 : 0 });
+    if (!pay) return;
+    // 확정 단계 (판정 직전에 한 번만): 주구 낭독을 기록하고 코스트를 소비한다
+    let committed = null;
+    const commit = () => (committed ??= (async () => {
+      if (recite) await this._commitRecite(item, recite);
+      return pay();
+    })());
     const raw = String(item.system.talent ?? "").trim(), want = raw.replace(/[《》\s]/g, "");
-    const cells = [...this.element.find(".mglg-cell")].map((c) => ({ ...c.dataset }));
     const ask = ev.ctrlKey || game.settings.get("magicalogia", "rollAddon");
-    if (!want || want === "없음") return postSpellCard(this.actor, item, null, wordNote);
+    if (!want || want === "없음") {
+      if ((await commit()) === false) return;
+      return postSpellCard(this.actor, item, null, wordNote);
+    }
     let cell = cells.find((c) => c.title === want);
-    if (!cell && want === "가변") { // 가변 = 올 랜덤: 분야 1D6, 특기 번호 2D6 으로 특기를 무작위로 정한다
-      const r1 = await new Roll("1d6").evaluate(), r2 = await new Roll("2d6").evaluate();
-      cell = cells.find((c) => Number(c.realm) === r1.total - 1 && Number(c.row) === r2.total - 2);
+    // 가변 = 무작위: 분야 1D6, 특기 번호 2D6. '짐승 가변'처럼 영역이 붙으면 그 영역 안에서 2D6 만 굴리고,
+    // '별·짐승 가변'처럼 여럿이면 적힌 영역 중 하나를 먼저 주사위로 정한다. 영역 이름으로 읽히지 않는 말이 붙어 있으면 아래의 고르는 창으로 넘어간다
+    const realmNames = REALM_KEYS.map((k) => stripRealmNumber(talentLabel(`MAGICALOGIA.${k}1`)).replace(/\s/g, ""));
+    // 지정특기에 영역을 적지 않고 '가변'만 적어도, 효과 글("「짐승」 영역에서 무작위로…", "자신의 영역에서 무작위로…")을 읽어 영역을 정한다.
+    // 글로 정할 수 없으면(목표의 상징이 지정특기가 되는 마법, 단장·상흔의 영역, 효과가 비어 있음) 어떻게 정할지 묻는다. 묻는 창을 닫으면 아무것도 바뀌지 않는다
+    const plan = cell ? null : variablePlan(want, item.system.description, realmNames, num(this.actor.system.talent?.curiosity) - 1);
+    let realms = plan?.realms ?? null;
+    if (plan?.ask) {
+      const why = { own: "효과는 '자신의 영역'에서 정하라고 하는데, 시트에 영역이 정해져 있지 않습니다.", realm: "효과에 적힌 영역을 자동으로 알 수 없습니다 (단장·상흔 등의 영역).", pick: "효과에 무작위로 정한다는 말이 없습니다. 목표의 상징처럼 정해진 특기라면 직접 고르세요.", none: "효과가 비어 있어 어느 범위에서 정할지 알 수 없습니다." }[plan.ask];
+      const first = plan.ask === "pick" ? "pick" : plan.ask === "none" ? "all" : "0";
+      const opt = (v, t) => `<option value="${v}"${v === first ? " selected" : ""}>${escapeHTML(t)}</option>`;
+      const how = await Dialog.prompt({
+        title: `${item.name} — 가변`, rejectClose: false, label: "정하기",
+        content: `<form><p>${escapeHTML(why)}</p><div class="form-group"><label>지정특기 정하는 법</label><select name="how">${opt("pick", "특기를 직접 고른다")}${realmNames.map((n, i) => opt(String(i), `${n} 영역에서 무작위 (2D6)`)).join("")}${opt("all", "전 영역에서 무작위 (분야 1D6 + 2D6)")}</select></div></form>`,
+        callback: (h) => String(h.find("[name=how]").val() ?? "")
+      });
+      if (!how) return;
+      realms = how === "pick" ? null : how === "all" ? [] : [Number(how)];
+    }
+    if (realms) {
+      if ((await commit()) === false) return; // 무작위로 정한 특기가 채팅에 남으므로 이때 확정한다
+      const pool = realms.length ? realms : [0, 1, 2, 3, 4, 5];
+      const r1 = pool.length > 1 ? await new Roll(`1d${pool.length}`).evaluate() : null, r2 = await new Roll("2d6").evaluate();
+      const realm = pool[r1 ? r1.total - 1 : 0];
+      cell = cells.find((c) => Number(c.realm) === realm && Number(c.row) === r2.total - 2);
       if (cell) {
-        await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), rolls: [r1, r2], sound: game.dice3d ? undefined : CONFIG.sounds.dice,
-          content: `<b>${escapeHTML(item.name)}</b> · 무작위 특기 (분야 1D6=${r1.total}, 2D6=${r2.total}) → <b>${escapeHTML(cell.title)}</b>` });
-        return postSpellCard(this.actor, item, { title: `${item.name} · ${cell.title}`, target: cell.target, realm: cell.realm, debuff: cell.debuff === "true", label: `《${cell.title}》로 판정하기`, modifier: wordMod, note: `지정특기 가변 → 무작위로 《${cell.title}》이(가) 정해졌습니다.${wordNote ? ` · ${wordNote}` : ""}` });
+        const scope = realms.length ? `${realms.map((i) => realmNames[i]).join("·")} 가변` : "가변";
+        const how = r1 ? `분야 1D${pool.length}=${r1.total} ${realmNames[realm]}, 2D6=${r2.total}` : `${realmNames[realm]} 영역 2D6=${r2.total}`;
+        await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), rolls: r1 ? [r1, r2] : [r2], sound: game.dice3d ? undefined : CONFIG.sounds.dice,
+          content: `<b>${escapeHTML(item.name)}</b> · 무작위 특기 (${escapeHTML(how)}) → <b>${escapeHTML(cell.title)}</b>` });
+        return postSpellCard(this.actor, item, { title: `${item.name} · ${cell.title}`, target: cell.target, realm: cell.realm, debuff: cell.debuff === "true", label: `《${cell.title}》로 판정하기`, modifier: wordMod, note: `지정특기 ${scope} → 무작위로 《${cell.title}》이(가) 정해졌습니다.${wordNote ? ` · ${wordNote}` : ""}` });
       }
     }
     if (!cell) {
-      const opts = cells.map((c) => `<option value="${escapeHTML(c.title)}">${escapeHTML(c.title)} (${escapeHTML(c.realm ?? "")} · 목표 ${escapeHTML(c.target)})</option>`).join("");
+      const opts = cells.map((c) => `<option value="${escapeHTML(c.title)}">${escapeHTML(c.title)} (${escapeHTML(stripRealmNumber(talentLabel(`MAGICALOGIA.${REALM_KEYS[Number(c.realm)]}1`)))} · 목표 ${escapeHTML(c.target)})</option>`).join("");
       const pick = await Dialog.prompt({
         title: `${item.name} — 지정특기`, rejectClose: false, label: "판정",
         content: `<form><p>지정특기가 '${escapeHTML(raw || "미정")}'입니다. 사용할 특기를 고르세요.</p><div class="form-group"><select name="t">${opts}</select></div></form>`,
@@ -443,7 +521,9 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       });
       cell = cells.find((c) => c.title === pick); if (!cell) return;
     }
-    await rollTalentCard(this.actor, { title: `${item.name} · ${cell.title}`, target: Number(cell.target), ask: ask && !wordMod, modifier: wordMod || null, secret: ev.altKey, debuff: cell.debuff === "true", realm: cell.realm ?? "", theme: resolveTheme() });
+    // 보정값 창까지 닫지 않고 넘어오면 굴리기 직전에 확정한다. 취소했거나 마소가 모자라면 굴리지도, 카드를 올리지도 않는다
+    const msg = await rollTalentCard(this.actor, { title: `${item.name} · ${cell.title}`, target: Number(cell.target), ask: ask && !wordMod, modifier: wordMod || null, secret: ev.altKey, debuff: cell.debuff === "true", realm: cell.realm ?? "", theme: resolveTheme(), beforeRoll: commit });
+    if (!msg) return;
     return postSpellCard(this.actor, item, null, wordNote); // 굴린 뒤 마법의 정보(타입·지정특기·목표·코스트)와 효과를 채팅에 올린다
   }
 
@@ -585,8 +665,14 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
    * @returns "judge" | "resist" | "mana" | null
    */
   async _recite(item) {
+    const r = await this._pickRecite(item);
+    return r ? this._commitRecite(item, r) : null;
+  }
+
+  /** 낭독 효과를 고르기만 한다 (아직 기록하지 않는다). 낭독하지 않으면 null */
+  async _pickRecite(item) {
     const used = wordCount(this.actor);
-    if (item.system.word_check) { ui.notifications.info(`'${item.name}' 의 주구는 이번 세션에 이미 낭독했습니다.`); return null; }
+    if (item.system.word_check) { ui.notifications.info(`'${escapeHTML(item.name)}' 의 주구는 이번 세션에 이미 낭독했습니다.`); return null; }
     if (used >= WORD_MAX) { ui.notifications.warn(`이번 세션의 주구 낭독 효과(${WORD_MAX}회)를 모두 사용했습니다.`); return null; }
     const type = String(item.system.type ?? "").trim(), isGear = type === "장비";
     const buttons = { judge: { label: "판정 +1", callback: () => "judge" } };
@@ -601,7 +687,11 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       new Dialog({ title: `${item.name} — 주구 낭독`, close: () => resolve(null), buttons, default: "none",
         content: `<p><b>${escapeHTML(item.system.word ?? "")}</b></p><p>${when} 낭독 효과 하나를 고르세요 (이번 세션 ${used}/${WORD_MAX}회 사용, 같은 마법은 세션에 한 번).</p>${seal}` }).render(true);
     });
-    if (!pick) return null;
+    return pick ? { pick, used, isGear } : null;
+  }
+
+  /** 고른 낭독 효과를 기록한다 (체크, 마소 충전, 채팅). 고른 효과를 돌려준다 */
+  async _commitRecite(item, { pick, used, isGear }) {
     await item.update({ "system.word_check": true });
     const fx = { judge: isGear ? "이 마법을 사용하기 위한 판정에 +1" : "이 마법의 판정에 +1", resist: "이 주문에 대한 저항 판정에 −1", mana: "자기 영역의 마소 1점 획득" }[pick];
     let extra = "";
@@ -726,7 +816,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
   async _onFateUse(ev) {
     ev.preventDefault();
     const el = ev.currentTarget, item = this.actor.items.get(el.dataset.itemId); if (!item) return;
-    if (item.system.check) return ui.notifications.info(`'${item.name}' 의 운명의 힘은 이번 세션에 이미 사용했습니다.`);
+    if (item.system.check) return ui.notifications.info(`'${escapeHTML(item.name)}' 의 운명의 힘은 이번 세션에 이미 사용했습니다.`);
     const fate = num(item.system.destiny), free = item.system.attribute === "지배", wish = this._wishOf(el, item);
     if (fate < 1) return ui.notifications.warn("【운명】이 있어야 운명의 힘을 쓸 수 있습니다.");
     if (!free && !wish) return ui.notifications.warn("소원을 먼저 적어 주세요 (소원 표로 정할 수도 있습니다).");
@@ -802,7 +892,6 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     const { type, img, burden } = ev.currentTarget.dataset;
     if (type === "bond" || type === "item") return this._createRelation({ type, img, burden });
     const data = { name: `New ${type}`, type, img: `icons/svg/${img}.svg`, system: {} };
-    if (type === "handout") data.system.visible = { [game.user.id]: true };
     return this.actor.createEmbeddedDocuments("Item", [data]);
   }
 
@@ -821,7 +910,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
   async _onRollDice(ev) {
     ev.preventDefault();
     const formula = String(this.element.find(".mglg-dice-input").val() || "2d6").trim();
-    if (!Roll.validate(formula)) return ui.notifications.warn(`주사위 식이 올바르지 않습니다: ${formula}`);
+    if (!Roll.validate(formula)) return ui.notifications.warn(`주사위 식이 올바르지 않습니다: ${escapeHTML(formula)}`);
     const roll = new Roll(formula);
     await roll.evaluate();
     return roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), flavor: formula });

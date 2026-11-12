@@ -104,7 +104,7 @@ export async function openSpellPicker(actor, theme = "rulebook") {
       list.on("click", ".mglg-sp-add", async (ev) => {
         const sp = db[Number(ev.currentTarget.closest(".mglg-sp-row").dataset.i)]; if (!sp) return;
         await actor.createEmbeddedDocuments("Item", [spellToItem(sp)]);
-        ui.notifications.info(`'${sp.alias || sp.n}' 을(를) 장서에 추가했습니다.`);
+        ui.notifications.info(`'${escapeHTML(sp.alias || sp.n)}' 을(를) 장서에 추가했습니다.`);
         ev.currentTarget.closest(".mglg-sp-row").classList.add("has");
       });
       draw();

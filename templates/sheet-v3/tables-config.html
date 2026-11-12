@@ -9,9 +9,9 @@
         {{#each list}}
         <li class="{{#if missing}}missing{{/if}}">
           <span class="mglg-tc-name">{{name}}{{#if world}} <em>월드</em>{{/if}}{{#if missing}} <em class="warn">없음</em>{{/if}}</span>
-          <button type="button" class="mglg-tc-up" data-i="{{i}}" {{#if first}}disabled{{/if}} title="위로">▲</button>
-          <button type="button" class="mglg-tc-down" data-i="{{i}}" {{#if last}}disabled{{/if}} title="아래로">▼</button>
-          <button type="button" class="mglg-tc-remove" data-i="{{i}}" title="빼기">✕</button>
+          <button type="button" class="mglg-tc-up" data-i="{{i}}" {{#if first}}disabled{{/if}} title="위로" aria-label="위로"><i class="fas fa-chevron-up" aria-hidden="true"></i></button>
+          <button type="button" class="mglg-tc-down" data-i="{{i}}" {{#if last}}disabled{{/if}} title="아래로" aria-label="아래로"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+          <button type="button" class="mglg-tc-remove" data-i="{{i}}" title="빼기" aria-label="빼기"><i class="fas fa-xmark" aria-hidden="true"></i></button>
         </li>
         {{else}}<li class="empty">비어 있습니다. 오른쪽에서 골라 주세요.</li>{{/each}}
       </ol>

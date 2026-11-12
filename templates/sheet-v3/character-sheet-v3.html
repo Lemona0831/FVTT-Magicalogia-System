@@ -1,4 +1,4 @@
-<form class="{{cssClass}} mglg-root theme-{{v3.theme}} {{#if v3.preview}}preview{{/if}}" autocomplete="off">
+<form class="{{cssClass}} mglg-root theme-{{v3.theme}}" autocomplete="off">
   <button type="submit" style="display:none" tabindex="-1" aria-hidden="true"></button>
 
   <nav class="mglg-tabs tabs" data-group="primary" aria-label="시트 메뉴">
@@ -12,9 +12,7 @@
     <span class="mglg-grow"></span>
     <select class="mglg-theme-select" aria-label="테마" title="이 시트의 테마를 바꿉니다 (내 화면에만 적용)">
       {{#each v3.themes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-    </select>
-    <button type="button" class="mglg-btn mglg-preview-toggle {{#if v3.preview}}on{{/if}}" title="켜면 각 특기 칸 오른쪽 위에 목표치를 작게 표시합니다">목표치 미리보기 {{#if v3.preview}}켜짐{{else}}꺼짐{{/if}}</button>
-  </nav>
+    </select>  </nav>
 
   <section class="mglg-body">
 
@@ -40,8 +38,8 @@
         <div class="mglg-portrait-wrap">
           <svg class="mglg-circle" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="100" cy="100" r="86" fill="none" stroke="currentColor" stroke-width="0.8"/><circle cx="100" cy="100" r="62" fill="none" stroke="currentColor" stroke-width="1"/><polygon points="100,16 174,154 26,154" fill="none" stroke="currentColor" stroke-width="1"/><polygon points="100,184 26,46 174,46" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="100" cy="100" r="74" fill="none" stroke="currentColor" stroke-width="0.8" stroke-dasharray="2 5"/></svg>
           <img class="mglg-portrait" src="{{v3.hero.img}}" alt="{{v3.hero.tmpName}}" data-edit="img" title="클릭하면 이미지를 바꿉니다">
-          <button type="button" class="mglg-img-zoom" title="이미지 크게 보기{{#if v3.isGM}} (창의 공유 버튼으로 플레이어에게 보여줄 수 있습니다){{/if}}">🔍</button>
-          {{#if v3.isSummer}}<i class="mglg-tape mglg-tape-a" aria-hidden="true"></i><i class="mglg-tape mglg-tape-b" aria-hidden="true"></i>{{/if}}
+          <button type="button" class="mglg-img-zoom" title="이미지 크게 보기{{#if v3.isGM}} (창의 공유 버튼으로 플레이어에게 보여줄 수 있습니다){{/if}}" aria-label="이미지 크게 보기"><i class="fas fa-magnifying-glass-plus" aria-hidden="true"></i></button>
+          
         </div>
 
         <div class="mglg-hero-main">
@@ -50,13 +48,22 @@
               {{#if v3.enemy}}
               <span class="mglg-eyebrow">에너미 · {{v3.enemy.label}}</span>
               <h1><input class="mglg-name" type="text" name="name" value="{{v3.hero.tmpName}}" placeholder="이름" aria-label="이름"></h1>
-              <div class="mglg-meta">종류 <select class="mglg-flag mglg-enemy-kind" data-flag="enemyKind" aria-label="에너미 종류">{{#each v3.enemy.kinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select> · 랭크 <input type="text" name="system.details.grade" value="{{v3.hero.grade}}" aria-label="랭크"> · 영역 <b>{{#if v3.hero.realmName}}{{v3.hero.realmName}}{{else}}미정{{/if}}</b></div>
-              <div class="mglg-meta">숙주 · 정체 <input type="text" name="system.details.identify" value="{{v3.hero.identify}}" aria-label="숙주 또는 정체"></div>
+              <dl class="mglg-ident">
+                <div><dt>종류</dt><dd><select class="mglg-flag mglg-enemy-kind" data-flag="enemyKind" aria-label="에너미 종류">{{#each v3.enemy.kinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></dd></div>
+                <div><dt>랭크</dt><dd><input type="text" name="system.details.grade" value="{{v3.hero.grade}}" aria-label="랭크"></dd></div>
+                <div><dt>영역</dt><dd><b>{{#if v3.hero.realmName}}{{v3.hero.realmName}}{{else}}미정{{/if}}</b></dd></div>
+                <div class="wide"><dt>숙주 · 정체</dt><dd><input type="text" name="system.details.identify" value="{{v3.hero.identify}}" aria-label="숙주 또는 정체"></dd></div>
+              </dl>
               {{else}}
               <span class="mglg-eyebrow">{{v3.themeText.eyebrow}}</span>
               <h1><input class="mglg-name" type="text" name="system.details.magic_name" value="{{v3.hero.magicName}}" placeholder="마법명" aria-label="마법명"></h1>
-              <div class="mglg-meta">임시 이름 <input type="text" name="name" value="{{v3.hero.tmpName}}" aria-label="임시 이름"> · 사회적 신분 <input type="text" name="system.details.identify" value="{{v3.hero.identify}}" aria-label="사회적 신분"></div>
-              <div class="mglg-meta">경력 <input type="text" name="system.details.career" value="{{v3.hero.career}}" aria-label="경력"> · 기관 <input type="text" name="system.details.agency" value="{{v3.hero.agency}}" aria-label="기관"> · 영역 <b>{{#if v3.hero.realmName}}{{v3.hero.realmName}}{{else}}미정{{/if}}</b></div>
+              <dl class="mglg-ident">
+                <div><dt>임시 이름</dt><dd><input type="text" name="name" value="{{v3.hero.tmpName}}" aria-label="임시 이름"></dd></div>
+                <div><dt>사회적 신분</dt><dd><input type="text" name="system.details.identify" value="{{v3.hero.identify}}" aria-label="사회적 신분"></dd></div>
+                <div><dt>영역</dt><dd><b>{{#if v3.hero.realmName}}{{v3.hero.realmName}}{{else}}미정{{/if}}</b></dd></div>
+                <div><dt>경력</dt><dd><input type="text" name="system.details.career" value="{{v3.hero.career}}" aria-label="경력"></dd></div>
+                <div><dt>기관</dt><dd><input type="text" name="system.details.agency" value="{{v3.hero.agency}}" aria-label="기관"></dd></div>
+              </dl>
               {{/if}}
             </div>
             <div class="mglg-badge-wrap">
@@ -69,37 +76,39 @@
           </div>
 
           <div class="mglg-live mglg-panel-live">
-            <div class="mglg-live-row">
-              <div class="mglg-mana">
-                <div class="mglg-line"><span class="mglg-label">마력</span>
-                  <b class="mglg-big">{{v3.hero.mana.value}}</b><span class="mglg-sub">/ <input class="mglg-inline-num" type="number" name="system.mana.max" value="{{v3.hero.mana.max}}" aria-label="마력 최대치"></span>
-                  <span class="mglg-note">일시적 {{v3.hero.mana.tmp}}</span>
-                  <span class="mglg-grow"></span>
-                  <button type="button" class="mglg-btn mglg-mana-roll" title="1D6 + 근원력으로 마력 최대치를 정하고 그만큼 회복합니다 (도입 장면의 마력 결정, 조율의 마력 리셋){{#if v3.enemy}}. 결과는 GM에게만 보입니다{{/if}}">마력 결정</button>
-                  <button type="button" class="mglg-mini mglg-step" data-path="system.mana.value" data-add="-1" title="마력 1 감소" aria-label="마력 감소">−</button>
-                  <button type="button" class="mglg-mini mglg-step" data-path="system.mana.value" data-add="1" title="마력 1 증가" aria-label="마력 증가">+</button>
-                </div>
-                <div class="mglg-pips mglg-hp">{{#each v3.hero.manaPips}}<span class="mglg-pip mglg-mana-pip {{#if on}}on{{/if}}" role="button" tabindex="0" data-n="{{n}}" title="마력을 {{n}}(으)로 (맨 끝 칸을 다시 누르면 1 줄어듭니다)" aria-label="마력 {{n}}"></span>{{/each}}</div>
-                <div class="mglg-line"><span class="mglg-label">일시적 마력</span>
-                  <button type="button" class="mglg-mini mglg-step" data-path="system.tmp_mana.value" data-add="-1" title="일시적 마력 1 감소" aria-label="일시적 마력 감소">−</button>
-                  <button type="button" class="mglg-mini mglg-step" data-path="system.tmp_mana.value" data-add="1" title="일시적 마력 1 증가" aria-label="일시적 마력 증가">+</button>
-                </div>
+            <div class="mglg-mana">
+              <div class="mglg-live-head"><span class="mglg-label">마력</span><span class="mglg-grow"></span>
+                <button type="button" class="mglg-btn mglg-mana-roll" title="1D6 + 근원력으로 마력 최대치를 정하고 그만큼 회복합니다 (도입 장면의 마력 결정, 조율의 마력 리셋){{#if v3.enemy}}. 결과는 GM에게만 보입니다{{/if}}">마력 결정</button>
+                <button type="button" class="mglg-mini mglg-step" data-path="system.mana.value" data-add="-1" title="마력 1 감소" aria-label="마력 감소">−</button>
+                <button type="button" class="mglg-mini mglg-step" data-path="system.mana.value" data-add="1" title="마력 1 증가" aria-label="마력 증가">+</button>
               </div>
-              {{#unless v3.enemy}}<div class="mglg-exp">
-                <span class="mglg-label">공적점 · 마화</span>
-                <span class="mglg-num"><input class="mglg-inline-num" type="text" name="system.details.exp" value="{{v3.hero.exp}}" aria-label="공적점"> · <input class="mglg-inline-num" type="text" name="system.details.exp_abstruct" value="{{v3.hero.expAbstruct}}" aria-label="마화"></span>
-              </div>{{/unless}}
+              <div class="mglg-mana-read"><b class="mglg-big">{{v3.hero.mana.value}}</b><span class="mglg-sub">/</span><input class="mglg-inline-num mglg-mana-max" type="number" name="system.mana.max" value="{{v3.hero.mana.max}}" aria-label="마력 최대치" title="마력 최대치"></div>
+              <div class="mglg-pips mglg-hp">{{#each v3.hero.manaPips}}<span class="mglg-pip mglg-mana-pip {{#if on}}on{{/if}}" role="button" tabindex="0" data-n="{{n}}" title="마력을 {{n}}(으)로 (맨 끝 칸을 다시 누르면 1 줄어듭니다)" aria-label="마력 {{n}}"></span>{{/each}}</div>
             </div>
-            <div class="mglg-live-row">
-              <label class="mglg-stat"><span class="mglg-label">공격력</span><input class="mglg-num" type="number" name="system.details.attack" value="{{v3.hero.attack}}"></label>
-              <label class="mglg-stat"><span class="mglg-label">방어력</span><input class="mglg-num" type="number" name="system.details.defence" value="{{v3.hero.defence}}"></label>
-              <label class="mglg-stat"><span class="mglg-label">근원력</span><input class="mglg-num" type="number" name="system.details.root_force" value="{{v3.hero.rootForce}}"></label>
-              <div class="mglg-grow">
-                <span class="mglg-label">상태</span>
-                <div class="mglg-chips">
-                  {{#each v3.statuses}}<button type="button" class="mglg-chip mglg-status {{#if on}}on{{/if}}" data-status="{{key}}" aria-pressed="{{on}}" title="{{label}} 상태를 켜고 끕니다">{{label}}{{#if on}} ●{{/if}}</button>{{/each}}
-                </div>
+            <div class="mglg-tmp">
+              <div class="mglg-live-head"><span class="mglg-label">일시적 마력</span></div>
+              <div class="mglg-tmp-read"><input class="mglg-mid" type="number" name="system.tmp_mana.value" value="{{v3.hero.mana.tmp}}" min="0" step="1" aria-label="일시적 마력" title="눌러서 바로 고칠 수 있습니다">
+                <button type="button" class="mglg-mini mglg-step" data-path="system.tmp_mana.value" data-add="-1" title="일시적 마력 1 감소" aria-label="일시적 마력 감소">−</button>
+                <button type="button" class="mglg-mini mglg-step" data-path="system.tmp_mana.value" data-add="1" title="일시적 마력 1 증가" aria-label="일시적 마력 증가">+</button>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mglg-hero-foot">
+          <div class="mglg-stats">
+            <label class="mglg-stat"><span class="mglg-label">공격력</span><input class="mglg-num" type="number" name="system.details.attack" value="{{v3.hero.attack}}"></label>
+            <label class="mglg-stat"><span class="mglg-label">방어력</span><input class="mglg-num" type="number" name="system.details.defence" value="{{v3.hero.defence}}"></label>
+            <label class="mglg-stat"><span class="mglg-label">근원력</span><input class="mglg-num" type="number" name="system.details.root_force" value="{{v3.hero.rootForce}}"></label>
+            {{#unless v3.enemy}}
+            <label class="mglg-stat mglg-stat-sep"><span class="mglg-label">공적점</span><input class="mglg-num" type="text" name="system.details.exp" value="{{v3.hero.exp}}" aria-label="공적점"></label>
+            <label class="mglg-stat"><span class="mglg-label">마화</span><input class="mglg-num" type="text" name="system.details.exp_abstruct" value="{{v3.hero.expAbstruct}}" aria-label="마화"></label>
+            {{/unless}}
+          </div>
+          <div class="mglg-status-box">
+            <span class="mglg-label">상태</span>
+            <div class="mglg-chips">
+              {{#each v3.statuses}}<button type="button" class="mglg-chip mglg-status {{#if on}}on{{/if}}" data-status="{{key}}" aria-pressed="{{on}}" title="{{label}} 상태를 켜고 끕니다">{{label}}</button>{{/each}}
             </div>
           </div>
         </div>
@@ -140,7 +149,7 @@
               <td class="mglg-cell {{#if state}}acquired{{/if}} {{#if misfortune}}misfortune{{/if}}" data-realm="{{realm}}" data-row="{{row}}" data-title="{{title}}" data-target="{{target}}" data-debuff="{{debuff}}" title="{{title}} 판정 (목표치 {{target}}). 우클릭 = 불운 표시">
                 <input class="mglg-acquire" type="checkbox" data-realm="{{realm}}" data-row="{{row}}" {{#if state}}checked{{/if}} aria-label="{{title}} 습득" title="습득 특기">
                 <span class="mglg-cell-name">{{title}}</span>
-                <span class="mglg-tn">{{target}}</span>
+                {{#unless @root.v3.hideTargets}}<span class="mglg-tn">{{target}}</span>{{/unless}}
               </td>
               {{/each}}
             </tr>
@@ -166,17 +175,17 @@
       {{!-- 장서 | 관계 --}}
       <div class="mglg-two">
         <section class="mglg-card">
-          <div class="mglg-card-head"><h2>장서</h2><span class="mglg-note">{{#if v3.enemy}}마소 없이 사용{{else}}코스트가 맞는 장서에 마소 충전{{/if}}</span><span class="mglg-grow"></span><span class="mglg-note">{{v3.abilities.length}}권</span>
+          <div class="mglg-card-head"><h2>장서</h2><span class="mglg-count">{{v3.abilities.length}}권</span><span class="mglg-grow"></span>
             {{#unless v3.enemy}}<button type="button" class="mglg-btn mglg-slip-all" title="모든 장서의 토큰을 맵에 놓습니다 (이미 있는 것은 건너뜀)">장서 토큰</button>{{/unless}}
-            <button type="button" class="mglg-btn mglg-spell-pick" title="마법 목록에서 골라 장서로 추가합니다">마법 고르기</button>
-            <button type="button" class="mglg-btn mglg-item-create" data-type="ability" data-img="book" title="빈 장서를 추가합니다">+ 추가</button></div>
+            <button type="button" class="mglg-btn mglg-spell-pick" title="마법 목록에서 골라 장서로 추가합니다">마법 고르기</button></div>
+          <p class="mglg-card-sub">{{#if v3.enemy}}마소 없이 사용{{else}}코스트가 맞는 장서에 마소 충전{{/if}}</p>
           <div class="mglg-list">
             {{#each v3.abilities}}
             <div class="mglg-spell {{#if open}}open{{/if}}" data-item-id="{{id}}">
               <span class="mglg-tag">{{system.type}}</span>
               <div class="mglg-spell-main" title="누르면 효과를 펼쳐 봅니다">
-                <button type="button" class="mglg-link mglg-spell-toggle" aria-expanded="{{#if open}}true{{else}}false{{/if}}">{{#if reading}}<ruby>{{name}}<rp>(</rp><rt>{{reading}}</rt><rp>)</rp></ruby>{{else}}{{name}}{{/if}} <i class="fas fa-chevron-right mglg-spell-caret" aria-hidden="true"></i></button> <span class="mglg-note">{{system.class}}</span>
-                <span class="mglg-note">{{system.talent}} · {{system.target}} · {{system.cost}}</span>
+                <button type="button" class="mglg-link mglg-spell-toggle" aria-expanded="{{#if open}}true{{else}}false{{/if}}">{{#if reading}}<ruby>{{name}}<rp>(</rp><rt>{{reading}}</rt><rp>)</rp></ruby>{{else}}{{name}}{{/if}}<i class="fas fa-chevron-right mglg-spell-caret" aria-hidden="true"></i></button>
+                <span class="mglg-spell-meta">{{#if system.class}}<span>{{system.class}}</span>{{/if}}<span>{{system.talent}}</span><span>{{system.target}}</span><span>{{system.cost}}</span></span>
               </div>
               {{#if @root.v3.enemy}}<span></span>{{else}}<div class="mglg-pips mglg-charge-pips">
                 <button type="button" class="mglg-mini mglg-charge" data-item-id="{{id}}" data-add="-1" title="충전 1 감소" aria-label="충전 감소">−</button>
@@ -210,23 +219,26 @@
         </section>
 
         <section class="mglg-card">
-          <div class="mglg-card-head"><h2>관계</h2><span class="mglg-note">앵커 · 부담</span><span class="mglg-grow"></span><span class="mglg-note" title="앵커와 부담을 합쳐 {{v3.relationMax}}칸까지">{{v3.relationCount}}/{{v3.relationMax}}</span>
-            {{#if v3.showAnchor}}<button type="button" class="mglg-btn mglg-item-create" data-type="bond" data-img="mystery-man" title="앵커를 추가합니다">+ 추가</button>{{/if}}</div>
+          <div class="mglg-card-head"><h2>관계</h2><span class="mglg-count" title="앵커와 부담을 합쳐 {{v3.relationMax}}칸까지">{{v3.relationCount}}/{{v3.relationMax}}</span></div>
+          <p class="mglg-card-sub">앵커 · 부담 · 아이템</p>
           <div class="mglg-list">
             {{#each v3.relations}}
             <div class="mglg-rel {{#if open}}open{{/if}}" data-item-id="{{id}}">
               <span class="mglg-tag">{{kind}}</span>
-              {{#if isItem}}<button type="button" class="mglg-link mglg-echo" data-item-id="{{id}}" title="설명을 채팅에 올립니다">{{name}}</button>
-              {{else}}<button type="button" class="mglg-link mglg-rel-toggle" aria-expanded="{{#if open}}true{{else}}false{{/if}}" title="누르면 개요와 소원을 펼쳐 봅니다">{{name}} <i class="fas fa-chevron-right mglg-spell-caret" aria-hidden="true"></i></button>{{/if}}
-              {{#if isBond}}<div class="mglg-pips">{{#each pips}}<span class="mglg-pip mglg-fate-pip {{#if on}}on{{/if}}" {{#if @root.v3.editable}}role="button" tabindex="0" data-item-id="{{../id}}" data-n="{{n}}" title="운명을 {{n}}(으)로 (맨 끝 칸을 다시 누르면 1 줄어듭니다)" aria-label="운명 {{n}}"{{/if}}></span>{{/each}}</div><span class="mglg-note">속성 {{#if system.attribute}}{{system.attribute}}{{else}}미정{{/if}}</span>{{#if used}}<span class="mglg-note">· 운명의 힘 사용함</span>{{/if}}{{/if}}
-              {{#if isItem}}<span class="mglg-note">개수 {{qty}}</span>{{/if}}
+              <div class="mglg-rel-main">
+                {{#if isItem}}<button type="button" class="mglg-link mglg-echo" data-item-id="{{id}}" title="설명을 채팅에 올립니다">{{name}}</button>
+                {{else}}<button type="button" class="mglg-link mglg-rel-toggle" aria-expanded="{{#if open}}true{{else}}false{{/if}}" title="누르면 개요와 소원을 펼쳐 봅니다">{{name}}<i class="fas fa-chevron-right mglg-spell-caret" aria-hidden="true"></i></button>{{/if}}
+                {{#if isBond}}<span class="mglg-spell-meta"><span>속성 {{#if system.attribute}}{{system.attribute}}{{else}}미정{{/if}}</span>{{#if used}}<span>운명의 힘 사용함</span>{{/if}}</span>{{/if}}
+                {{#if isItem}}<span class="mglg-spell-meta"><span>개수 {{qty}}</span></span>{{/if}}
+              </div>
+              {{#if isBond}}<div class="mglg-pips mglg-fate-pips">{{#each pips}}<span class="mglg-pip mglg-fate-pip {{#if on}}on{{/if}}" {{#if @root.v3.editable}}role="button" tabindex="0" data-item-id="{{../id}}" data-n="{{n}}" title="운명을 {{n}}(으)로 (맨 끝 칸을 다시 누르면 1 줄어듭니다)" aria-label="운명 {{n}}"{{/if}}></span>{{/each}}</div>{{else}}<span></span>{{/if}}
               <span class="mglg-row-tools"><a class="mglg-item-edit" data-item-id="{{id}}" title="편집"><i class="fas fa-edit"></i></a> <a class="mglg-item-delete" data-item-id="{{id}}" title="삭제"><i class="fas fa-trash"></i></a></span>
               {{#unless isItem}}<div class="mglg-rel-detail">
                 {{#if @root.v3.editable}}
                 <dl class="mglg-spell-facts">
                   <div class="wide"><dt>이름</dt><dd><input type="text" data-field="name" value="{{name}}" aria-label="이름"></dd></div>
                   <div><dt>구분</dt><dd><select data-field="flags.magicalogia.burden" aria-label="앵커 또는 부담">{{#each burdenOpts}}<option value="{{v}}" {{#if on}}selected{{/if}}>{{l}}</option>{{/each}}</select></dd></div>
-                  {{#if isBond}}<div><dt>속성</dt><dd class="mglg-rel-attr"><select data-field="system.attribute" aria-label="운명 속성">{{#unless system.attribute}}<option value="" selected>—</option>{{/unless}}{{#each attrOpts}}<option value="{{v}}" {{#if on}}selected{{/if}}>{{v}}</option>{{/each}}</select><button type="button" class="mglg-mini mglg-attr-roll" data-item-id="{{id}}" title="운명 속성 표를 굴립니다 (1D6)" aria-label="운명 속성 표 굴리기">🎲</button></dd></div>{{/if}}
+                  {{#if isBond}}<div><dt>속성</dt><dd class="mglg-rel-attr"><select data-field="system.attribute" aria-label="운명 속성">{{#unless system.attribute}}<option value="" selected>—</option>{{/unless}}{{#each attrOpts}}<option value="{{v}}" {{#if on}}selected{{/if}}>{{v}}</option>{{/each}}</select><button type="button" class="mglg-mini mglg-attr-roll" data-item-id="{{id}}" title="운명 속성 표를 굴립니다 (1D6)" aria-label="운명 속성 표 굴리기"><i class="fas fa-dice" aria-hidden="true"></i></button></dd></div>{{/if}}
                 </dl>
                 <div class="mglg-rel-label">개요</div>
                 <div class="mglg-spell-desc editable" contenteditable="true" data-field="system.description" role="textbox" aria-multiline="true" aria-label="개요" title="눌러서 바로 고칠 수 있습니다. 칸을 벗어나면 저장됩니다">{{{desc}}}</div>
@@ -333,8 +345,8 @@
           <div class="mglg-ho3 {{#if on}}open{{/if}}">
             <button type="button" class="mglg-ho-pick {{#if on}}on{{/if}}" data-id="{{id}}" aria-expanded="{{on}}">
               <span class="mglg-ho3-name">{{name}}</span>
-              {{#if hasSecret}}<span class="mglg-ho3-tag" title="비밀이 있는 핸드아웃">🔒 비밀</span>{{/if}}
-              <span class="mglg-ho3-caret">{{#if on}}▾{{else}}▸{{/if}}</span>
+              {{#if hasSecret}}<span class="mglg-ho3-tag" title="비밀이 있는 핸드아웃"><i class="fas fa-lock" aria-hidden="true"></i> 비밀</span>{{/if}}
+              <span class="mglg-ho3-caret"><i class="fas fa-chevron-{{#if on}}down{{else}}right{{/if}}" aria-hidden="true"></i></span>
             </button>
             {{#if on}}
             <div class="mglg-ho3-body">
@@ -347,7 +359,7 @@
                 <div class="mglg-ho-label">비밀{{#if talent}} · 조사 특기: {{talent}}{{/if}}</div>
                 {{#if gmNote}}<div class="mglg-ho3-gmnote {{#unless secretWho}}none{{/unless}}">GM 화면 · {{#if secretWho}}공개된 사람: {{secretWho}}{{else}}아직 아무에게도 공개 안 됨 (플레이어에게는 안 보입니다){{/if}}</div>{{/if}}
                 {{#if secretShown}}<div class="mglg-hand-body mglg-ho-secret">{{{secretHtml}}}</div>
-                {{else}}<p class="mglg-ho3-lock">🔒 비공개{{#if talent}}<br><small>{{talent}} (으)로 조사하세요</small>{{/if}}</p>{{/if}}
+                {{else}}<p class="mglg-ho3-lock"><i class="fas fa-lock" aria-hidden="true"></i> 비공개{{#if talent}}<br><small>{{talent}} (으)로 조사하세요</small>{{/if}}</p>{{/if}}
               </section>
               {{/if}}
             </div>
@@ -359,20 +371,6 @@
       {{else}}
       <section class="mglg-card"><p class="mglg-note">{{#if v3.isGM}}핸드아웃이 없습니다. '핸드아웃 관리'에서 만드세요.{{else}}공개된 핸드아웃이 없습니다.{{/if}}</p></section>
       {{/each}}
-      {{#if v3.handouts.length}}
-      <section class="mglg-card">
-        <div class="mglg-card-head"><h2>예전 핸드아웃</h2><span class="mglg-note">이전 방식으로 만든 것 (새로 만들 수는 없습니다)</span></div>
-        <div class="mglg-list">
-          {{#each v3.handouts}}
-          <div class="mglg-hand">
-            <div class="mglg-line"><b>{{name}}</b><span class="mglg-grow"></span><span class="mglg-row-tools"><a class="mglg-item-edit" data-item-id="{{id}}" title="편집"><i class="fas fa-edit"></i></a> <a class="mglg-item-delete" data-item-id="{{id}}" title="삭제"><i class="fas fa-trash"></i></a></span></div>
-            <div class="mglg-hand-body">{{{description}}}</div>
-            {{#if secret}}<hr><div class="mglg-hand-body">{{{secret}}}</div>{{/if}}
-          </div>
-          {{/each}}
-        </div>
-      </section>
-      {{/if}}
     </div>
 
     {{!-- ===================== 에너미 탭 ===================== --}}
@@ -390,8 +388,8 @@
           <div class="mglg-ho3 {{#if on}}open{{/if}}">
             <button type="button" class="mglg-ho-pick {{#if on}}on{{/if}}" data-id="{{id}}" aria-expanded="{{on}}">
               <span class="mglg-ho3-name">{{name}}</span>
-              {{#if hasSecret}}<span class="mglg-ho3-tag" title="비밀이 있는 핸드아웃">🔒 비밀</span>{{/if}}
-              <span class="mglg-ho3-caret">{{#if on}}▾{{else}}▸{{/if}}</span>
+              {{#if hasSecret}}<span class="mglg-ho3-tag" title="비밀이 있는 핸드아웃"><i class="fas fa-lock" aria-hidden="true"></i> 비밀</span>{{/if}}
+              <span class="mglg-ho3-caret"><i class="fas fa-chevron-{{#if on}}down{{else}}right{{/if}}" aria-hidden="true"></i></span>
             </button>
             {{#if on}}
             <div class="mglg-ho3-body">
@@ -404,7 +402,7 @@
                 <div class="mglg-ho-label">비밀{{#if talent}} · 조사 특기: {{talent}}{{/if}}</div>
                 {{#if gmNote}}<div class="mglg-ho3-gmnote {{#unless secretWho}}none{{/unless}}">GM 화면 · {{#if secretWho}}공개된 사람: {{secretWho}}{{else}}아직 아무에게도 공개 안 됨 (플레이어에게는 안 보입니다){{/if}}</div>{{/if}}
                 {{#if secretShown}}<div class="mglg-hand-body mglg-ho-secret">{{{secretHtml}}}</div>
-                {{else}}<p class="mglg-ho3-lock">🔒 비공개{{#if talent}}<br><small>{{talent}} (으)로 조사하세요</small>{{/if}}</p>{{/if}}
+                {{else}}<p class="mglg-ho3-lock"><i class="fas fa-lock" aria-hidden="true"></i> 비공개{{#if talent}}<br><small>{{talent}} (으)로 조사하세요</small>{{/if}}</p>{{/if}}
               </section>
               {{/if}}
             </div>
@@ -433,8 +431,8 @@
           <div class="mglg-ho3 {{#if on}}open{{/if}}">
             <button type="button" class="mglg-ho-pick {{#if on}}on{{/if}}" data-id="{{id}}" aria-expanded="{{on}}">
               <span class="mglg-ho3-name">{{name}}</span>
-              {{#if hasSecret}}<span class="mglg-ho3-tag" title="비밀이 있는 핸드아웃">🔒 비밀</span>{{/if}}
-              <span class="mglg-ho3-caret">{{#if on}}▾{{else}}▸{{/if}}</span>
+              {{#if hasSecret}}<span class="mglg-ho3-tag" title="비밀이 있는 핸드아웃"><i class="fas fa-lock" aria-hidden="true"></i> 비밀</span>{{/if}}
+              <span class="mglg-ho3-caret"><i class="fas fa-chevron-{{#if on}}down{{else}}right{{/if}}" aria-hidden="true"></i></span>
             </button>
             {{#if on}}
             <div class="mglg-ho3-body">
@@ -447,7 +445,7 @@
                 <div class="mglg-ho-label">비밀{{#if talent}} · 조사 특기: {{talent}}{{/if}}</div>
                 {{#if gmNote}}<div class="mglg-ho3-gmnote {{#unless secretWho}}none{{/unless}}">GM 화면 · {{#if secretWho}}공개된 사람: {{secretWho}}{{else}}아직 아무에게도 공개 안 됨 (플레이어에게는 안 보입니다){{/if}}</div>{{/if}}
                 {{#if secretShown}}<div class="mglg-hand-body mglg-ho-secret">{{{secretHtml}}}</div>
-                {{else}}<p class="mglg-ho3-lock">🔒 비공개{{#if talent}}<br><small>{{talent}} (으)로 조사하세요</small>{{/if}}</p>{{/if}}
+                {{else}}<p class="mglg-ho3-lock"><i class="fas fa-lock" aria-hidden="true"></i> 비공개{{#if talent}}<br><small>{{talent}} (으)로 조사하세요</small>{{/if}}</p>{{/if}}
               </section>
               {{/if}}
             </div>

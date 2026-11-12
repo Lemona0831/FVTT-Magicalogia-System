@@ -7,6 +7,8 @@
  *    토큰의 막대(bar1)는 공용 액터의 system.mana 를 빌려 쓰며, 막대 자체는 숨기고 그림의 찬 칸으로 보여 준다.
  * 이미지는 assets/slip/ (설치본에만 둔다 — .gitignore 참고).
  */
+import { escapeHTML } from "./escape.js";
+
 const ASSET = "systems/magicalogia/assets/slip";
 const AREAS = [["별", "Star"], ["짐승", "Beast"], ["힘", "Power"], ["노래", "Melody"], ["꿈", "Dream"], ["어둠", "Darkness"], ["전체", "All"]];
 const DEFAULT_IMG = "All";
@@ -56,12 +58,15 @@ const findSlips = (itemId) => game.scenes.contents.flatMap((sc) => sc.tokens.fil
 
 export async function gmSlips({ items, sceneId, x, y, owner }) {
   const sc = game.scenes.get(sceneId); if (!sc) return;
+  const requester = game.users.get(owner);
   const actor = await ensureActor();
   const g = sc.grid.size || 100;
   const docs = [];
   let count = 0;
-  for (const { actorId, itemId } of items ?? []) {
-    const it = game.actors.get(actorId)?.items.get(itemId);
+  for (const { actorId, itemId } of Array.isArray(items) ? items : []) {
+    const src = game.actors.get(actorId);
+    if (!requester || !src?.testUserPermission(requester, "OWNER")) continue; // 자기 캐릭터의 장서만 놓을 수 있다
+    const it = src.items.get(itemId);
     if (!it || it.type !== "ability") continue;
     // 같은 장서의 토큰이 이 장면에 이미 있으면 새로 만들지 않는다
     if (sc.tokens.some((t) => t.getFlag("magicalogia", "slip")?.itemId === itemId)) continue;
@@ -104,7 +109,7 @@ export function initSlips() {
     const v = Math.max(0, Math.min(8, Number.parseInt(value, 10) || 0));
     const it = game.actors.get(s.actorId)?.items.get(s.itemId);
     if (it && (Number(it.system.charge) || 0) !== v) it.update({ "system.charge": v });
-    else if (!it) ui.notifications.warn(`'${tk.name}' 장서를 찾을 수 없습니다 (지워졌거나 캐릭터가 바뀜).`);
+    else if (!it) ui.notifications.warn(`'${escapeHTML(tk.name)}' 장서를 찾을 수 없습니다 (지워졌거나 캐릭터가 바뀜).`);
   };
   Hooks.on("updateToken", (tk, ch) => {
     if (!isMe()) return;

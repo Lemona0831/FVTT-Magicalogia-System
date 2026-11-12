@@ -1,6 +1,6 @@
 import { escapeHTML } from "./escape.js";
 import { TYPES, baseEffects, summon, selectedArchetypes, editEffects, removeArchetypes, effectsToString, parseEffects } from "./archetype.js";
-import { realmName, talentName } from "./resist.js";
+import { realmName, talentName, openResistDialog } from "./resist.js";
 import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice, revealAll, resolvePlot, observerAreas, assignObserver, getZones, getDelegate, setDelegate, myRole, getFirst, setFirst, relabelZones, SIDE } from "./plot-board.js";
 /**
  * 세션 도우미 (GM · PL 공용).
@@ -13,7 +13,6 @@ import { wordRuleOn } from "./spell-card.js";
 import { openRuleBook } from "./rule-book.js";
 import { ensureFonts } from "./fonts.js";
 import { loadBuiltin, tableOptions, rollConfigured, getSceneTables, activeSceneTable, parseSceneTables } from "./tables.js";
-import { openResistDialog } from "./resist.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
 import { KINDS, visibleItems, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, parseBlocks, importBlocks, whoSees, setShown, setShownAll, setShownActor, isShownActor, attendants, removeHandout } from "./handout.js";
 import { MISSION, calcMerit, prefill, breakdown, settleActors, applyMerit } from "./settle.js";
@@ -90,6 +89,7 @@ export class SessionHelper extends Application {
       title: "세션 도우미",
       template: "systems/magicalogia/templates/sheet-v3/session-helper.html",
       classes: ["mglg-session-window"],
+      scrollY: [".mglg-sess"],
       width: 430, height: 620, resizable: true, minimizable: true
     });
   }

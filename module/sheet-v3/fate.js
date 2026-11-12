@@ -14,13 +14,14 @@ export function fatePowers(grade) {
   return { revive: g >= 3, contract: true, spirit: g >= 2 };
 }
 
-export const dutyLine = (name, wish) => `${name}: ${wish}`;
+/** 의무 칸은 줄 단위로 다루므로 소원에 줄바꿈이 있으면 한 줄로 편다 */
+export const dutyLine = (name, wish) => `${name}: ${String(wish ?? "").replace(/\s*\n\s*/g, " ").trim()}`;
 
-/** 의무 칸에서 한 줄을 바꾼다. to 가 빈 값이면 그 줄을 지운다. 없는 줄이면 그대로 둔다 */
+/** 의무 칸에서 한 줄을 바꾼다. to 가 빈 값이면 그 줄을 지운다. 없는 줄이면(손으로 지웠거나 고친 경우) to 를 새 줄로 덧붙인다 */
 export function replaceDutyLine(duty, from, to = "") {
   const lines = String(duty ?? "").split("\n");
   const i = lines.indexOf(from);
-  if (i < 0) return String(duty ?? "");
+  if (i < 0) return to ? addDutyLine(duty, to) : String(duty ?? "");
   if (to) lines[i] = to; else lines.splice(i, 1);
   return lines.join("\n");
 }

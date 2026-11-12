@@ -1,18 +1,14 @@
 /**
- * A simple and flexible system for world-building using an arbitrary collection of character and item attributes
- * Author: Atropos
- * Software License: GNU GPLv3
+ * Magicalogia 시스템 공통 초기화.
+ * 캐릭터 시트는 module/sheet-v3 (시트 v3)가 맡는다. 예전 기본 시트, 예전 플롯 창·마법전 시작/종료 버튼,
+ * 핸드아웃 아이템(맵에 놓는 핸드아웃 토큰 포함)은 2026-11-12 에 뺐다. 핸드아웃은 시트 v3 의 저널 핸드아웃을 쓴다.
+ * 여기에는 시트 v3 도 함께 쓰는 것만 남아 있다: 액터 클래스, 아이템 시트, 특기 이름 설정, 판정 툴팁, 아이템 채팅 버튼.
  */
 
 // Import Modules
-import { MagicalogiaActorSheet } from "./sheet/actor-sheet.js";
 import { MagicalogiaItemSheet } from "./sheet/item-sheet.js";
 import { MagicalogiaActor } from "./document/actor.js";
 import { MagicalogiaSettings } from "./settings.js";
-import { PlotSettings } from "./plot.js";
-import { PlotDialog } from "./dialog/plot-dialog.js";
-
-import { ActorItemToken } from "./document/token.js";
 
 /* -------------------------------------------- */
 /*  Foundry VTT Initialization                  */
@@ -24,58 +20,27 @@ Hooks.once("init", async function() {
     Roll.TOOLTIP_TEMPLATE = "systems/magicalogia/templates/tooltip.html";
 
     CONFIG.Actor.documentClass = MagicalogiaActor;
-    CONFIG.Token.objectClass = ActorItemToken;
 
-    // Register sheet application classes
+    // Register sheet application classes (캐릭터 시트는 sheet-v3/init-v3.js 에서 등록한다)
     Actors.unregisterSheet("core", ActorSheet);
-    Actors.registerSheet("magicalogia", MagicalogiaActorSheet, { makeDefault: true });
     Items.unregisterSheet("core", ItemSheet);
     Items.registerSheet("magicalogia", MagicalogiaItemSheet, {makeDefault: true});
 
-    // CONFIG.Combat.documentClass = PlotCombat;
     CONFIG.Combat.initiative.formula = "1d6";
     MagicalogiaSettings.init();
-    
-    PlotSettings.initPlot();
-
-});
-
-
-Hooks.once("ready", async function() {
-    let basedoc = document.getElementsByClassName("vtt game system-magicalogia");
-    let hotbar = document.createElement("div");
-    hotbar.className = "plot-bar";
-
-    basedoc[0].appendChild(hotbar);
-});
-
-Hooks.on("dropCanvasData", async (canvas, data) => {
-    if (data.type == "Item") {
-        let item = await Item.implementation.fromDropData(data);
-        if (item.type != "handout")
-            return;
-
-        const hw = canvas.grid.w / 2;
-        const hh = canvas.grid.h / 2;
-        const pos = canvas.grid.getSnappedPosition(data.x - hw, data.y - hh);
-
-        const token = (await canvas.scene.createEmbeddedDocuments("Token", [{name: item.name, texture: {src: item.img}, x: pos.x, y: pos.y}], {}))[0];
-        await token.setFlag("magicalogia", "uuid", data.uuid);
-    }
-
 });
 
 Hooks.on("renderChatLog", (app, html, data) => chatListeners(html));
 Hooks.on("renderChatPopout", (app, html, data) => chatListeners(html));
-Hooks.on("updatePlotBar", (html) => chatListeners(html));
 
+// 아이템을 채팅에 올렸을 때 붙는 특기 버튼 (Actor#_echoItemDescription 의 .roll-talent)
 async function chatListeners(html) {
     html.on('click', '.roll-talent', async event => {
         event.preventDefault();
         const data = event.currentTarget.dataset;
         const speaker = ChatMessage.getSpeaker();
         let actor = null;
-        
+
         if (speaker.token != null)
             actor = canvas.tokens.objects.children.find(e => e.id == speaker.token).actor;
         else if (speaker.actor != null)
@@ -88,7 +53,7 @@ async function chatListeners(html) {
             }).render(true);
             return;
         }
-        
+
         let add = true;
         if (!event.ctrlKey && !game.settings.get("magicalogia", "rollAddon"))
           add = false;
@@ -96,7 +61,7 @@ async function chatListeners(html) {
         let secret = false;
         if (event.altKey)
           secret = true;
-        
+
         let tmpTitle = data.talent.split(game.i18n.localize("MAGICALOGIA.Tmp"));
         if (tmpTitle.length == 2) {
             let name_id = (tmpTitle[0].trim() == '') ? Math.floor(Math.random() * 6) : null;
@@ -123,7 +88,7 @@ async function chatListeners(html) {
                 let name = String.fromCharCode(65 + j);
                 let title = game.settings.get("magicalogia", `MAGICALOGIA.${name}${i}`);
                 title = (title !== "") ? title : game.i18n.localize(`MAGICALOGIA.${name}${i}`);
-                
+
                 if (title === data.talent) {
                     let num = actor.system.talent.table[j][i - 2].num;
                     return actor.rollTalent(title, num, add, secret);
@@ -131,145 +96,4 @@ async function chatListeners(html) {
             }
         }
     });
-
-
-    html.on('click', '.plot-dialog', async ev => {
-        event.preventDefault();
-        const data = ev.currentTarget.dataset;
-
-        const dice = data.dice.split(",");
-        let d = new PlotDialog(data.actorId, data.name, data.sender, dice).render(true);
-        game.magicalogia.plotDialogs.push(d);
-
-    });
 }
-
-
-Hooks.on("getSceneControlButtons", function(controls) {
-    controls[0].tools.push({
-        name: "startBattle",
-        title: game.i18n.localize("MAGICALOGIA.StartMagicBattle"),
-        icon: "fas fa-star-of-david",
-        visible: game.user.isGM,
-        onClick: () => {
-            let makeZone = async () => {
-                let targets = game.user.targets;
-                if (targets.size != 2)
-                    return;
-
-                let data = {};
-                let actors = targets.reduce((acc, t) => {
-                    acc.push(t.actor);
-                    return acc;
-                }, []);
-
-                for (let actor of actors) {
-                    data[actor.id] = [];
-
-                    await game.user.updateTokenTargets();
-                    await Dialog.prompt({
-                        title: game.i18n.localize("MAGICALOGIA.SelectObserver"),
-                        content: `
-                          <h2>
-                            ${actor.name}: ${game.i18n.localize("MAGICALOGIA.SelectObserver")}
-                          </h2>
-                        `,
-                        callback: () => {
-                            for (let t of game.user.targets)
-                                data[actor.id].push(t.actor.id);
-                        }
-                    });
-
-                }
-
-                let scene = game.scenes.current;
-                let magicZone = {};
-                if ("magicalogia" in scene.flags && "magicZone" in scene.flags["magicalogia"])
-                    magicZone = duplicate(scene.flags["magicalogia"].magicZone);
-
-                let key = actors.map((a) => a.id).sort().join("-");
-                magicZone[key] = data;
-
-                console.log(magicZone);
-                await scene.setFlag("magicalogia", "magicZone", magicZone);
-            }
-
-            Dialog.prompt({
-                title: game.i18n.localize("MAGICALOGIA.SelectZomeTarget"),
-                content: `
-                  <h2>
-                    ${game.i18n.localize("MAGICALOGIA.SelectZomeTarget")}
-                  </h2>
-                `,
-                callback: () => makeZone()
-            });
-
-        },
-        button: true
-    });
-
-    controls[0].tools.push({
-        name: "endBattle",
-        title: game.i18n.localize("MAGICALOGIA.StopMagicBattle"),
-        icon: "fas fa-star-of-david",
-        visible: game.user.isGM,
-        onClick: () => {
-            let scene = game.scenes.current;
-            let magicZone = {};
-            if ("magicalogia" in scene.flags && "magicZone" in scene.flags["magicalogia"])
-                magicZone = duplicate(scene.flags["magicalogia"].magicZone);
-
-            if (Object.keys(magicZone).length == 0) {
-                Dialog.prompt({
-                    title: game.i18n.localize("MAGICALOGIA.NotStopBattle"),
-                    content: `
-                      <h2>
-                        ${game.i18n.localize("MAGICALOGIA.NotStopBattle")}
-                      </h2>
-                    `,
-                    callback: () => console.log("Cancel")
-                });
-                return;
-            }
-
-
-            let content = `<p>${game.i18n.localize("MAGICALOGIA.SelectBattle")}<br><div>`;
-            content += '<select id="battle-select-dialog" multiple style="width: 100%; height: 100%">';
-    
-            for (let pair of Object.keys(magicZone)) {
-                let name = pair.split("-");
-                let actors = [game.actors.get(name[0]), game.actors.get(name[1])];
-                if (actors[0] == undefined || actors[1] == undefined) {
-                    magicZone[`-=${pair}`] = {};
-                    continue;
-                }
-
-                content += `<option value="${pair}">${actors[0].name} - ${actors[1].name}</option>`;
-            }
-            content += '</select></div>';
-
-
-            Dialog.prompt({
-                title: game.i18n.localize("MAGICALOGIA.SelectBattle"),
-                content: content,
-                callback: async () => {
-                    let selected = $("#battle-select-dialog").val();
-                    for (let s of selected) 
-                        magicZone[`-=${s}`] = {};
-
-                    await scene.setFlag("magicalogia", "magicZone", magicZone);
-
-                }
-            });
-
-        },
-        button: true
-    });
-
-
-
-
-
-
-
-});

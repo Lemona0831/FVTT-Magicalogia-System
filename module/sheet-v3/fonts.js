@@ -3,7 +3,7 @@
  * 예전에는 sheet-v3.css 첫 줄 @import 로 모든 접속자가 접속하자마자 10종을 받았다.
  * 이제는 v3 시트·세션 도우미·마법 고르기를 처음 열 때, 또는 v3 채팅 카드가 처음 보일 때만 <link> 를 넣는다.
  */
-const FONT_URL = "https://fonts.googleapis.com/css2?family=Hahmlet:wght@700;800&family=Gothic+A1:wght@400;500;700&family=Orbit&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Chakra+Petch:wght@600;700&family=Jua&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Black+Han+Sans&display=swap";
+const FONT_URL = "https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600&family=Gothic+A1:wght@400;500;600&family=Orbit&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Chakra+Petch:wght@500;600&family=Jua&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Black+Han+Sans&display=swap";
 let loaded = false;
 
 export function ensureFonts() {

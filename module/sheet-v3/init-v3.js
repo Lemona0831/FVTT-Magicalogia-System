@@ -4,19 +4,16 @@ import { TablesConfigApp } from "./tables.js";
 import { openSessionHelper, refreshSessionHelper } from "./session-helper.js";
 import { initBoard } from "./plot-board.js";
 import { initTracker } from "./tracker.js";
-import { freshen } from "./freshen.js";
 import { initSlips } from "./slip.js";
 import { initEnemyTokens } from "./enemy-token.js";
 import { refreshRuleBook } from "./rule-book.js";
 import "./fonts.js";
 
-export const THEMES = ["rulebook", "academy", "summer", "urban"];
-
-// 기존 시트(makeDefault: true)는 그대로 두고, 새 시트는 시트 설정에서 고를 수 있게만 등록한다.
+// 시트 v3 가 기본 캐릭터 시트다 (예전 기본 시트는 뺐다). 에너미 시트는 액터마다 시트 설정에서 고른다.
 Hooks.once("init", () => {
   Actors.registerSheet("magicalogia", MagicalogiaActorSheetV3, {
     types: ["character"],
-    makeDefault: false,
+    makeDefault: true,
     label: "마기카로기아 시트 v3 (새 디자인)"
   });
   Actors.registerSheet("magicalogia", MagicalogiaEnemySheetV3, {
@@ -37,7 +34,7 @@ Hooks.once("init", () => {
     hint: "'기본값 따름'이면 GM이 정한 기본 테마를 씁니다.",
     scope: "client", config: true, type: String, default: "inherit",
     choices: { inherit: "기본값 따름", rulebook: "룰북 편집", academy: "학원 도시", summer: "여름 청춘", urban: "어반 판타지" },
-    onChange: () => Object.values(ui.windows).filter((w) => w instanceof MagicalogiaActorSheetV3).forEach((w) => w.render())
+    onChange: () => refreshSheetsSoon()
   });
 
   initTracker();
@@ -47,12 +44,12 @@ Hooks.once("init", () => {
   // 시트의 "각종 표" 구성 (GM). null = 기본 목록
   game.settings.register("magicalogia", "v3Tables", {
     scope: "world", config: false, type: Object, default: null,
-    onChange: () => Object.values(ui.windows).filter((w) => w instanceof MagicalogiaActorSheetV3).forEach((w) => w.render())
+    onChange: () => refreshSheetsSoon()
   });
   // 세션 도우미 상태 (장면 종류, 적용 중인 세계 법칙). 쓰기는 GM 만.
   game.settings.register("magicalogia", "v3Session", {
     scope: "world", config: false, type: Object, default: { sceneType: "drama", laws: [], scenario: "" },
-    onChange: () => { refreshSessionHelper(); Object.values(ui.windows).filter((w) => w instanceof MagicalogiaActorSheetV3).forEach((w) => w.render()); }
+    onChange: () => { refreshHelperSoon(); refreshSheetsSoon(); }
   });
   game.settings.registerMenu("magicalogia", "v3TablesMenu", {
     name: "시트 v3 · 각종 표 구성",
@@ -62,10 +59,10 @@ Hooks.once("init", () => {
   });
 });
 
-// 새로 만들어진 판정 카드만 연출을 재생한다 (스티커 슬램 -> 히트 스톱 -> 카운트 업 -> 결과 도장).
+// 새로 만들어진 판정 카드만 연출을 재생한다 (짧게 떠오름 -> 합계 카운트 업 -> 결과 표시).
 // Dice So Nice 가 메시지를 숨겨 두는 동안에는 재생하지 않고, 화면에 보이는 순간 시작한다.
-// 연출 길이(ms): CSS 의 --d 와 맞춰야 한다.
-const POP_D = { success: 500, fail: 700, special: 700, fumble: 700 };
+// 카운트 업 시작 시점(ms). 결과 표시 지연(CSS .mglg-card-result 0.56s)과 맞춘다.
+const POP_D = { success: 120, fail: 120, special: 120, fumble: 120 };
 
 function countUp(el, to, startMs, lenMs) {
   const from = 2; // 2D6 최솟값부터 올라간다
@@ -93,7 +90,7 @@ Hooks.on("renderChatMessage", (message, html) => {
     if (!entries.some((e) => e.isIntersecting)) return;
     io.disconnect();
     const total = card.querySelector(".mglg-total");
-    if (total) countUp(total, Number(total.textContent), d * 0.85, 450);
+    if (total) countUp(total, Number(total.textContent), d, 400);
     card.classList.add("mglg-pop");
   });
   io.observe(card);
@@ -106,7 +103,6 @@ const safeOpen = (tab) => {
   catch (e) { console.error("magicalogia | 세션 도우미를 열지 못했습니다", e); ui.notifications.error("세션 도우미를 열지 못했습니다. 콘솔(F12)을 확인하세요."); }
 };
 Hooks.once("ready", () => {
-  freshen();
   game.magicalogia = game.magicalogia ?? {};
   game.magicalogia.openSession = safeOpen;
   try { initBoard(); } catch (e) { console.warn("magicalogia | 플롯 보드 소켓 등록 실패", e); }
@@ -129,13 +125,13 @@ Hooks.on("chatMessage", (log, message) => {
   return false;
 });
 
-// 문서가 한꺼번에 여러 개 바뀌어도(가져오기·드로잉 이동 등) 한 번만 다시 그린다
+// 문서나 설정이 한꺼번에 여러 번 바뀌어도(가져오기·드로잉 이동 등) 한 번만 다시 그린다 (위 설정 onChange 도 이 함수들을 쓴다)
 const refreshHelperSoon = foundry.utils.debounce(() => refreshSessionHelper(), 200);
 const refreshRulesSoon = foundry.utils.debounce(() => refreshRuleBook(), 200);
 for (const h of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage", "createFolder", "updateFolder", "deleteFolder"]) Hooks.on(h, refreshRulesSoon);
 const refreshSheetsSoon = foundry.utils.debounce(() => {
   Object.values(ui.windows).filter((w) => w instanceof MagicalogiaActorSheetV3 && w.rendered).forEach((w) => w.render());
 }, 250);
-for (const h of ["canvasReady", "createDrawing", "deleteDrawing", "updateDrawing", "updateScene", "createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createFolder", "updateFolder", "deleteFolder"]) Hooks.on(h, refreshHelperSoon);
-// 핸드아웃(저널)이 바뀌면 열린 캐릭터 시트의 핸드아웃 탭도 갱신
-for (const h of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createFolder", "updateFolder", "deleteFolder"]) Hooks.on(h, refreshSheetsSoon);
+for (const h of ["canvasReady", "createDrawing", "deleteDrawing", "updateDrawing", "updateScene", "createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage", "createFolder", "updateFolder", "deleteFolder"]) Hooks.on(h, refreshHelperSoon);
+// 핸드아웃(저널)이 바뀌면 열린 캐릭터 시트의 핸드아웃 탭도 갱신 (본문은 저널 페이지에 있으므로 페이지 훅도 받는다)
+for (const h of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage", "createFolder", "updateFolder", "deleteFolder"]) Hooks.on(h, refreshSheetsSoon);

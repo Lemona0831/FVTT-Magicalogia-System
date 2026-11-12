@@ -1,6 +1,6 @@
 /**
  * 특기 목표치 계산 (순수 함수, Foundry 전역 없음).
- * 기존 MagicalogiaActor#_getTalentTable (module/document/actor.js:67-116) 과 같은 규칙:
+ * 예전 기본 시트의 MagicalogiaActor#_getTalentTable (2026-11-12 에 뺐다) 과 같은 규칙:
  *  - 습득(state)했고 불운(misfortune)이 아닌 칸 = 5
  *  - 같은 열 위아래 +1, 옆 영역 +2 (건너는 갭이 칠해져 있으면 +1)
  *  - 갭 n 은 n번 영역 열의 왼쪽 갭. 오른쪽으로 갈 때는 도착 열, 왼쪽으로 갈 때는 출발 열의 갭을 본다

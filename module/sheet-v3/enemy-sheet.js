@@ -62,10 +62,10 @@ export class MagicalogiaEnemySheetV3 extends MagicalogiaActorSheetV3 {
     });
   }
 
-  /** 무한한 마소: 충전을 확인하지도 소비하지도 않는다. 코스트 X 는 효과의 크기를 정하므로 값만 물어 채팅에 남긴다 */
-  async _payCost(item) {
+  /** 무한한 마소: 충전을 확인하지도 소비하지도 않는다. 코스트 X 는 효과의 크기를 정하므로 값만 물어 두었다가 확정할 때 채팅에 남긴다 */
+  async _prepareCost(item) {
     const raw = String(item.system.cost ?? "").trim();
-    if (!raw || /없음|^[-—]$/.test(raw) || /\d/.test(raw)) return true;
+    if (!raw || /없음|^[-—]$/.test(raw) || /\d/.test(raw)) return async () => true;
     const root = num(this.actor.system.details?.root_force);
     const cap = this._kind.xCap && root > 0 ? Math.ceil(root / 2) : null;
     const n = await Dialog.prompt({
@@ -75,8 +75,10 @@ export class MagicalogiaEnemySheetV3 extends MagicalogiaActorSheetV3 {
     });
     if (n == null) return false;
     const x = cap !== null ? Math.min(n, cap) : n;
-    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), content: `<b>${escapeHTML(item.name)}</b> · 코스트 X = ${x}` });
-    return true;
+    return async () => {
+      await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), content: `<b>${escapeHTML(item.name)}</b> · 코스트 X = ${x}` });
+      return true;
+    };
   }
 
   /** 단장의 무작위 플롯: 공격력/방어력 수만큼 굴려 GM 에게만 귓속말로 보여 준다 (공개 전까지 비밀) */

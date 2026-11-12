@@ -38,20 +38,6 @@ export class MagicalogiaItemSheet extends ItemSheet {
     /* -------------------------------------------- */
   
     /** @override */
-    _canUserView(user) {
-      if ( this.object.compendium ) return user.isGM || !this.object.compendium.private;
-      let can = this.object.testUserPermission(user, this.options.viewPermission);
-  
-      if (this.item.type == "handout" && !can) {
-        const visible = this.item.system.visible;
-        can = visible instanceof Object && game.userId in visible && visible[game.userId];
-      }
-      return can;
-    }
-  
-    /* -------------------------------------------- */
-  
-    /** @override */
       activateListeners(html) {
       super.activateListeners(html);
   
@@ -84,21 +70,9 @@ export class MagicalogiaItemSheet extends ItemSheet {
       
       data.dtypes = ["String", "Number", "Boolean"];
       data.isGM = game.user.isGM;
-  
-      if (this.item.type == "handout") {
-        data.users = []
-        for (let i of game.users) {
-          if (i.isGM)
-            continue;
-          data.users.push(i)
-        }
-      }
-      
+
       data.enrichedBiography = await TextEditor.enrichHTML(this.object.system.description, {async: true});
-      if (this.object.type == "handout") {
-        data.enrichedSecret = await TextEditor.enrichHTML(this.object.system.secret, {async: true});
-      }
-  
+
       return data;
     }
   
@@ -107,7 +81,7 @@ export class MagicalogiaItemSheet extends ItemSheet {
   
       let actorId = this.object.system.actor;
       let actor = game.actors.get(actorId);
-        actor.sheet.render(true);
+        actor?.sheet.render(true);
     }
 
     async _onSelectTalent(event) {

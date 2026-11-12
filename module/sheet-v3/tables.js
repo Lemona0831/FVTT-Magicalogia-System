@@ -7,8 +7,9 @@
  *   null 이면 DEFAULT_TABLES.
  */
 
+import { escapeHTML } from "./escape.js";
+
 const DATA_URL = "systems/magicalogia/data/tables.json";
-const REALM_LABELS = ["A1", "B1", "C1", "D1", "E1", "F1"];
 const PIPS = {
   1: [0,0,0,0,1,0,0,0,0], 2: [1,0,0,0,0,0,0,0,1], 3: [1,0,0,0,1,0,0,0,1],
   4: [1,0,1,0,0,0,1,0,1], 5: [1,0,1,0,1,0,1,0,1], 6: [1,0,1,1,0,1,1,0,1]
@@ -64,18 +65,10 @@ export function parseSceneTables(text) {
 async function rollScene(actor, theme) {
   const t = activeSceneTable();
   if (!t?.entries?.length) return ui.notifications.warn("장면표가 정해져 있지 않습니다. GM 에게 요청하세요.");
-  const sides = t.entries.length, roll = new Roll(`1d${sides}`);
-  await roll.evaluate();
-  const text = t.entries.find((x) => x.roll === roll.total)?.text ?? "(해당 항목 없음)";
-  const nums = diceNumbers(roll), d6 = sides === 6;
-  const content = await renderTemplate("systems/magicalogia/templates/sheet-v3/roll-table-card.html", {
-    theme, actorName: actor?.name ?? "", title: "장면표", formula: roll.formula,
-    dice: d6 ? nums.map((n) => ({ pips: PIPS[n] })) : [], total: roll.total, hideTotal: false, col: "", text, note: ""
-  });
-  const chatData = { user: game.user.id, speaker: ChatMessage.getSpeaker({ actor }), content, rolls: [roll], flags: { magicalogia: { v3Roll: { title: "장면표", total: roll.total, outcome: "success" } } } };
-  ChatMessage.applyRollMode(chatData, game.settings.get("core", "rollMode"));
-  if (!game.dice3d) chatData.sound = CONFIG.sounds.dice;
-  return ChatMessage.create(chatData);
+  // 2~12 로 번호가 매겨진 표(룰북 장면표)는 2D6, 그 밖에는 가장 큰 번호만큼의 면을 가진 주사위 하나
+  const nums = t.entries.map((e) => e.roll), lo = Math.min(...nums), hi = Math.max(...nums);
+  const dice = lo === 2 && hi === 12 ? "2D6" : `1D${hi}`;
+  return rollBuiltin(actor, { name: "장면표", dice, entries: t.entries, note: "" }, theme);
 }
 
 /** 시트 드롭다운용 */
@@ -95,12 +88,12 @@ export async function rollConfigured(actor, value, theme = "rulebook") {
   if (k === "s") return rollScene(actor, theme);
   if (k === "w") {
     const table = game.tables?.getName(name);
-    if (!table) return ui.notifications.warn(`'${name}' 롤테이블이 없습니다. 같은 이름의 롤테이블을 만들어 주세요.`);
+    if (!table) return ui.notifications.warn(`'${escapeHTML(name)}' 롤테이블이 없습니다. 같은 이름의 롤테이블을 만들어 주세요.`);
     return table.draw();
   }
   const db = await loadBuiltin();
   const table = db.tables.find((t) => t.name === name);
-  if (!table) return ui.notifications.warn(`'${name}' 표를 찾지 못했습니다. data/tables.json 을 확인하세요.`);
+  if (!table) return ui.notifications.warn(`'${escapeHTML(name)}' 표를 찾지 못했습니다. data/tables.json 을 확인하세요.`);
   return rollBuiltin(actor, table, theme);
 }
 
@@ -111,7 +104,7 @@ export async function rollBuiltin(actor, table, theme) {
   const roll = new Roll(grid ? "2d6" : table.dice.toLowerCase());
   await roll.evaluate();
   const nums = diceNumbers(roll);
-  const d6 = table.dice !== "1D31";
+  const d6 = /D6$/i.test(table.dice); // 눈 그림은 6면체만
 
   let text = "", total = roll.total, col = "", note = table.note ?? "", hideTotal = false, entryRoll = roll.total;
   if (grid) {

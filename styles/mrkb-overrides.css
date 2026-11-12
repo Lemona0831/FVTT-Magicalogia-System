@@ -1,0 +1,215 @@
+/* MRKB UI 덮어쓰기 (sheet-v3.css 첫 줄에서 불러온다)
+   원본 모듈(modules/mrkb-ui)은 건드리지 않는다. 모듈을 업데이트해도 이 파일은 그대로 남는다.
+   모든 규칙에 body.vtt 를 붙여 모듈 CSS 보다 우선하게 한다. mrkb-ui 가 꺼져 있으면 맞는 요소가 없어 아무 일도 하지 않는다.
+
+   방향: 밤의 서고. 바탕은 따뜻한 먹색 단계, 글자는 세 단계, 강조색은 놋쇠색 하나.
+   반짝이는 글로우와 사방 검정 외곽선 대신 면의 밝기 차이와 얇은 선으로 구분한다. */
+
+body.vtt {
+  /* 먹색 단계 */
+  --mg-bg: #161514;
+  --mg-raise: #1F1E1C;
+  --mg-raise-2: #292826;
+  --mg-line: rgba(237, 235, 231, 0.08);
+  --mg-line-strong: rgba(237, 235, 231, 0.16);
+  /* 글자 세 단계 */
+  --mg-text: #EDEBE7;
+  --mg-text-2: #B8B4AD;
+  --mg-text-3: #87837C;
+  /* 강조색 하나: 놋쇠 */
+  --mg-accent: #C9A86A;
+  --mg-ease: cubic-bezier(0.2, 0, 0, 1);
+  /* 맵 위에 뜬 아이콘의 가독성용 그림자 (사방 2px 외곽선 대신) */
+  --mg-lift: 0 1px 2px rgba(0, 0, 0, 0.85);
+
+  /* 모듈 변수 다시 정의 */
+  --text-heading: var(--mg-text);
+  --text-color: var(--mg-text-2);
+  --text-tooltip: var(--mg-text-3);
+  --highlight: var(--mg-accent);
+  --highlight-dark: #9C8150;
+  --highlight-light: #E2CDA2;
+  --highlight-thick: var(--mg-accent);
+  --background: var(--mg-bg);
+  --background-trans: rgba(22, 21, 20, 0.6);
+  --background-highlight: var(--mg-raise-2);
+  --background-bright: var(--mg-raise-2);
+  --foreground: var(--mg-raise);
+  --foreground-trans: rgba(31, 30, 28, 0.6);
+  --radius: 6px;
+  /* 대체 글꼴이 serif 로 떨어지던 것을 고딕으로. 명조 자리는 함렛(시트 v3 와 같은 글꼴) */
+  --gothic-regular: 'NEXON Lv1 Gothic OTF', "Malgun Gothic", sans-serif;
+  --gothic-bold: 'NEXON Lv1 Gothic OTF Bold', "Malgun Gothic", sans-serif;
+  --mingjo-regular: Hahmlet, "Batang", serif;
+  --mingjo-bold: 'NEXON Lv1 Gothic OTF Bold', "Malgun Gothic", sans-serif;
+}
+
+/* ---------- 스크롤바 ---------- */
+body.vtt *::-webkit-scrollbar-thumb { background-color: var(--mg-line-strong); border-radius: 4px; }
+body.vtt *::-webkit-scrollbar-thumb:hover { background-color: rgba(237, 235, 231, 0.28); }
+
+/* ---------- 맵 위 동그란 버튼 (플레이어 토글 · 매크로 · 핫바 쪽넘김 · 잠금 · 하단 보조 도구) ----------
+   거의 투명하던 바탕 대신 실제 면을 깔고, 글로우 대신 색과 면 밝기로 반응한다. */
+body.vtt #mrkb-buttons #toggle-players,
+body.vtt #mrkb-buttons #hotbar #hotbar-directory-controls #macro-directory,
+body.vtt #mrkb-buttons #hotbar #action-bar #macro-list .macro,
+body.vtt #mrkb-buttons #hotbar #action-bar #hotbar-lock,
+body.vtt #mrkb-buttons #hotbar #action-bar #hotbar-page-controls a.page-control,
+body.vtt #mrkb-bottom #controls .sub-controls li {
+  color: var(--mg-text-2);
+  background: rgba(22, 21, 20, 0.78);
+  box-shadow: inset 0 0 0 1px var(--mg-line);
+  text-shadow: none;
+  transition: background-color 0.12s var(--mg-ease), color 0.12s var(--mg-ease);
+}
+body.vtt #mrkb-buttons #toggle-players:hover,
+body.vtt #mrkb-buttons #hotbar #hotbar-directory-controls #macro-directory:hover,
+body.vtt #mrkb-buttons #hotbar #action-bar #macro-list .macro:hover,
+body.vtt #mrkb-buttons #hotbar #action-bar #hotbar-lock:hover,
+body.vtt #mrkb-buttons #hotbar #action-bar #hotbar-page-controls a.page-control:hover,
+body.vtt #mrkb-bottom #controls .sub-controls li:hover {
+  color: var(--mg-text);
+  background: var(--mg-raise-2);
+  box-shadow: inset 0 0 0 1px var(--mg-line-strong);
+  text-shadow: none;
+}
+body.vtt #mrkb-bottom #controls .sub-controls li.active { color: var(--mg-accent); box-shadow: inset 0 0 0 1px var(--mg-accent); }
+body.vtt #mrkb-buttons #hotbar #action-bar #hotbar-lock a.page-control,
+body.vtt #mrkb-buttons #hotbar #action-bar #hotbar-lock:hover a.page-control { text-shadow: none; }
+body.vtt #mrkb-buttons #hotbar #action-bar #macro-list .macro .macro-key { color: var(--mg-text); text-shadow: var(--mg-lift); }
+body.vtt #mrkb-buttons #hotbar #action-bar #hotbar-page-controls span.page-number { color: var(--mg-text-2); text-shadow: var(--mg-lift); font-variant-numeric: tabular-nums; }
+body.vtt #mrkb-buttons #hotbar #action-bar #macro-list .macro #context-menu { background: var(--mg-raise); box-shadow: 0 0 0 1px var(--mg-line-strong), 0 4px 12px rgba(0, 0, 0, 0.4); border-radius: var(--radius); }
+body.vtt #mrkb-buttons #hotbar #action-bar #macro-list .macro #context-menu .context-items .context-item { text-shadow: none; }
+body.vtt #mrkb-buttons { transition: margin 0.2s var(--mg-ease); }
+
+/* 아래쪽 메뉴 여닫기 화살표 */
+body.vtt #mrkb-openers #ui-bot-open { color: var(--mg-text-2); text-shadow: var(--mg-lift); transition: transform 0.2s var(--mg-ease), color 0.12s var(--mg-ease), margin 0.2s var(--mg-ease); }
+body.vtt #mrkb-openers #ui-bot-open:hover { color: var(--mg-text); text-shadow: var(--mg-lift); }
+
+/* ---------- 플레이어 목록 ---------- */
+body.vtt #mrkb-players #players .player { text-shadow: var(--mg-lift); }
+body.vtt #mrkb-players #players .player .player-name { font-size: 12px; color: var(--mg-text); }
+body.vtt #mrkb-players #players .player .player-name .player-avatar { background: var(--mg-raise-2); border-right-color: var(--mg-line-strong); }
+body.vtt #mrkb-players #players .player .bennies-count { color: var(--mg-bg); font-variant-numeric: tabular-nums; }
+body.vtt #mrkb-players #players .player .bennies-count:hover { color: var(--mg-accent); text-shadow: none; }
+body.vtt #mrkb-players #players { transition: width 0.2s var(--mg-ease); }
+
+/* ---------- 액터 선택기 ---------- */
+body.vtt #mrkb-selector { font-family: var(--gothic-regular); color: var(--mg-text); background: rgba(22, 21, 20, 0.92); box-shadow: -1px 0 0 var(--mg-line); transition: width 0.24s var(--mg-ease); }
+body.vtt #mrkb-selector #actor-folder { background: var(--mg-bg); }
+body.vtt #mrkb-selector #actor-folder li { height: 36px; color: var(--mg-text-3); border-bottom-color: var(--mg-line); }
+body.vtt #mrkb-selector #actor-folder li.active, body.vtt #mrkb-selector #actor-folder li:hover { color: var(--mg-text); }
+body.vtt #mrkb-selector #actor-folder li > span { font-size: 12px; line-height: 14px; max-height: 28px; }
+body.vtt #mrkb-selector #actor-selector-title { color: var(--mg-text); }
+body.vtt #mrkb-selector .actor-grid { gap: 4px 8px; }
+body.vtt #mrkb-selector .actor-grid .actor-icon input + label { color: var(--mg-text-3); text-shadow: var(--mg-lift); }
+body.vtt #mrkb-selector .actor-grid .actor-icon input:checked + label { color: var(--mg-accent); text-shadow: var(--mg-lift); }
+body.vtt #mrkb-selector .actor-grid .actor-icon h4 { font-size: 11px; color: var(--mg-text-3); }
+body.vtt #mrkb-selector .actor-grid .actor-icon:hover h4, body.vtt #mrkb-selector .actor-grid .actor-icon.active h4 { color: var(--mg-text); }
+body.vtt #mrkb-selector #actor-selector-tooltip { font-size: 11px; line-height: 16px; color: var(--mg-text-3); }
+
+/* ---------- 오른쪽 위 장면 · 화면 컨트롤 ---------- */
+body.vtt #screen-controller-nav { background: var(--mg-bg); box-shadow: 0 0 0 1px var(--mg-line); }
+body.vtt #screen-controller-nav #navigation #scene-list .scene:hover { color: var(--mg-text); background: var(--mg-raise-2); }
+body.vtt #screen-controller-nav #navigation #scene-list .scene.view { color: var(--mg-accent); background: var(--mg-raise); }
+body.vtt #screen-controller-nav #navigation #scene-list .scene > a:hover { color: var(--mg-text); }
+body.vtt #screen-controller-nav #display-controller .display-button:hover { color: var(--mg-text); background: var(--mg-raise-2); }
+
+/* ---------- 일시정지: 금색 줄무늬 띠 대신 조용한 띠 ---------- */
+body.vtt #pause.paused { backdrop-filter: brightness(0.7); }
+body.vtt #pause.paused figcaption {
+  height: 48px; font-size: 16px; font-weight: 500; color: var(--mg-text);
+  background: rgba(22, 21, 20, 0.88); border: 0; border-block: 1px solid var(--mg-line-strong); border-image: none;
+  box-shadow: none; opacity: 1; transform: none;
+}
+
+/* ---------- 사이드바 ---------- */
+body.vtt #sidebar #sidebar-tabs { background: var(--mg-bg); box-shadow: -1px 0 0 var(--mg-line), 0 1px 0 var(--mg-line); transition: top 0.24s var(--mg-ease), opacity 0.24s var(--mg-ease); }
+body.vtt #sidebar #sidebar-tabs .item { color: var(--mg-text-3); }
+body.vtt #sidebar #sidebar-tabs .item:hover { color: var(--mg-text); background: var(--mg-raise); text-shadow: none; }
+body.vtt #sidebar #sidebar-tabs .item.active { color: var(--mg-accent); background: var(--mg-raise); text-shadow: none; box-shadow: inset 2px 0 0 var(--mg-accent); }
+body.vtt #sidebar #sidebar-tabs > .item > i.notification-pip { color: var(--mg-accent); }
+body.vtt #sidebar #fold-tabs, body.vtt #sidebar #chat #actor-toggle { color: var(--mg-text-2); text-shadow: var(--mg-lift); }
+body.vtt #sidebar #fold-tabs:hover, body.vtt #sidebar #chat #actor-toggle:hover { color: var(--mg-text); text-shadow: var(--mg-lift); }
+body.vtt #sidebar #context-menu { background: var(--mg-raise); box-shadow: 0 0 0 1px var(--mg-line-strong), 0 4px 12px rgba(0, 0, 0, 0.4); }
+body.vtt #sidebar .folder > .folder-header { border-left: 2px solid var(--mg-line-strong); }
+body.vtt #sidebar .directory .directory-list { font-size: 13px; }
+
+/* 채팅 아래 버튼 줄: 9px 라벨을 읽히는 크기로 */
+body.vtt #sidebar #chat #chat-controls { gap: 4px; }
+body.vtt #sidebar #chat #chat-controls .control-buttons { gap: 4px; }
+body.vtt #sidebar #chat #chat-controls a { color: var(--mg-text-3); }
+body.vtt #sidebar #chat #chat-controls a:hover { color: var(--mg-text); }
+body.vtt #sidebar #chat #chat-controls .roll-mode.active { color: var(--mg-accent); }
+body.vtt #sidebar #chat #chat-controls a > span { font-size: 11px; text-shadow: none; }
+
+/* 채팅 입력 */
+body.vtt #sidebar #chat #chat-form textarea { color: var(--mg-text); background: var(--mg-raise); box-shadow: inset 0 0 0 1px var(--mg-line); }
+body.vtt #sidebar #chat #chat-form textarea:focus { box-shadow: inset 0 0 0 1px var(--mg-accent); }
+
+/* 맨 아래로: 돌아가며 늘어나던 단추를 고정된 작은 단추로 */
+body.vtt #sidebar #chat .jump-to-bottom > a,
+body.vtt #sidebar #chat .jump-to-bottom > a:hover {
+  width: 32px; height: 32px; justify-content: center; color: var(--mg-text); background: var(--mg-raise-2);
+  box-shadow: 0 0 0 1px var(--mg-line-strong), 0 2px 8px rgba(0, 0, 0, 0.4); border-radius: 8px;
+  opacity: 0.7; transform: none; transition: opacity 0.12s var(--mg-ease);
+}
+body.vtt #sidebar #chat .jump-to-bottom > a:hover { opacity: 1; }
+body.vtt #sidebar #chat .jump-to-bottom > a > i, body.vtt #sidebar #chat .jump-to-bottom > a:hover > i { transform: none; transition: none; }
+
+/* ---------- 채팅 로그 ---------- */
+body.vtt #chat-log { padding: 4px 8px; }
+body.vtt #chat-log .chat-message.message { padding: 0 8px 8px; margin: 4px 0; background: var(--mg-raise); border-radius: var(--radius); }
+/* 같은 사람이 이어서 친 채팅(added)은 앞 메시지와 한 덩어리로 붙인다 */
+body.vtt #chat-log .chat-message.message.added { margin-top: 0; padding-top: 2px; border-top-left-radius: 0; border-top-right-radius: 0; }
+body.vtt #chat-log .chat-message.added .message-header { margin: 0; }
+body.vtt #chat-log .chat-message.message:has(+ .chat-message.added) { margin-bottom: 0; padding-bottom: 2px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+/* 귓속말: 흐리게(0.4) 하던 것을 그대로 읽히게 두고, 점선 테두리로 구분 */
+body.vtt #chat-log .chat-message.message.whisper { opacity: 1; background: transparent; box-shadow: inset 0 0 0 1px var(--mg-line-strong); }
+body.vtt #chat-log .chat-message.message.whisper .message-content { color: var(--mg-text-2); }
+body.vtt #chat-log .chat-message .message-header { margin: 8px 0 4px; gap: 0 8px; }
+body.vtt #chat-log .chat-message .message-header .message-sender { color: var(--mg-text); font-weight: 500; }
+body.vtt #chat-log .chat-message .message-header .message-sender .illandril-chat-enhancements--playerName,
+body.vtt #chat-log .chat-message .message-header .message-sender .illandril-chat-enhancements--player-name,
+body.vtt #chat-log .chat-message .message-header .message-sender .message-user { font-size: calc(var(--font-size) - 3px); line-height: 14px; color: var(--mg-text-3); }
+body.vtt #chat-log .chat-message .message-header .flavor-text,
+body.vtt #chat-log .chat-message .message-header .whisper-to { color: var(--mg-text-3); }
+/* 보낸 시각: 대문자 변환 · 외곽선 없이, 메시지에 마우스를 올리면 보인다 */
+body.vtt #chat-log .chat-message .message-header .message-metadata {
+  padding-left: 8px; color: var(--mg-text-3); background: var(--mg-raise); text-transform: none; text-shadow: none;
+  font-variant-numeric: tabular-nums; transition: opacity 0.12s var(--mg-ease);
+}
+body.vtt #chat-log .chat-message.whisper .message-header .message-metadata { background: var(--mg-bg); }
+body.vtt #chat-log .chat-message:hover .message-header .message-metadata { opacity: 1; }
+body.vtt #chat-log .chat-message .message-header .message-metadata .message-times time { height: 12px; font-size: 11px; }
+body.vtt #chat-log .chat-message .message-content { color: var(--mg-text-2); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+body.vtt #chat-log .chat-message .message-content .dice-roll .dice-result .dice-formula .dice > label,
+body.vtt #chat-log .chat-message .message-content .dice-roll .dice-result .dice-formula .modifier > label,
+body.vtt #chat-log .chat-message .message-content .dice-roll .dice-result .dice-total .dice > label { color: var(--mg-text) !important; font-weight: 500; text-shadow: none; }
+body.vtt #chat-log .chat-message .message-content .inline-roll .dice-tooltip { background: var(--mg-bg); box-shadow: 0 0 0 1px var(--mg-line); }
+
+/* 서술 메시지: 기울임 · 굵게 대신 똑바른 명조 */
+body.vtt #chat-log .chat-message.description .message-content,
+body.vtt #chat-log .chat-message.narrator-chat.narrator-description .message-content {
+  font-family: var(--mingjo-regular); font-style: normal; font-weight: 500; line-height: 1.8; color: var(--mg-text); text-shadow: none;
+}
+body.vtt #chat-log .chat-message.description .message-content b,
+body.vtt #chat-log .chat-message.description .message-content strong { font-weight: 600; }
+body.vtt em { font-family: inherit; }
+
+/* ---------- 아래쪽 도구 막대 ---------- */
+body.vtt #mrkb-bottom { transition: height 0.2s var(--mg-ease); }
+body.vtt #mrkb-bottom #controls { background: var(--mg-bg); box-shadow: 0 -1px 0 var(--mg-line); }
+body.vtt #mrkb-bottom #controls .main-controls { background: var(--mg-bg); }
+body.vtt #mrkb-bottom #controls .control-tools li { gap: 4px; color: var(--mg-text-3); transition: color 0.12s var(--mg-ease), background-color 0.12s var(--mg-ease); }
+body.vtt #mrkb-bottom #controls .control-tools li:hover { color: var(--mg-text); background: var(--mg-raise); text-shadow: none; }
+body.vtt #mrkb-bottom #controls .control-tools li.active { color: var(--mg-accent); background: var(--mg-raise); text-shadow: none; }
+body.vtt #mrkb-bottom #controls .control-tools li h5 { font-size: 11px; line-height: 12px; }
+body.vtt #mrkb-bottom #controls .sub-controls li { width: 32px; height: 32px; }
+
+/* ---------- 키보드 포커스 ---------- */
+body.vtt #mrkb-hud :focus-visible, body.vtt #sidebar :focus-visible { outline: 2px solid var(--mg-accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.vtt #mrkb-hud *, body.vtt #sidebar * { transition: none !important; }
+}

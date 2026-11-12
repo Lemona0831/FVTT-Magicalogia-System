@@ -109,7 +109,7 @@ export function summon(req) {
 
 export async function gmSummon({ skill, type, effects, color, x, y, sceneId, owner }) {
   const sc = game.scenes.get(sceneId); if (!sc) return;
-  const t = TYPES.find((v) => v.name === type); if (!t) return ui.notifications.warn(`알 수 없는 원형 타입: ${type}`);
+  const t = TYPES.find((v) => v.name === type); if (!t) return ui.notifications.warn(`알 수 없는 원형 타입: ${escapeHTML(type)}`);
   const actor = await ensureActor();
   const g = sc.grid.size || 100;
   const fx = parseEffects(`${await baseEffects(type)},${effects ?? ""}`);

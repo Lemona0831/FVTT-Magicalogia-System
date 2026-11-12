@@ -16,7 +16,6 @@ export class TalentTableForm extends FormApplication {
         let data = super.getData(options);
         data.tables = await this._initTable();
         
-        console.log(data);
         return data;
     }
     

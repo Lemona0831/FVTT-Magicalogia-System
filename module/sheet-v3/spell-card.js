@@ -22,7 +22,6 @@ export const rubyName = (name, reading) => (reading
  */
 export async function postSpellCard(actor, item, judge = null, extraNote = "") {
   const s = item.system ?? {};
-  const row = (k, v) => `<tr><th>${k}</th><td>${escapeHTML(v ?? "") || "—"}</td></tr>`;
   const btn = judge
     ? `<div class="mglg-spellcard-judge">${judge.note ? `<p class="note">${escapeHTML(judge.note)}</p>` : ""}<button type="button" class="mglg-spell-judge" data-actor="${actor.id}" data-item="${item.id}" data-title="${escapeHTML(judge.title)}" data-target="${Number(judge.target)}" data-realm="${escapeHTML(String(judge.realm ?? ""))}" data-debuff="${judge.debuff ? "true" : "false"}" data-mod="${Number(judge.modifier) || 0}">${escapeHTML(judge.label ?? `${judge.title} 판정`)}</button></div>`
     : "";

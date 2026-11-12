@@ -131,15 +131,12 @@
     "MAGICALOGIA.Tmp": "可変",
 
     "MAGICALOGIA.Roll": "判定",
+    "MAGICALOGIA.RollModifier": "修正値入力",
     "MAGICALOGIA.Special": "スペシャル!",
     "MAGICALOGIA.Fumble": "ファンブル!",
     "MAGICALOGIA.Success": "成功",
     "MAGICALOGIA.Fail": "失敗",
-    "MAGICALOGIA.Skill": "特技",
-    "MAGICALOGIA.Secret": "秘密",
-    "MAGICALOGIA.Handout": "ハンドアウト",
-    "MAGICALOGIA.Visible": "公開",
-    "MAGICALOGIA.Hidden": "非公開",
+    "MAGICALOGIA.Skill": "特技",    "MAGICALOGIA.Hidden": "非公開",
 
     "MAGICALOGIA.Attacker": "攻撃側",
     "MAGICALOGIA.Defenser": "防御側",

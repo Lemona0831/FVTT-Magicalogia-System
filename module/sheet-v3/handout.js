@@ -113,7 +113,7 @@ export async function createScenario(title) {
   await Folder.create({ name: "HO", type: "JournalEntry", folder: top.id });
   await Folder.create({ name: "INFO", type: "JournalEntry", folder: top.id });
   await Folder.create({ name: "ENEMY", type: "JournalEntry", folder: top.id });
-  ui.notifications.info(`시나리오 폴더 '${top.name}' (HO, INFO, ENEMY)를 만들었습니다.`);
+  ui.notifications.info(`시나리오 폴더 '${escapeHTML(top.name)}' (HO, INFO, ENEMY)를 만들었습니다.`);
   return top;
 }
 
@@ -150,11 +150,12 @@ export async function createEnemy({ title, pub, scenarioId }) {
   return j;
 }
 
+/** userIds 가 비어 있으면 전원 공개이므로 귓속말이 아니라 모두에게 보낸다 */
 function announce(j, kind, userIds) {
   const names = userIds.map((id) => game.users.get(id)?.name).filter(Boolean);
   ChatMessage.create({
     content: `<div class="mglg-sess-chat"><b>${KINDS.find((k) => k.kind === kindOf(j))?.label ?? "핸드아웃"} ${kind}</b> · ${escapeHTML(j.name)}<br><span>→ ${escapeHTML(names.join(", ") || "전원")}</span></div>`,
-    speaker: { alias: "세션" }, whisper: [...new Set([...userIds, ...game.users.filter((u) => u.isGM).map((u) => u.id)])]
+    speaker: { alias: "세션" }, whisper: userIds.length ? [...new Set([...userIds, ...game.users.filter((u) => u.isGM).map((u) => u.id)])] : []
   });
 }
 

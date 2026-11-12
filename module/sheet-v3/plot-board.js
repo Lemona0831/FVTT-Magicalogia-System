@@ -7,7 +7,6 @@
  *  - 비교 계산은 plot-logic.js (룰북 기준). Roll20 match_dice 의 4구역 구성은 따르되, 공격/방어를 나눠서 계산한다.
  */
 import { resolveClash } from "./plot-logic.js";
-import { escapeHTML } from "./escape.js";
 import { gmSummon } from "./archetype.js";
 import { gmSlips } from "./slip.js";
 
@@ -106,7 +105,7 @@ export function addDie({ zone, kind, face = null, areaId = null }) {
   if (!hasZones()) return ui.notifications.warn("이 장면에 플롯 구역이 없습니다. GM 에게 구역 만들기를 요청하세요.");
   if (!game.user.isGM) { zone = myZone(); areaId = null; } // 플레이어는 자기 역할의 구역에만 놓는다
   const data = { zone, kind, face, areaId, owner: game.user.id };
-  if (game.user.isGM) return gmAddDie(data);
+  if (game.user.isGM) return queueAddDie(data);
   const gm = game.users.activeGM;
   if (!gm) return ui.notifications.warn("GM 이 접속해 있어야 주사위를 놓을 수 있습니다.");
   game.socket.emit("system.magicalogia", { id: "v3plot", sender: game.user.id, receiver: gm.id, data: { op: "add", sceneId: scene().id, ...data } });
@@ -207,6 +206,10 @@ function chooseArea(sc, zone, owner, areaId = null) {
   return picked ?? assigned ?? mine ?? pool.map((d) => ({ d, n: diceIn(d).length })).sort((a, b) => a.n - b.n)[0].d;
 }
 
+// 여러 명이 동시에 주사위를 놓아도 하나씩 차례로 처리한다 (빈 칸 계산이 앞 주사위가 만들어진 뒤에 돌아야 겹치지 않는다)
+let _addQueue = Promise.resolve();
+const queueAddDie = (d) => (_addQueue = _addQueue.then(() => gmAddDie(d)).catch((e) => console.error("magicalogia | 플롯 주사위를 놓지 못했습니다", e)));
+
 async function gmAddDie({ zone, kind, face, owner, sceneId, areaId }) {
   const sc = sceneId ? game.scenes.get(sceneId) : scene();
   if (!sc) return;
@@ -229,7 +232,8 @@ export function clearMine() {
   if (game.user.isGM) return clearDice(game.user.id);
   const gm = game.users.activeGM;
   if (!gm) return ui.notifications.warn("GM 이 접속해 있어야 합니다.");
-  game.socket.emit("system.magicalogia", { id: "v3plot", sender: game.user.id, receiver: gm.id, data: { op: "clearMine", sceneId: scene().id, owner: game.user.id } });
+  const sc = scene(); if (!sc) return ui.notifications.warn("보이는 장면이 없습니다.");
+  game.socket.emit("system.magicalogia", { id: "v3plot", sender: game.user.id, receiver: gm.id, data: { op: "clearMine", sceneId: sc.id, owner: game.user.id } });
 }
 
 export async function clearDice(owner = null, sceneId = null) {
@@ -342,14 +346,25 @@ Hooks.on("updateToken", async (tile, change, options, userId) => {
 });
 
 /* ---------- 소켓 (GM 쪽) ---------- */
+// 요청에 적힌 owner·sender 는 믿지 않는다. 서버가 붙여 주는 실제 보낸 사람(senderId)으로 다시 채운다.
+// (메시지 내용은 플레이어가 콘솔로 마음대로 만들 수 있으므로, 남의 주사위를 지우거나 남의 장서 토큰을 놓지 못하게 한다)
+const KINDS = new Set(["face", "random", "focus"]);
 export function initBoard() {
-  game.socket.on("system.magicalogia", (msg) => {
+  game.socket.on("system.magicalogia", (msg, senderId) => {
     if (msg?.id !== "v3plot" || msg.receiver !== game.user.id || !game.user.isGM) return;
+    const user = game.users.get(senderId);
+    if (!user?.active) return;
     const d = msg.data ?? {};
-    if (d.op === "add") gmAddDie(d);
-    else if (d.op === "clearMine") clearDice(d.owner, d.sceneId);
-    else if (d.op === "summon") gmSummon(d);
-    else if (d.op === "slip") gmSlips(d);
+    if (d.op === "add") {
+      if (!KINDS.has(d.kind)) return;
+      const face = d.kind === "face" ? Math.trunc(Number(d.face)) : null;
+      if (d.kind === "face" && !(face >= 1 && face <= 6)) return;
+      // 플레이어는 자기 역할의 구역에만 놓는다 (addDie 와 같은 규칙을 GM 쪽에서 다시 적용)
+      queueAddDie({ sceneId: d.sceneId, kind: d.kind, face, owner: senderId, zone: user.isGM ? d.zone : myZone(senderId), areaId: user.isGM ? d.areaId : null });
+    }
+    else if (d.op === "clearMine") clearDice(senderId, d.sceneId);
+    else if (d.op === "summon") gmSummon({ ...d, owner: senderId });
+    else if (d.op === "slip") gmSlips({ ...d, owner: senderId });
   });
 }
 

@@ -24,103 +24,6 @@ export class MagicalogiaActor extends Actor {
     }
   }
 
-    /** @override */
-  async _preUpdate(data, options, userId) {
-
-    if ('data' in data && 'talent' in data.system) {
-      let table = JSON.parse(JSON.stringify(this.system.talent.table));
-      let gap = JSON.parse(JSON.stringify(this.system.talent.gap));
-
-      let overflowX = this.system.talent.overflowX;
-
-      if ('table' in data.system.talent) {
-        for (let a = 0; a < Object.keys(data.system.talent.table).length; ++a) {
-          let i = Object.keys(data.system.talent.table)[a];
-          for (let b = 0; b < Object.keys(data.system.talent.table[i]).length; ++b) {
-            let j = Object.keys(data.system.talent.table[i])[b];
-            for (let c = 0; c < Object.keys(data.system.talent.table[i][j]).length; ++c) {
-              let key = Object.keys(data.system.talent.table[i][j])[c];
-              table[i][j][key] = data.system.talent.table[i][j][key];
-            }
-          }
-        }
-
-      }
-
-      if ('gap' in data.system.talent) {
-        for (let a = 0; a < Object.keys(data.system.talent.gap).length; ++a) {
-          let i = Object.keys(data.system.talent.gap)[a];
-          gap[i] = data.system.talent.gap[i];
-        }
-      }
-
-      if ('curiosity' in data.system.talent && data.system.talent.curiosity != 0) {
-        gap = data.system.talent.gap = {"0": false, "1": false, "2": false, "3": false, "4": false, "5": false};
-
-        data.system.talent.gap[data.system.talent.curiosity] = gap[data.system.talent.curiosity] = true;
-        data.system.talent.gap[data.system.talent.curiosity - 1] = gap[data.system.talent.curiosity - 1] = true;
-      }
-
-      if ('overflowX' in data.system.talent)
-        overflowX = data.system.talent.overflowX;
-
-      data.system.talent.table = this._getTalentTable(table, gap, overflowX);
-    }
-
-    return super._preUpdate(data, options, userId);
-  }
-
-  _getTalentTable(table, gap, overflowX) {
-    let nodes = [];
-    
-    for (var i = 0; i < 6; ++i)
-    for (var j = 0; j < 11; ++j) {
-      if (table[i][j].misfortune == false && table[i][j].state == true) {
-        nodes.push({x: i, y: j});
-        table[i][j].num = "5";
-      } else
-        table[i][j].num = "12";
-    }
-
-    let dx = [0, 0, 1, -1];
-    let dy = [1, -1, 0, 0];
-    let move = [1, 1, 2, 2];
-    for (var i = 0; i < nodes.length; ++i) {
-      let queue = [nodes[i]];
-
-      while (queue.length != 0) {
-        let now = queue[0];
-        queue.shift();
-        
-        if (+table[now.x][now.y].num == 12)
-          continue;
-
-        for (var d = 0; d < 4; ++d) {
-          var nx = now.x + dx[d];
-          var ny = now.y + dy[d];
-          var m = move[d];
-
-          if (overflowX && (nx < 0 || nx >= 6) )
-            nx = (nx < 0) ? 5 : 0;
-          
-          if (nx < 0 || nx >= 6 || ny < 0 || ny >= 11)
-            continue;
-
-          let g = ( (now.x == 0 && nx == 5) || (now.x == 5 && nx == 0) ) ? gap[0] : gap[(nx > now.x) ? nx : now.x];
-          if (m == 2 && g)
-            m = 1;
-
-          if (Number(table[nx][ny].num) > Number(table[now.x][now.y].num) + m) {
-            table[nx][ny].num = String(Number(table[now.x][now.y].num) + m);
-            queue.push({x: nx, y: ny});
-          }
-        }
-      }
-    }
-    
-    return table;
-  }
-
 
   async rollTalent(title, num, add, secret, debuf = false) {
     if (!add) {
@@ -158,8 +61,9 @@ export class MagicalogiaActor extends Actor {
     if (rollMode === "blindroll") chatData["blind"] = true;
 
     let formula = "2d6";
-    if (add != null)
-      formula += (add < 0) ? `${add}` : `+${add}`;
+    const mod = Number(add); // 빈 칸이나 숫자가 아닌 값은 보정 없음 ("2d6+" 는 식 오류가 난다)
+    if (add != null && add !== "" && Number.isFinite(mod) && mod !== 0)
+      formula += (mod < 0) ? `${mod}` : `+${mod}`;
     if (debuf)
       formula += "-1";
 

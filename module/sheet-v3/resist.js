@@ -100,7 +100,7 @@ export function openResistDialog(actor, theme = "rulebook") {
       html.on("change input", "input, select", () => refresh(html));
       refresh(html);
     }
-  }, { width: 440, classes: ["mglg-resist-dialog"] });
+  }, { width: 440, classes: ["mglg-resist-dialog", "mglg-themed", `theme-${String(theme).replace(/[^a-z-]/g, "")}`] });
   dlg.render(true);
   return dlg;
 }
