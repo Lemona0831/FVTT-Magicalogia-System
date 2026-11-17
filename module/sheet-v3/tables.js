@@ -145,7 +145,8 @@ export class TablesConfigApp extends FormApplication {
       title: "시트 v3 · 각종 표 구성",
       template: "systems/magicalogia/templates/sheet-v3/tables-config.html",
       classes: ["mglg-tables-config"],
-      width: 640, height: 640, resizable: true, closeOnSubmit: false, submitOnChange: false
+      width: 640, height: 640, resizable: true, closeOnSubmit: false, submitOnChange: false,
+      scrollY: [".mglg-tc-col"]   // 체크·순서 바꾸기로 다시 그려도 목록 스크롤 위치를 지킨다
     });
   }
 
