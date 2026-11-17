@@ -12,7 +12,7 @@ import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice
 import { wordRuleOn } from "./spell-card.js";
 import { openRuleBook } from "./rule-book.js";
 import { ensureFonts } from "./fonts.js";
-import { loadBuiltin, tableOptions, rollConfigured, getSceneTables, activeSceneTable, parseSceneTables } from "./tables.js";
+import { loadBuiltin, tableOptions, rollConfigured, getSceneTables, activeSceneTable, parseSceneTables, sceneTableFromRollTable } from "./tables.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
 import { KINDS, visibleItems, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, parseBlocks, importBlocks, whoSees, setShown, setShownAll, setShownActor, isShownActor, attendants, removeHandout } from "./handout.js";
 import { MISSION, calcMerit, prefill, breakdown, settleActors, applyMerit } from "./settle.js";
@@ -171,7 +171,7 @@ export class SessionHelper extends Application {
       laws: st.laws.map((l, i) => ({ i, name: l.name, text: l.text ?? book.get(l.name) ?? "" })),
       lawOptions: [...book.keys()].filter((n) => !inUse.has(n)),
       tables: await tableOptions(),
-      sceneTables: getSceneTables().map((t) => ({ id: t.id, name: t.name, n: t.entries.length, on: t.id === activeSceneTable()?.id })),
+      sceneTables: getSceneTables().map((t, i) => ({ id: t.id, no: i + 1, name: t.name, n: t.entries.length, on: t.id === activeSceneTable()?.id })),
       actorName: actor?.name ?? ""
     };
   }
@@ -424,6 +424,39 @@ export class SessionHelper extends Application {
       const t = activeSceneTable(); if (!t) return;
       if (!(await Dialog.confirm({ title: "장면표 삭제", content: `<p>'${escapeHTML(t.name)}' 장면표를 목록에서 지웁니다.</p>` }))) return;
       const st = getSessionState(); await saveState({ ...st, sceneTables: getSceneTables().filter((x) => x.id !== t.id), sceneTable: "" }); this.render();
+    }));
+    // 다음 표로 (마지막이면 그대로). 플레이어에게는 아무것도 알리지 않는다
+    html.find(".mglg-sc-next").on("click", gmOnly(async () => {
+      const l = getSceneTables(), i = l.findIndex((x) => x.id === activeSceneTable()?.id);
+      if (i < 0 || i >= l.length - 1) return ui.notifications.info("마지막 장면표입니다.");
+      await saveState({ ...getSessionState(), sceneTable: l[i + 1].id });
+      ui.notifications.info(`지금 장면표: ${l[i + 1].name}`); this.render();
+    }));
+    // 지금 고른 표의 순서를 한 칸 올리거나 내린다
+    html.find(".mglg-sc-up, .mglg-sc-down").on("click", gmOnly(async (ev) => {
+      const l = [...getSceneTables()], i = l.findIndex((x) => x.id === activeSceneTable()?.id);
+      const j = i + (ev.currentTarget.classList.contains("mglg-sc-up") ? -1 : 1);
+      if (i < 0 || j < 0 || j >= l.length) return;
+      [l[i], l[j]] = [l[j], l[i]];
+      await saveState({ ...getSessionState(), sceneTables: l }); this.render();
+    }));
+    // 월드 롤테이블을 골라 장면표로 가져온다 (롤테이블 문서는 그대로 두고 내용만 복사한다)
+    html.find(".mglg-sc-import").on("click", gmOnly(async () => {
+      const tables = (game.tables?.contents ?? []).filter((t) => t.results.size);
+      if (!tables.length) return ui.notifications.warn("결과가 들어 있는 월드 롤테이블이 없습니다.");
+      const have = new Set(getSceneTables().map((t) => t.name));
+      const ids = await Dialog.prompt({
+        title: "롤테이블에서 장면표 가져오기", rejectClose: false, label: "가져오기",
+        content: `<form><p class="notes">고른 순서가 아니라 아래 목록 순서로 들어갑니다. 들어간 뒤 ▲▼ 로 순서를 바꾸세요. 이미 있는 이름은 흐리게 표시됩니다.</p>
+          ${tables.map((t) => `<div class="form-group"><label${have.has(t.name) ? ' style="opacity:.5"' : ""}><input type="checkbox" name="t" value="${t.id}"> ${escapeHTML(t.name)} <span class="notes">(${t.results.size}항목${t.formula ? ` · ${escapeHTML(t.formula)}` : ""})</span></label></div>`).join("")}</form>`,
+        callback: (h) => h.find("[name=t]:checked").map((i, el) => el.value).get()
+      });
+      if (!ids?.length) return;
+      const add = ids.map((id) => game.tables.get(id)).filter(Boolean).map((t) => ({ id: foundry.utils.randomID(), ...sceneTableFromRollTable(t) })).filter((t) => t.entries.length);
+      if (!add.length) return ui.notifications.warn("가져올 항목이 없습니다.");
+      const st = getSessionState();
+      await saveState({ ...st, sceneTables: [...getSceneTables(), ...add], sceneTable: st.sceneTable || add[0].id });
+      ui.notifications.info(`장면표 ${add.length}개를 가져왔습니다.`); this.render();
     }));
     html.find(".mglg-sc-add").on("click", gmOnly(async () => {
       const text = await Dialog.prompt({

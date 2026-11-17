@@ -62,12 +62,29 @@ export function parseSceneTables(text) {
   return out.filter((t) => t.entries.length);
 }
 
+/**
+ * 월드 롤테이블을 진행 중 장면표 꼴로 바꾼다. 범위(예: 1~2)는 번호마다 같은 본문으로 펼친다.
+ * 굴리는 주사위는 롤테이블의 공식을 그대로 쓴다. 본문의 HTML 태그는 떼고 글자만 남긴다.
+ */
+export function sceneTableFromRollTable(table) {
+  const plain = (h) => { const d = document.createElement("div"); d.innerHTML = String(h ?? ""); return d.textContent.replace(/\s+/g, " ").trim(); };
+  const entries = [];
+  for (const r of table.results.contents) {
+    const [lo, hi] = r.range ?? [];
+    const text = plain(r.text);
+    for (let n = Number(lo); n <= Number(hi); n++) entries.push({ roll: n, text });
+  }
+  entries.sort((a, b) => a.roll - b.roll);
+  const dice = String(table.formula || "").replace(/\s+/g, "").toUpperCase();
+  return { name: table.name, entries, ...(dice ? { dice } : {}) };
+}
+
 async function rollScene(actor, theme) {
   const t = activeSceneTable();
   if (!t?.entries?.length) return ui.notifications.warn("장면표가 정해져 있지 않습니다. GM 에게 요청하세요.");
   // 2~12 로 번호가 매겨진 표(룰북 장면표)는 2D6, 그 밖에는 가장 큰 번호만큼의 면을 가진 주사위 하나
   const nums = t.entries.map((e) => e.roll), lo = Math.min(...nums), hi = Math.max(...nums);
-  const dice = lo === 2 && hi === 12 ? "2D6" : `1D${hi}`;
+  const dice = t.dice || (lo === 2 && hi === 12 ? "2D6" : `1D${hi}`);
   return rollBuiltin(actor, { name: "장면표", dice, entries: t.entries, note: "" }, theme);
 }
 
