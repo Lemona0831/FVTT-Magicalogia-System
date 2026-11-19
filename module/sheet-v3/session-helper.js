@@ -447,7 +447,7 @@ export class SessionHelper extends Application {
       const have = new Set(getSceneTables().map((t) => t.name));
       const ids = await Dialog.prompt({
         title: "롤테이블에서 장면표 가져오기", rejectClose: false, label: "가져오기",
-        content: `<form><p class="notes">고른 순서가 아니라 아래 목록 순서로 들어갑니다. 들어간 뒤 ▲▼ 로 순서를 바꾸세요. 이미 있는 이름은 흐리게 표시됩니다.</p>
+        content: `<form><p class="notes">고른 순서가 아니라 아래 목록 순서로 들어갑니다. 들어간 뒤 위아래 버튼으로 순서를 바꾸세요. 이미 있는 이름은 흐리게 표시됩니다.</p>
           ${tables.map((t) => `<div class="form-group"><label${have.has(t.name) ? ' style="opacity:.5"' : ""}><input type="checkbox" name="t" value="${t.id}"> ${escapeHTML(t.name)} <span class="notes">(${t.results.size}항목${t.formula ? ` · ${escapeHTML(t.formula)}` : ""})</span></label></div>`).join("")}</form>`,
         callback: (h) => h.find("[name=t]:checked").map((i, el) => el.value).get()
       });
