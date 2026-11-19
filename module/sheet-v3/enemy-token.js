@@ -8,7 +8,7 @@ const SHEET = "MagicalogiaEnemySheetV3";
 
 /** 에너미 시트를 쓰는 액터인가. 개별 지정이면 그대로, 시트 기본값으로 에너미 시트가 된 경우에는 플레이어 소유 캐릭터(PC)를 제외한다 */
 export function usesEnemySheet(actor) {
-  if (!actor || actor.getFlag("magicalogia", "slipActor") || actor.getFlag("magicalogia", "archetypeActor")) return false; // 장서·원형 토큰용 공용 액터
+  if (!actor || actor.getFlag("magicalogia", "slipActor") || actor.getFlag("magicalogia", "archetypeActor") || actor.getFlag("magicalogia", "tokenHub")) return false; // 장서·원형 토큰용 공용 액터, 맵시트 부품 토큰 액터
   if (actor._getSheetClass?.()?.name !== SHEET) return false;
   return !!actor.getFlag("core", "sheetClass") || !actor.hasPlayerOwner;
 }
