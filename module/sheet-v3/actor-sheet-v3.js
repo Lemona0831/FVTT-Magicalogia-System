@@ -2,6 +2,7 @@ import { escapeHTML } from "./escape.js";
 import { spawnSlips } from "./slip.js";
 import { sheetRows, attendants } from "./handout.js";
 import { openSpellPicker } from "./spell-picker.js";
+import { openItemPicker } from "./item-picker.js";
 import { ensureFonts } from "./fonts.js";
 import { postSpellCard, spellReading, wordRuleOn, wordCount, WORD_MAX } from "./spell-card.js";
 import { rollTalentCard } from "./roll-card.js";
@@ -353,6 +354,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     spellDesc.on("focus", (ev) => this._beginDescEdit(ev.currentTarget));
     spellDesc.on("paste", (ev) => { ev.preventDefault(); document.execCommand("insertText", false, ev.originalEvent.clipboardData.getData("text/plain")); });
     html.find(".mglg-spell-pick").on("click", () => openSpellPicker(this.actor, resolveTheme()));
+    html.find(".mglg-item-pick").on("click", () => openItemPicker(this.actor, resolveTheme()));
     html.find(".mglg-slip-all").on("click", () => spawnSlips(this.actor.items.filter((i) => i.type === "ability").map((i) => ({ actorId: this.actor.id, itemId: i.id }))));
     html.find(".mglg-word").on("click", this._onWord.bind(this));
     html.find(".mglg-item-create").on("click", this._onItemCreate.bind(this));
