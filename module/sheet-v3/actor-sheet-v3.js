@@ -296,10 +296,13 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     ensureFonts();
     super.activateListeners(html);
     autogrow(html[0]);   // 긴 글 칸을 글 길이에 맞춰 늘린다
+    // 현재 마력 칸의 폭을 숫자 글자 수에 맞춘다 (평소 모양이 예전의 굵은 숫자와 같게, 입력해도 자리가 움직이지 않게)
+    const fitNum = (el) => { el.style.width = `${Math.max(1, String(el.value).length)}ch`; };
+    html.find("input.mglg-mana-val").each((i, el) => fitNum(el)).on("input", (ev) => fitNum(ev.currentTarget));
     // 마력·최대 마력·일시적 마력 숫자 칸: Enter 로 저장, Esc 로 원래 값으로 되돌리기
     html.find("input.mglg-mana-val, input.mglg-mana-max, input.mglg-mid").on("keydown", (ev) => {
       const el = ev.currentTarget;
-      if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); el.value = el.defaultValue; el.blur(); }
+      if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); el.value = el.defaultValue; if (el.classList.contains("mglg-mana-val")) fitNum(el); el.blur(); }
       else if (ev.key === "Enter") { ev.preventDefault(); el.blur(); }
     });
     // 읽기만 가능한 동작

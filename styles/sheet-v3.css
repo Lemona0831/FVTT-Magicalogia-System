@@ -201,7 +201,11 @@
 .mglg-sheet .mglg-sub { font-size: 20px; line-height: 1; color: var(--sub); }
 .mglg-sheet .mglg-root input.mglg-mana-max { width: 48px; height: 28px; padding: 0 2px; font-family: var(--f-title); font-size: 20px; color: var(--sub); background: transparent; border: 0; border-bottom: 1px solid transparent; border-radius: 0; box-shadow: none; -moz-appearance: textfield; }
 .mglg-sheet .mglg-root input.mglg-mana-max:hover { border-bottom-color: var(--line); }
-.mglg-sheet .mglg-root input.mglg-mana-val { width: 2.2ch; min-width: 56px; height: 48px; padding: 0; text-align: right; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid transparent; border-radius: 0; box-shadow: none; -moz-appearance: textfield; }
+/* 현재 마력: 평소에는 예전의 큰 숫자(.mglg-big)와 똑같이 보이고, 누르면 그 자리에서 고친다. 폭은 글자 수만큼(JS 가 ch 로 맞춘다) */
+.mglg-sheet .mglg-root input.mglg-mana-val { flex: none; width: 1ch; min-width: 0; height: calc(1em + 1px); margin: 0; padding: 0; text-align: left;
+  font-family: var(--f-title); font-size: 44px; font-weight: var(--title-w); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 0;
+  color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid transparent; border-radius: 0; box-shadow: none; -moz-appearance: textfield; }
+.mglg-sheet .mglg-root input.mglg-mana-val::-webkit-inner-spin-button, .mglg-sheet .mglg-root input.mglg-mana-val::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .mglg-sheet .mglg-root input.mglg-mana-val:hover { border-bottom-color: var(--line); }
 .mglg-sheet .mglg-root :is(input.mglg-mana-val, input.mglg-mana-max):focus { border-bottom-color: var(--accent); outline: 0; }
 .mglg-sheet .mglg-root input.mglg-mana-max:focus { border-bottom-color: var(--accent); outline: 0; color: var(--ink); }
