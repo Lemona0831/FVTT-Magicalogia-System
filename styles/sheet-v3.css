@@ -107,7 +107,7 @@
   border: var(--field-border); border-bottom: var(--field-bottom, 0); border-radius: var(--field-radius); box-shadow: none;
 }
 .mglg-sheet .mglg-root input[type="checkbox"] { width: 14px; height: 14px; min-height: 0; accent-color: var(--accent); }
-.mglg-sheet .mglg-root textarea { width: 100%; min-height: 64px; padding: 8px 12px; resize: vertical; }
+.mglg-sheet .mglg-root textarea { width: 100%; min-height: 64px; padding: 8px 12px; line-height: 1.5; resize: none; overflow-y: hidden; field-sizing: content; } /* 글 길이만큼 늘어난다 (지원 안 하는 곳은 autogrow.js) */
 .mglg-sheet .mglg-root input[type="text"], .mglg-sheet .mglg-root input[type="number"] { height: 28px; padding: 0 8px; min-width: 0; }
 .mglg-sheet .mglg-root button { font-family: inherit; line-height: 1.2; }
 .mglg-sheet .mglg-grow { flex: 1; }
@@ -785,7 +785,7 @@
 .mglg-sheet .mglg-spell-facts input:focus, .mglg-sheet .mglg-spell-facts select:focus { border-bottom-color: var(--accent); outline: 0; box-shadow: none; }
 .mglg-sheet .mglg-spell-chant-edit { display: block; margin: 0 0 8px; }
 .mglg-sheet .mglg-spell-chant-edit span { display: block; font-size: 11px; color: var(--sub); }
-.mglg-sheet .mglg-spell-chant-edit textarea { width: 100%; min-height: 44px; padding: 4px 4px; resize: vertical; font-size: 14px; font-style: italic; line-height: 1.5; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 0; }
+.mglg-sheet .mglg-spell-chant-edit textarea { width: 100%; min-height: 44px; padding: 4px 4px; resize: none; overflow-y: hidden; field-sizing: content; font-size: 14px; font-style: italic; line-height: 1.5; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 0; }
 .mglg-sheet .mglg-spell-desc.editable { min-height: 3em; padding: 4px 8px; border: 1px dashed var(--line); cursor: text; }
 .mglg-sheet .mglg-spell-desc.editable:hover { border-color: var(--accent); }
 .mglg-sheet .mglg-spell-desc.editable:focus { border: 1px solid var(--accent); outline: 0; }
@@ -812,7 +812,7 @@
 .mglg-sheet .mglg-rel-attr { display: flex; gap: 4px; align-items: center; }
 .mglg-sheet .mglg-rel-attr .mglg-mini { width: 28px; height: 28px; flex: none; font-size: 13px; }
 .mglg-sheet .mglg-wish { margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--line); }
-.mglg-sheet .mglg-wish textarea { width: 100%; min-height: 44px; padding: 4px 4px; resize: vertical; font-size: 14px; line-height: 1.5; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 0; }
+.mglg-sheet .mglg-wish textarea { width: 100%; min-height: 44px; padding: 4px 4px; resize: none; overflow-y: hidden; field-sizing: content; font-size: 14px; line-height: 1.5; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 0; }
 .mglg-sheet .mglg-wish .mglg-btn { width: auto; flex: none; }
 .mglg-sheet .mglg-wish-actions { flex-wrap: wrap; margin-top: 8px; }
 .mglg-sheet .mglg-wish .mglg-btn[disabled] { opacity: .55; cursor: default; }

@@ -4,6 +4,7 @@ import { sheetRows, attendants } from "./handout.js";
 import { openSpellPicker } from "./spell-picker.js";
 import { openItemPicker } from "./item-picker.js";
 import { toggleTrueLook } from "./true-look.js";
+import { autogrow, fit } from "./autogrow.js";
 import { ensureFonts } from "./fonts.js";
 import { postSpellCard, spellReading, wordRuleOn, wordCount, WORD_MAX } from "./spell-card.js";
 import { rollTalentCard } from "./roll-card.js";
@@ -151,7 +152,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       if (el) {
         el.focus();
         if (typing.isDiv) { el.innerHTML = typing.value; caretToEnd(el); }
-        else { el.value = typing.value; try { el.setSelectionRange(typing.start, typing.end); } catch (e) { /* select 등 */ } }
+        else { el.value = typing.value; try { el.setSelectionRange(typing.start, typing.end); } catch (e) { /* select 등 */ } if (el.tagName === "TEXTAREA") fit(el); }
       }
     }
     if (!nroot || !saved.length) return;
@@ -294,6 +295,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
   activateListeners(html) {
     ensureFonts();
     super.activateListeners(html);
+    autogrow(html[0]);   // 긴 글 칸을 글 길이에 맞춰 늘린다
     // 읽기만 가능한 동작
     html.find(".mglg-theme-select").on("change", (ev) => game.settings.set("magicalogia", "v3Theme", ev.currentTarget.value));
     html.find(".mglg-item-edit").on("click", (ev) => this.actor.items.get(ev.currentTarget.dataset.itemId)?.sheet.render(true));
