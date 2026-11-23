@@ -758,9 +758,8 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     }
     const data = { type, img: `icons/svg/${img}.svg`, system: {} };
     if (isAnchor) {
-      const { roll, attr } = await this._rollFateAttr();
-      Object.assign(data, { name: "새 앵커" }); data.system.attribute = attr;
-      await this._fateChat(`<b>운명 속성 표</b> · 1D6(${roll.total}) → <b>${attr}</b>`, [roll]);
+      // 속성은 비워 둔다 (미정). 장면·사건 표가 정하는 경우가 많아서, 속성 칸에서 고르거나 옆의 주사위 버튼으로 굴린다
+      Object.assign(data, { name: "새 앵커" }); data.system.attribute = "";
     } else if (type === "bond") {
       Object.assign(data, { name: "새 부담", flags: { magicalogia: { burden: "기타 부담" } } });
     } else data.name = `New ${type}`;
