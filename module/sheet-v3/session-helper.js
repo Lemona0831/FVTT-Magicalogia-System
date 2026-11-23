@@ -422,7 +422,6 @@ export class SessionHelper extends Application {
     }));
     html.find(".mglg-sess-law-clear").on("click", gmOnly(async () => saveState({ ...getSessionState(), laws: [] })));
 
-    // 새 창은 클릭 처리 안에서 바로 열어야 팝업 차단에 걸리지 않는다
     html.find(".mglg-log-pdf").on("click", gmOnly(() => openChatLog(String(html.find(".mglg-log-range").val() || "session"))));
     html.find(".mglg-fate-reset").on("click", gmOnly(async () => {
       const used = (a) => a.items.filter((i) => i.type === "bond" && i.system.check);

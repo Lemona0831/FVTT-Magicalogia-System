@@ -153,6 +153,8 @@ body { margin: 0; color: var(--ink); font: 400 14px/1.7 "Gothic A1","Malgun Goth
 .bar label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .bar button { height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: #edebe7; color: #1f1e1c; font: 500 13px "Gothic A1","Malgun Gothic",sans-serif; cursor: pointer; }
 .bar .hint { color: #b8b4ad; }
+@media (max-width: 900px) { .bar .hint { display: none; } }
+.bar button.ghost { background: transparent; color: #edebe7; box-shadow: inset 0 0 0 1px rgba(237,235,231,.24); }
 .bar .sp { flex: 1; }
 .page { max-width: 760px; margin: 24px auto; padding: 48px 56px; background: var(--paper); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 header { margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid var(--ink); }
@@ -211,7 +213,7 @@ body.no-pl .pl, body.no-roll .roll, body.no-roll .note { display: none; }
  * @param messages 시간순 {style, alias, content, flags, timestamp, whisper, blind}
  * @param opts {title, players: string[], fontUrl}
  */
-export function buildLogHTML(messages, { title = "세션 로그", players = [], fontUrl = "" } = {}) {
+export function buildLogHTML(messages, { title = "세션 로그", players = [], fontUrl = "", embedded = false } = {}) {
   const pub = messages.filter(isPublic);
   const items = group(pub.map(classify));
   const t0 = pub[0]?.timestamp, t1 = pub.at(-1)?.timestamp;
@@ -220,7 +222,10 @@ export function buildLogHTML(messages, { title = "세션 로그", players = [], 
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
     + `<title>${E(title)} 로그</title>${fontUrl ? `<link rel="stylesheet" href="${E(fontUrl)}">` : ""}<style>${CSS}</style></head>`
     + `<body><div class="bar"><label><input type="checkbox" data-hide="no-pl" checked> PL 대화</label><label><input type="checkbox" data-hide="no-roll" checked> 판정·주사위·알림</label>`
-    + `<span class="sp"></span><span class="hint">인쇄 창의 대상에서 'PDF로 저장'을 고르세요</span><button type="button" id="print">PDF로 저장</button></div>`
+    + `<span class="sp"></span><span class="hint">인쇄 창에서 'PDF로 저장' 또는 'Microsoft Print to PDF'</span>`
+    + (embedded ? `<button type="button" id="download" class="ghost">HTML 파일로 받기</button>` : "")
+    + `<button type="button" id="print">PDF로 저장</button>`
+    + (embedded ? `<button type="button" id="close" class="ghost" aria-label="닫기">닫기</button>` : "") + `</div>`
     + `<main class="page"><header><h1>${E(title)}</h1><p>${E(when)}${players.length ? ` · ${E(players.join(", "))}` : ""}</p></header>`
     + (items.length ? items.map(entryHTML).join("\n") : `<p class="note">공개된 메시지가 없습니다.</p>`)
     + `</main><script>document.getElementById("print").onclick=()=>print();document.querySelectorAll("[data-hide]").forEach(c=>c.onchange=()=>document.body.classList.toggle(c.dataset.hide,!c.checked));</script></body></html>`;
@@ -229,7 +234,10 @@ export function buildLogHTML(messages, { title = "세션 로그", players = [], 
 /* ---------- Foundry ---------- */
 const FONT_URL = "https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600&family=Gothic+A1:wght@400;500;600&display=swap";
 
-/** 로그 문서를 새 창으로 연다. range: "session"(마지막 세션) | "all" */
+/**
+ * 로그 문서를 Foundry 화면 위에 띄운다 (iframe). 새 창(window.open)은 Foundry 데스크톱 앱과 팝업 차단에서 막히므로 쓰지 않는다.
+ * range: "session"(마지막 세션) | "all"
+ */
 export function openChatLog(range = "session") {
   const all = game.messages.contents.filter((m) => m.visible).sort((a, b) => a.timestamp - b.timestamp);
   const from = range === "all" ? 0 : lastSessionStart(all.filter(isPublic).map((m) => m.timestamp));
@@ -238,8 +246,31 @@ export function openChatLog(range = "session") {
     rolls: (m.rolls ?? []).map((r) => ({ formula: r.formula, total: r.total }))
   }));
   const players = game.users.filter((u) => !u.isGM && u.character).map((u) => `${u.character.name} (${u.name})`);
-  const html = buildLogHTML(msgs, { title: game.world.title, players, fontUrl: FONT_URL });
-  const w = window.open("", "_blank");
-  if (!w) return ui.notifications.warn("새 창이 막혔습니다. 브라우저 주소창 오른쪽의 팝업 차단을 이 사이트만 허용해 주세요.");
-  w.document.open(); w.document.write(html); w.document.close();
+  const opts = { title: game.world.title, players, fontUrl: FONT_URL };
+  const html = buildLogHTML(msgs, { ...opts, embedded: true });
+
+  document.getElementById("mglg-log-view")?.remove();
+  const wrap = document.createElement("div");
+  wrap.id = "mglg-log-view";
+  wrap.style.cssText = "position:fixed;inset:0;z-index:10000;background:#ecebe8;";
+  const frame = document.createElement("iframe");
+  frame.title = "세션 로그";
+  frame.style.cssText = "display:block;width:100%;height:100%;border:0;";
+  frame.srcdoc = html;
+  wrap.appendChild(frame);
+  document.body.appendChild(wrap);
+
+  const close = () => { wrap.remove(); document.removeEventListener("keydown", onKey, true); };
+  const onKey = (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); close(); } };
+  document.addEventListener("keydown", onKey, true);
+  frame.addEventListener("load", () => {
+    const d = frame.contentDocument;
+    d.addEventListener("keydown", onKey, true);
+    d.getElementById("close")?.addEventListener("click", close);
+    d.getElementById("download")?.addEventListener("click", () => {
+      const name = `${game.world.title} 로그 ${new Date().toLocaleDateString("sv")}.html`.replace(/[\\/:*?"<>|]/g, "_");
+      saveDataToFile(buildLogHTML(msgs, opts), "text/html", name);
+    });
+    d.getElementById("print").onclick = () => frame.contentWindow.print();
+  });
 }
