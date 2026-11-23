@@ -1,7 +1,7 @@
 import { escapeHTML } from "./escape.js";
 import { TYPES, baseEffects, summon, selectedArchetypes, editEffects, removeArchetypes, effectsToString, parseEffects } from "./archetype.js";
 import { realmName, talentName, openResistDialog } from "./resist.js";
-import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice, revealAll, resolvePlot, observerAreas, assignObserver, getZones, getDelegate, setDelegate, myRole, getFirst, setFirst, relabelZones, SIDE } from "./plot-board.js";
+import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice, revealAll, resolvePlot, observerAreas, assignObserver, getZones, getDelegate, setDelegate, myRole, getFirst, setFirst, relabelZones, SIDE, getRotation, setRotation, setRotationOrder, nextRound, canDelegate, delegateLabel } from "./plot-board.js";
 /**
  * 세션 도우미 (GM · PL 공용).
  *  - 장면 종류(드라마/전투/클라이맥스)와 현재 세계 법칙: GM 이 정하고 모두에게 동기화 (월드 설정 v3Session, 쓰기는 GM 만).
@@ -12,6 +12,7 @@ import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice
 import { wordRuleOn } from "./spell-card.js";
 import { openRuleBook } from "./rule-book.js";
 import { variableRoll, scopeOptions, scopeRealms } from "./variable-roll.js";
+import { moveInOrder } from "./delegate-order.js";
 import { ensureFonts } from "./fonts.js";
 import { applyPcTokens } from "./pc-status.js";
 import { loadBuiltin, tableOptions, rollConfigured, getSceneTables, activeSceneTable, parseSceneTables, sceneTableFromRollTable } from "./tables.js";
@@ -168,6 +169,14 @@ export class SessionHelper extends Application {
       skills: tab === "arch" ? Array.from({ length: 6 }, (_, r) => ({ realm: realmName(r), items: Array.from({ length: 11 }, (_, row) => ({ no: row + 2, name: talentName(r, row) })) })) : [],
       types: tab === "arch" ? await Promise.all(TYPES.map(async (t) => ({ name: t.name, base: effectsToString(parseEffects(await baseEffects(t.name))) }))) : [],
       zones: placeTargets(), myRole: myRole(), firstA: getFirst() === "A", firstB: getFirst() === "B", firstSide: getFirst(), secondSide: getFirst() === "A" ? "B" : "A", firstName: SIDE[getFirst()], secondName: SIDE[getFirst() === "A" ? "B" : "A"], delegates: game.users.filter((u) => !u.isGM).map((u) => ({ id: u.id, name: u.name, sel: u.id === getDelegate() })), faces: [1, 2, 3, 4, 5, 6], hasZones: hasZones(),
+      rotate: tab === "plot" && game.user.isGM ? (() => {
+        const r = getRotation(), cur = getDelegate();
+        return { on: r.on, round: r.round, list: r.order.map((id, i) => {
+          const u = game.users.get(id);
+          return { id, no: i + 1, name: delegateLabel(id), cur: id === cur, first: i === 0, last: i === r.order.length - 1,
+            note: !u?.active ? "접속 안 함 · 건너뜀" : !canDelegate(id) ? "탈락 · 건너뜀" : "" };
+        }) };
+      })() : null,
       observers: observerAreas().map((o) => ({ ...o, users: game.users.map((u) => ({ id: u.id, name: u.name, sel: u.id === o.owner })), auto: !o.owner })),
       theme: resolveTheme(),
       isGM: game.user.isGM,
@@ -228,7 +237,12 @@ export class SessionHelper extends Application {
     html.find(".mglg-plot-unmake").on("click", gmOnly(async () => { await removeZones(); this.render(); }));
     html.find(".mglg-plot-reveal").on("click", gmOnly(() => revealAll()));
     html.find(".mglg-plot-resolve").on("click", gmOnly((ev) => resolvePlot(ev.currentTarget.dataset.side)));
-    html.find(".mglg-plot-clear").on("click", gmOnly(() => clearDice()));
+    html.find(".mglg-plot-clear").on("click", gmOnly(async () => { await nextRound(); this.render(); }));
+    html.find(".mglg-plot-rotate").on("change", gmOnly(async (ev) => { await setRotation(ev.currentTarget.checked); this.render(); }));
+    html.find(".mglg-rot-move").on("click", gmOnly(async (ev) => {
+      const b = ev.currentTarget;
+      await setRotationOrder(moveInOrder(getRotation().order, b.dataset.id, Number(b.dataset.d))); this.render();
+    }));
     const stCard = (el) => game.actors.get($(el).closest(".mglg-st-card").data("id"));
     html.find(".mglg-st").on("change", gmOnly((ev) => {
       const el = ev.currentTarget, a = stCard(el); if (!a) return;

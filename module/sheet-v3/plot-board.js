@@ -9,6 +9,8 @@
 import { resolveClash } from "./plot-logic.js";
 import { gmSummon } from "./archetype.js";
 import { gmSlips } from "./slip.js";
+import { escapeHTML } from "./escape.js";
+import { normalizeOrder, nextDelegate, isOut } from "./delegate-order.js";
 
 const IMG = "systems/magicalogia/assets/plot/dice";
 // 구역은 고정: A = 플레이어 쪽, B = 에너미(마스터) 쪽. 선공/후공은 라운드마다 달라지므로 구역과 별개로 지정한다.
@@ -174,6 +176,65 @@ export async function setDelegate(userId) {
   await sc.setFlag("magicalogia", "v3Delegate", userId || null);
   await relocatePlayers(sc);
 }
+/* ---------- 집단전: 플레이어 대표 자동 교대 ----------
+ * 켜 두면 GM 의 '주사위 치우고 다음 라운드'(= 주사위 모두 치우기)를 라운드 경계로 삼아 순번의 다음 사람에게 대표를 넘긴다.
+ * 순번·켜짐·라운드는 장면 플래그(v3DelegateOrder, v3Rotate, v3Round). 계산은 delegate-order.js. B(에너미) 쪽은 건드리지 않는다 */
+const playerIds = () => game.users.filter((u) => !u.isGM).map((u) => u.id);
+export function getRotation(sc = scene()) {
+  return {
+    on: !!sc?.getFlag("magicalogia", "v3Rotate"),
+    order: normalizeOrder(sc?.getFlag("magicalogia", "v3DelegateOrder"), playerIds()),
+    round: Math.max(1, Number(sc?.getFlag("magicalogia", "v3Round")) || 1)
+  };
+}
+/** 대표로 나올 수 있는가: 접속해 있고, 캐릭터가 사망·소멸·마력 0(탈락)이 아니다 */
+export const canDelegate = (id) => { const u = game.users.get(id); return !!u?.active && !u.isGM && !isOut(u.character); };
+export const delegateLabel = (id) => { const u = game.users.get(id); return !u ? "" : u.character ? `${u.character.name} (${u.name})` : u.name; };
+
+function announceDelegate(round, id) {
+  return ChatMessage.create({ content: `<div class="mglg-sess-chat"><b>${round}라운드 대표</b> · ${escapeHTML(delegateLabel(id))}</div>`, speaker: { alias: "세션" } });
+}
+
+export async function setRotationOrder(order) {
+  if (!game.user.isGM) return;
+  const sc = scene(); if (!sc) return;
+  await sc.setFlag("magicalogia", "v3DelegateOrder", normalizeOrder(order, playerIds()));
+}
+
+/** 자동 교대 켜기/끄기. 켜면 1라운드부터 세고, 지금 대표가 없거나 나올 수 없으면 순번의 첫 사람으로 정해 알린다 */
+export async function setRotation(on) {
+  if (!game.user.isGM) return;
+  const sc = scene(); if (!sc) return;
+  await sc.setFlag("magicalogia", "v3Rotate", !!on);
+  if (!on) return;
+  await sc.setFlag("magicalogia", "v3Round", 1);
+  const { order } = getRotation(sc), cur = getDelegate(sc);
+  const first = cur && canDelegate(cur) ? cur : nextDelegate(order, null, canDelegate);
+  if (!first) return ui.notifications.warn("대표로 나올 수 있는 플레이어가 없습니다 (접속 중이고 탈락하지 않은 플레이어).");
+  if (first !== cur) await setDelegate(first);
+  await announceDelegate(1, first);
+}
+
+/** 다음 라운드로: 순번의 다음 사람에게 대표를 넘기고 채팅에 알린다 (자동 교대가 켜져 있을 때만) */
+export async function advanceDelegate() {
+  if (!game.user.isGM) return;
+  const sc = scene(); if (!sc) return;
+  const rot = getRotation(sc);
+  if (!rot.on) return;
+  const next = nextDelegate(rot.order, getDelegate(sc), canDelegate);
+  if (!next) return ui.notifications.warn("대표로 나올 수 있는 플레이어가 없어 대표를 그대로 둡니다.");
+  const round = rot.round + 1;
+  await sc.setFlag("magicalogia", "v3Round", round);
+  await setDelegate(next);   // 기존 흐름 그대로 (놓인 주사위가 있으면 새 역할 구역으로 옮긴다)
+  await announceDelegate(round, next);
+}
+
+/** GM 의 '주사위 모두 치우기': 주사위를 치우고, 자동 교대가 켜져 있으면 다음 라운드 대표로 넘긴다 */
+export async function nextRound() {
+  await clearDice();
+  await advanceDelegate();
+}
+
 /** 기존 구역 이름표를 플레이어/에너미 이름으로 갱신 */
 export async function relabelZones() {
   if (!game.user.isGM) return;

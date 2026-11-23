@@ -505,6 +505,14 @@
 .mglg-sess-hint { margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
 .mglg-sess-custom { margin-top: 8px; font-size: 13px; }
 .mglg-sess-custom input, .mglg-sess-custom textarea { width: 100%; margin: 4px 0; box-sizing: border-box; }
+.mglg-rot-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.mglg-rot-list li { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 4px 0 8px; border: 1px solid var(--line); border-radius: var(--r-in); }
+.mglg-rot-list li.on { box-shadow: inset 2px 0 0 var(--acc); }
+.mglg-rot-no { width: 16px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.mglg-rot-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.mglg-rot-note { flex: none; font-size: 12px; white-space: nowrap; }
+.mglg-sess .mglg-rot-no, .mglg-sess .mglg-rot-note { color: var(--sub) !important; }
+.mglg-sess .mglg-rot-move:disabled { opacity: .35; cursor: default; }
 .mglg-sess-cyc-n { min-width: 28px; text-align: center; font-size: 20px; font-variant-numeric: tabular-nums; }
 
 /* GM 전용 상자: 점선 테두리와 작은 GM 표식 */
