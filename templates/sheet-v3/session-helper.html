@@ -331,6 +331,17 @@
     <div class="mglg-sess-row"><button type="button" class="mglg-btn mglg-word-reset">주구 칸 모두 비우기 (새 세션)</button><button type="button" class="mglg-btn mglg-pc-tokens" title="모든 PC 토큰을 캐릭터와 연결하고 이름·마력 막대·숫자를 항상 보이게 합니다 (이미 놓인 토큰 포함)">PC 토큰 표시 맞추기</button><button type="button" class="mglg-btn mglg-fate-reset">운명의 힘 표시 비우기 (새 세션)</button></div>
   </section>
   <section class="mglg-sess-box">
+    <h3>세션 로그</h3>
+    <div class="mglg-sess-row">
+      <select class="mglg-log-range" aria-label="로그 범위">
+        <option value="session">이번 세션</option>
+        <option value="all">이 월드의 전체 채팅</option>
+      </select>
+      <button type="button" class="mglg-btn mglg-log-pdf">PDF로 보기</button>
+    </div>
+    <p class="mglg-sess-hint">공개 채팅만 대본처럼 정리해 새 창으로 엽니다 (귓속말·GM 전용 굴림 제외). 위쪽 'PDF로 저장'을 누르고 인쇄 창의 대상에서 'PDF로 저장'을 고르면 됩니다. PL 대화와 판정은 체크를 풀어 뺄 수 있습니다. '이번 세션'은 3시간 넘게 끊긴 뒤부터입니다.</p>
+  </section>
+  <section class="mglg-sess-box">
     <h3>진행 단계</h3>
     <div class="mglg-sess-row">
       {{#each phase.types}}<button type="button" class="mglg-sess-phase {{#if on}}on{{/if}}" data-id="{{id}}">{{label}}</button>{{/each}}

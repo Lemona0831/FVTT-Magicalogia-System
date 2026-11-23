@@ -15,6 +15,7 @@ import { variableRoll, scopeOptions, scopeRealms } from "./variable-roll.js";
 import { moveInOrder } from "./delegate-order.js";
 import { ensureFonts } from "./fonts.js";
 import { applyPcTokens } from "./pc-status.js";
+import { openChatLog } from "./chat-log.js";
 import { loadBuiltin, tableOptions, rollConfigured, getSceneTables, activeSceneTable, parseSceneTables, sceneTableFromRollTable } from "./tables.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
 import { KINDS, visibleItems, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, parseBlocks, importBlocks, whoSees, setShown, setShownAll, setShownActor, isShownActor, attendants, removeHandout, hoIsOpen } from "./handout.js";
@@ -421,6 +422,8 @@ export class SessionHelper extends Application {
     }));
     html.find(".mglg-sess-law-clear").on("click", gmOnly(async () => saveState({ ...getSessionState(), laws: [] })));
 
+    // 새 창은 클릭 처리 안에서 바로 열어야 팝업 차단에 걸리지 않는다
+    html.find(".mglg-log-pdf").on("click", gmOnly(() => openChatLog(String(html.find(".mglg-log-range").val() || "session"))));
     html.find(".mglg-fate-reset").on("click", gmOnly(async () => {
       const used = (a) => a.items.filter((i) => i.type === "bond" && i.system.check);
       const pcs = game.actors.filter((a) => a.hasPlayerOwner && used(a).length);
