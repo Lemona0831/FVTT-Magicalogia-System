@@ -61,28 +61,48 @@ function markerSrc(key, n, color) {
   return `${ASSET}/m/${key}-${c}-${n}.png`;
 }
 
-/** 원형 토큰 크기 (칸 단위) */
-export const ARCH_SIZE = { width: 1, height: 2 };
-/** 예전 기본 크기 (가로 70px × 세로 140px 고정) 였는가. 손으로 크기를 바꾼 토큰은 건드리지 않으려고 쓴다 */
-export const isOldArchSize = (t, g) => Math.abs(t.width - 70 / g) < 0.01 && Math.abs(t.height - 140 / g) < 0.01;
+/**
+ * 원형 토큰 모양. 카드 이미지(440×440)는 가운데 304×440 만 카드이고 양옆이 투명하다.
+ * 그래서 토큰을 카드 비율에 가까운 1칸 × 1.5칸으로 두고, 이미지를 440/304 배 키워 카드가 토큰 폭을 꽉 채우게 한다.
+ * (높이 2칸 이상이면 코어가 막대를 1.6배 두껍게 그리므로 2칸 미만으로 둔다)
+ */
+export const CARD_RATIO = 304 / 440;                    // 카드 폭 / 높이
+export const ARCH_SCALE = Math.round((1 / CARD_RATIO) * 1000) / 1000;
+export const archTokenData = (g = 100) => ({
+  width: 1, height: 1.5, texture: { fit: "contain", scaleX: ARCH_SCALE, scaleY: ARCH_SCALE },
+  fontSize: Math.max(12, Math.round(g * 0.16))   // 이름표: 토큰 폭 안에서 줄을 바꿀 수 있는 크기
+});
+/** 토큰 안에서 카드가 차지하는 칸 (px, 토큰 왼쪽 위 기준) */
+export function cardRect(width, height) {
+  const h = Math.min(height, width / CARD_RATIO), w = h * CARD_RATIO;
+  return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
+}
+/** 이 모양으로 바꿔야 하는 예전 원형 토큰인가: 처음의 70×140px, 또는 잠깐 썼던 1×2칸(이미지 확대 없음). 손으로 바꾼 크기는 그대로 둔다 */
+export function isOldArchSize(t, g) {
+  const near = (a, b) => Math.abs(a - b) < 0.01;
+  if (near(t.width, 70 / g) && near(t.height, 140 / g)) return true;
+  return near(t.width, 1) && near(t.height, 2) && near(t.texture?.scaleX ?? 1, 1);
+}
 
 /**
- * 이펙트 마커 배치: 카드 그림을 가리지 않게 토큰 바깥 오른쪽에 세로줄로 놓는다.
- * 한 줄에 토큰 높이만큼 들어가고, 넘치면 오른쪽에 줄을 하나 더 늘린다. 막대·블록 숫자(토큰 아래쪽 안)와 이름표(토큰 아래)와 겹치지 않는다
+ * 이펙트 마커 배치: 카드 그림을 가리지 않게 카드 오른쪽 가장자리 바로 바깥에 위에서부터 세로줄로 붙인다.
+ * 한 줄에 카드 높이만큼 들어가고, 넘치면 오른쪽에 줄을 하나 더 늘린다. 막대·블록 숫자(카드 아래쪽 안)와 이름표(토큰 아래)와 겹치지 않는다
  * @returns {{x:number,y:number,size:number}[]} 토큰 왼쪽 위 기준 위치
  */
 export function markerLayout(n, width, height, grid) {
-  const size = Math.max(12, Math.round(grid * 0.22)), gap = 2, step = size + gap;
-  const rows = Math.max(1, Math.floor((height + gap) / step));
-  return Array.from({ length: n }, (_, i) => ({ x: width + gap + Math.floor(i / rows) * step, y: (i % rows) * step, size }));
+  const card = cardRect(width, height);
+  const size = Math.max(12, Math.round(grid * 0.22)), gap = 1, step = size + gap;
+  const rows = Math.max(1, Math.floor((card.height + gap) / step));
+  const x0 = card.x + card.width + gap;
+  return Array.from({ length: n }, (_, i) => ({ x: x0 + Math.floor(i / rows) * step, y: card.y + (i % rows) * step, size }));
 }
 
-/** 예전 크기로 놓인 원형 토큰을 새 크기로 맞춘다 (왼쪽 위 위치는 그대로). 접속한 GM 한 명만, 바꿀 게 있을 때만 */
+/** 예전 모양으로 놓인 원형 토큰을 새 모양으로 맞춘다 (왼쪽 위 위치는 그대로). 접속한 GM 한 명만, 바꿀 게 있을 때만 */
 async function resizeOldArchetypes() {
   if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) return;
   for (const sc of game.scenes) {
     const g = sc.grid.size || 100;
-    const ups = sc.tokens.filter((t) => t.getFlag("magicalogia", "archetype") && isOldArchSize(t, g)).map((t) => ({ _id: t.id, ...ARCH_SIZE }));
+    const ups = sc.tokens.filter((t) => t.getFlag("magicalogia", "archetype") && isOldArchSize(t, g)).map((t) => ({ _id: t.id, ...archTokenData(g) }));
     if (ups.length) await sc.updateEmbeddedDocuments("Token", ups, { animate: false });
   }
 }
@@ -141,10 +161,9 @@ export async function gmSummon({ skill, type, effects, color, x, y, sceneId, own
   const g = sc.grid.size || 100;
   const fx = parseEffects(`${await baseEffects(type)},${effects ?? ""}`);
   const name = skill ? `${skill}의 ${type}` : type;
-  const { width: w, height: h } = ARCH_SIZE; // 격자 1칸 × 2칸 (격자 크기와 상관없이 칸 단위)
   const [tok] = await sc.createEmbeddedDocuments("Token", [{
-    name, actorId: actor.id, actorLink: false, x: Math.round(x ?? 0), y: Math.round(y ?? 0), width: w, height: h,
-    texture: { src: `${ASSET}/tokens/${t.img}.png` }, displayName: CONST.TOKEN_DISPLAY_MODES.ALWAYS, disposition: 0, lockRotation: true,
+    name, actorId: actor.id, actorLink: false, x: Math.round(x ?? 0), y: Math.round(y ?? 0), ...archTokenData(g),
+    texture: { ...archTokenData(g).texture, src: `${ASSET}/tokens/${t.img}.png` }, displayName: CONST.TOKEN_DISPLAY_MODES.ALWAYS, disposition: 0, lockRotation: true,
     bar1: { attribute: "mana" }, sight: { enabled: false },
     flags: { magicalogia: { archetype: { skill: skill ?? "", type, effects: fx, color: color === "b" ? "b" : "w", owner } } }
   }]);
@@ -187,6 +206,17 @@ Hooks.on("refreshToken", (token) => {
     const b = bar.getLocalBounds();
     t.style.fontSize = Math.max(10, b.height * 0.95);
     t.position.set(bar.x + b.x + b.width / 2, bar.y + b.y + b.height / 2);
+  } catch (e) { /* 표시만 못 할 뿐 */ }
+});
+
+/* ---------- 원형 토큰의 이름표 ---------- */
+// 코어도 토큰 폭에서 줄을 바꾸지만 띄어쓰기가 없으면 바꾸지 못해 옆 원형 이름과 붙어 보인다. 글자 단위로도 바꾼다
+Hooks.on("refreshToken", (token, flags) => {
+  try {
+    if (!(flags?.refreshNameplate || flags?.refreshSize) || !token.document.getFlag("magicalogia", "archetype") || !token.nameplate) return;
+    const { width } = token.getSize();
+    const st = token.nameplate.style;
+    if (st.wordWrapWidth !== width || !st.breakWords) { st.wordWrap = true; st.breakWords = true; st.wordWrapWidth = width; }
   } catch (e) { /* 표시만 못 할 뿐 */ }
 });
 
