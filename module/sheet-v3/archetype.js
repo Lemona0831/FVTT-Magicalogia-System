@@ -61,6 +61,33 @@ function markerSrc(key, n, color) {
   return `${ASSET}/m/${key}-${c}-${n}.png`;
 }
 
+/** 원형 토큰 크기 (칸 단위) */
+export const ARCH_SIZE = { width: 1, height: 2 };
+/** 예전 기본 크기 (가로 70px × 세로 140px 고정) 였는가. 손으로 크기를 바꾼 토큰은 건드리지 않으려고 쓴다 */
+export const isOldArchSize = (t, g) => Math.abs(t.width - 70 / g) < 0.01 && Math.abs(t.height - 140 / g) < 0.01;
+
+/**
+ * 이펙트 마커 배치: 카드 그림을 가리지 않게 토큰 바깥 오른쪽에 세로줄로 놓는다.
+ * 한 줄에 토큰 높이만큼 들어가고, 넘치면 오른쪽에 줄을 하나 더 늘린다. 막대·블록 숫자(토큰 아래쪽 안)와 이름표(토큰 아래)와 겹치지 않는다
+ * @returns {{x:number,y:number,size:number}[]} 토큰 왼쪽 위 기준 위치
+ */
+export function markerLayout(n, width, height, grid) {
+  const size = Math.max(12, Math.round(grid * 0.22)), gap = 2, step = size + gap;
+  const rows = Math.max(1, Math.floor((height + gap) / step));
+  return Array.from({ length: n }, (_, i) => ({ x: width + gap + Math.floor(i / rows) * step, y: (i % rows) * step, size }));
+}
+
+/** 예전 크기로 놓인 원형 토큰을 새 크기로 맞춘다 (왼쪽 위 위치는 그대로). 접속한 GM 한 명만, 바꿀 게 있을 때만 */
+async function resizeOldArchetypes() {
+  if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) return;
+  for (const sc of game.scenes) {
+    const g = sc.grid.size || 100;
+    const ups = sc.tokens.filter((t) => t.getFlag("magicalogia", "archetype") && isOldArchSize(t, g)).map((t) => ({ _id: t.id, ...ARCH_SIZE }));
+    if (ups.length) await sc.updateEmbeddedDocuments("Token", ups, { animate: false });
+  }
+}
+Hooks.once("ready", () => resizeOldArchetypes().catch((e) => console.warn("magicalogia | 원형 토큰 크기를 맞추지 못했습니다", e)));
+
 /* ---------- 공용 액터 ---------- */
 async function ensureActor() {
   let a = game.actors.find((x) => x.getFlag("magicalogia", "archetypeActor"));
@@ -114,7 +141,7 @@ export async function gmSummon({ skill, type, effects, color, x, y, sceneId, own
   const g = sc.grid.size || 100;
   const fx = parseEffects(`${await baseEffects(type)},${effects ?? ""}`);
   const name = skill ? `${skill}의 ${type}` : type;
-  const w = 70 / g, h = 140 / g; // 가로 70px × 세로 140px
+  const { width: w, height: h } = ARCH_SIZE; // 격자 1칸 × 2칸 (격자 크기와 상관없이 칸 단위)
   const [tok] = await sc.createEmbeddedDocuments("Token", [{
     name, actorId: actor.id, actorLink: false, x: Math.round(x ?? 0), y: Math.round(y ?? 0), width: w, height: h,
     texture: { src: `${ASSET}/tokens/${t.img}.png` }, displayName: CONST.TOKEN_DISPLAY_MODES.ALWAYS, disposition: 0, lockRotation: true,
@@ -163,24 +190,21 @@ Hooks.on("refreshToken", (token) => {
   } catch (e) { /* 표시만 못 할 뿐 */ }
 });
 
-/* ---------- 원형 토큰의 이펙트 마커 크기 ---------- */
-// 코어는 격자 크기 기준(100px 격자면 20px)으로 그린다. 원형 토큰은 폭의 절반으로 키운다 (70px 폭이면 35px, 2열)
+/* ---------- 원형 토큰의 이펙트 마커 위치 ---------- */
+// 코어는 마커를 토큰 왼쪽 위 안쪽에 그려 카드 그림을 가린다. 원형 토큰은 바깥 오른쪽 세로줄로 옮긴다 (markerLayout)
 Hooks.on("refreshToken", (token, flags) => {
   try {
     if (!flags?.refreshEffects || !token.document.getFlag("magicalogia", "archetype")) return;
     const fx = token.effects, bg = fx?.bg; if (!bg) return;
     const { width, height } = token.getSize();
-    const size = Math.floor(width / 2), rows = Math.max(1, Math.floor(height / size));
+    const icons = fx.children.filter((e) => e !== bg && e !== fx.overlay);
+    const spots = markerLayout(icons.length, width, height, token.document.parent?.grid?.size || canvas.dimensions?.size || 100);
     bg.clear().beginFill(0x000000, 0.4).lineStyle(1, 0x000000);
-    let i = 0;
-    for (const e of fx.children) {
-      if (e === bg || e === fx.overlay) continue;
-      e.width = e.height = size;
-      e.x = Math.floor(i / rows) * size;
-      e.y = (i % rows) * size;
-      bg.drawRoundedRect(e.x + 1, e.y + 1, size - 2, size - 2, 2);
-      i++;
-    }
+    icons.forEach((e, i) => {
+      const { x, y, size } = spots[i];
+      e.width = e.height = size; e.x = x; e.y = y;
+      bg.drawRoundedRect(x, y, size, size, 2);
+    });
     bg.endFill();
   } catch (e) { /* 표시만 못 할 뿐 */ }
 });
