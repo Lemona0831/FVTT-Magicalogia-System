@@ -4,11 +4,13 @@
  *  - 마력이나 일시적 마력이 줄면 토큰 위에 숫자 없는 ▼ 를 띄운다
  * 월드 데이터는 토큰을 맵에 놓을 때(그 토큰만)와 시트의 '토큰 설정 적용' 버튼을 누를 때만 바뀐다.
  */
+import { isSharedActor } from "./shared-actor.js";
+
 const SHEET = "MagicalogiaEnemySheetV3";
 
 /** 에너미 시트를 쓰는 액터인가. 개별 지정이면 그대로, 시트 기본값으로 에너미 시트가 된 경우에는 플레이어 소유 캐릭터(PC)를 제외한다 */
 export function usesEnemySheet(actor) {
-  if (!actor || actor.getFlag("magicalogia", "slipActor") || actor.getFlag("magicalogia", "archetypeActor") || actor.getFlag("magicalogia", "tokenHub")) return false; // 장서·원형 토큰용 공용 액터, 맵시트 부품 토큰 액터
+  if (!actor || isSharedActor(actor)) return false; // 장서·원형·맵시트 부품·플롯 주사위용 공용 액터
   if (actor._getSheetClass?.()?.name !== SHEET) return false;
   return !!actor.getFlag("core", "sheetClass") || !actor.hasPlayerOwner;
 }

@@ -7,13 +7,14 @@
  *  - 플레이어는 자기 캐릭터만 바꿀 수 있다 (액터 소유자면 그 토큰도 바꿀 수 있으므로 GM 대행이 필요 없다)
  */
 import { escapeHTML } from "./escape.js";
+import { isSharedActor } from "./shared-actor.js";
 
 const FLAG = "normalLook";
 
 /** 전환 대상이 아닌 공용 액터 (장서·원형 토큰, 맵시트 부품 토큰) */
 export function canSwitch(actor) {
   if (!actor || actor.type !== "character") return false;
-  return !["slipActor", "archetypeActor", "tokenHub"].some((k) => actor.getFlag("magicalogia", k));
+  return !isSharedActor(actor);
 }
 
 /** 토큰 한 개에 대한 바꿀 내용. 바꿀 게 없으면 null */

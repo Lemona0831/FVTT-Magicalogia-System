@@ -5,17 +5,18 @@
  *  - PC 토큰은 액터와 연결(actorLink)한다. 연결되지 않은 토큰은 자기 몫의 마력 값을 따로 가져서 시트와 막대가 어긋난다
  *  - 플레이어 목록(왼쪽 아래 / MRKB UI 위쪽 목록): GM 을 뺀 각 플레이어 행에 그 캐릭터의 마력·일시적 마력·켜진 상태 이상
  * 새 PC 토큰은 맵에 놓을 때 설정이 들어가고, 이미 놓인 토큰은 GM 이 세션 도우미의 'PC 토큰 표시 맞추기' 로 한 번에 맞춘다.
- * 에너미 토큰(enemy-token.js)과 장서·원형·맵시트 부품용 공용 액터는 건드리지 않는다.
+ * 에너미 토큰(enemy-token.js)과 장서·원형·맵시트 부품·플롯 주사위용 공용 액터(shared-actor.js)는 건드리지 않는다.
  */
 import { usesEnemySheet } from "./enemy-token.js";
 import { escapeHTML } from "./escape.js";
+import { isSharedActor } from "./shared-actor.js";
 
 export const STATUS_LABELS = { seal: "봉인", burn: "타짐", weakness: "허약", sickness: "병마", block: "차단", misfortune: "불운", death: "사망", extinction: "소멸" };
 
 /** PC 인가 (플레이어가 소유한 캐릭터, 에너미·공용 액터 제외) */
 export function isPC(actor) {
   if (!actor || actor.type !== "character") return false;
-  if (["slipActor", "archetypeActor", "tokenHub"].some((k) => actor.getFlag("magicalogia", k))) return false;
+  if (isSharedActor(actor)) return false;   // 장서·원형·맵시트 부품·플롯 주사위용 공용 액터
   return !!actor.hasPlayerOwner && !usesEnemySheet(actor);
 }
 
@@ -52,6 +53,28 @@ export async function applyPcTokens() {
     if (ups.length) { await scene.updateEmbeddedDocuments("Token", ups, { animate: false }); n += ups.length; }
   }
   return { actors: pcs.length, tokens: n };
+}
+
+/* ---------- 플롯 주사위 토큰 되돌리기 ---------- */
+/** 플롯 주사위 액터를 PC 로 잘못 보던 때 놓인 주사위 토큰은 PC 토큰 설정(이름·막대 항상, 액터 연결)이 들어가 있다.
+ *  주사위 토큰이면서 그 설정이 남아 있으면 원래(플롯 보드가 놓을 때의 값)로 되돌릴 내용을, 아니면 null */
+export function diceTokenFix(t) {
+  const N = CONST.TOKEN_DISPLAY_MODES.NONE;
+  if (!t?.flags?.magicalogia?.die) return null;
+  if (!t.actorLink && t.displayName === N && t.displayBars === N && !t.bar1?.attribute) return null;
+  return { _id: t._id ?? t.id, actorLink: false, displayName: N, displayBars: N, bar1: { attribute: null } };
+}
+
+/** 접속한 GM 한 명만, 바꿀 게 있을 때만 고친다 (바꿀 게 없으면 문서를 건드리지 않는다) */
+async function cleanDiceTokens() {
+  if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) return;
+  for (const scene of game.scenes) {
+    const ups = scene.tokens.map(diceTokenFix).filter(Boolean);
+    if (ups.length) await scene.updateEmbeddedDocuments("Token", ups, { animate: false });
+  }
+  const dice = game.actors.find((a) => a.getFlag("magicalogia", "plotDiceActor"));
+  const p = dice?.prototypeToken, N = CONST.TOKEN_DISPLAY_MODES.NONE;
+  if (p && (p.actorLink || p.displayName !== N || p.displayBars !== N)) await dice.update({ prototypeToken: { actorLink: false, displayName: N, displayBars: N, bar1: { attribute: null } } });
 }
 
 /* ---------- 토큰 위 마력 숫자 ---------- */
@@ -102,6 +125,7 @@ function refreshRows(actor) {
 }
 
 export function initPcStatus() {
+  Hooks.once("ready", () => cleanDiceTokens().catch((e) => console.warn("magicalogia | 플롯 주사위 토큰 표시를 되돌리지 못했습니다", e)));
   Hooks.on("preCreateToken", (doc) => {
     if (isPC(game.actors.get(doc.actorId))) doc.updateSource(pcTokenData());
   });
