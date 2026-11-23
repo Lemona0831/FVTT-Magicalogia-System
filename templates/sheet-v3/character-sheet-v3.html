@@ -189,7 +189,7 @@
               </div>
               {{#if @root.v3.enemy}}<span></span>{{else}}<div class="mglg-pips mglg-charge-pips">
                 <button type="button" class="mglg-mini mglg-charge" data-item-id="{{id}}" data-add="-1" title="충전 1 감소" aria-label="충전 감소">−</button>
-                {{#each pips}}<span class="mglg-pip {{#if on}}on{{/if}}"></span>{{/each}}
+                {{#each pips}}<span class="mglg-pip mglg-charge-pip {{#if on}}on{{/if}}" role="button" tabindex="0" data-item-id="{{../id}}" data-n="{{n}}" title="충전을 {{n}}(으)로 (맨 끝 칸을 다시 누르면 1 줄어듭니다)" aria-label="충전 {{n}}"></span>{{/each}}
                 <button type="button" class="mglg-mini mglg-charge" data-item-id="{{id}}" data-add="1" title="충전 1 증가" aria-label="충전 증가">+</button>
               </div>{{/if}}
               {{#if @root.v3.wordRule}}<button type="button" class="mglg-check mglg-word {{#if wordUsed}}on{{/if}}" data-item-id="{{id}}" aria-pressed="{{wordUsed}}" aria-label="주구" title="주구 낭독 사용 표시 (룰: 같은 마법은 세션에 한 번, 전체 {{@root.v3.wordMax}}회까지 · 지금 {{@root.v3.wordCount}}회)"></button>{{else}}<span></span>{{/if}}

@@ -32,7 +32,29 @@ function diffs(doc, changes, fields, prefix = "") {
 }
 
 /** speaker: ChatMessage.getSpeaker 결과 (actor·token 을 담아야 채팅 초상이 작성자 아바타가 아니라 그 캐릭터로 나온다) */
+/**
+ * 짧은 시간에 같은 대상(화자 + 아이템)이 여러 번 바뀌면 (칸을 연달아 누를 때 등) 한 메시지로 합친다.
+ * 항목마다 처음의 '이전' 값과 마지막의 '현재' 값만 남기고, 결국 같아진 항목은 뺀다.
+ */
+export const MERGE_MS = 900;
+const pending = new Map();
+export function mergeDiffs(prev, next) {
+  const out = prev.map((d) => ({ ...d }));
+  for (const d of next) {
+    const hit = out.find((x) => x.label === d.label);
+    if (hit) hit.after = d.after; else out.push({ ...d });
+  }
+  return out.filter((d) => String(d.before ?? "") !== String(d.after ?? ""));
+}
 function post(speaker, title, list) {
+  if (!list.length || MODE() === "off") return;
+  const key = `${speaker?.actor ?? ""}|${speaker?.token ?? ""}|${speaker?.alias ?? ""}|${title}`;
+  const cur = pending.get(key);
+  if (cur) clearTimeout(cur.timer);
+  const merged = cur ? mergeDiffs(cur.list, list) : list;
+  pending.set(key, { list: merged, timer: setTimeout(() => { pending.delete(key); send(speaker, title, merged); }, MERGE_MS) });
+}
+function send(speaker, title, list) {
   if (!list.length || MODE() === "off") return;
   const rows = list.map((d) => `<b>${escapeHTML(title ? `${title} · ${d.label}` : d.label)}</b> / <span style="color:#999">${escapeHTML(String(d.before ?? ""))}</span> → <b>${escapeHTML(String(d.after ?? ""))}</b>`).join("<br>");
   const data = { content: `<div class="mglg-sess-chat">${rows}</div>`, speaker };

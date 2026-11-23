@@ -37,6 +37,15 @@ const THEME_TEXT = {
 };
 
 const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+/** 칸 미리 보기: 가리킨 칸까지는 채워질 모습, 그 뒤의 채워진 칸은 비워질 모습으로 옅게 보인다 */
+function previewPips(el, sel, clear = false) {
+  const all = [...(el.closest(".mglg-pips")?.querySelectorAll(sel) ?? [])], upto = all.indexOf(el);
+  all.forEach((p, k) => {
+    p.classList.toggle("pv-on", !clear && k <= upto && !p.classList.contains("on"));
+    p.classList.toggle("pv-off", !clear && k > upto && p.classList.contains("on"));
+  });
+}
+
 const pips = (on, total) => Array.from({ length: Math.max(0, total) }, (_, i) => ({ on: i < on, n: i + 1 }));
 
 /** 장서를 펼친 칸에서 바로 고치는 항목. editOnly 는 고칠 수 있을 때만 보인다 */
@@ -334,6 +343,11 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     html.find(".mglg-status").on("click", this._onToggleStatus.bind(this));
     html.find(".mglg-step").on("click", this._onStep.bind(this));
     html.find(".mglg-charge").on("click", this._onCharge.bind(this));
+    // 충전 칸: 누르면 그 칸까지, 맨 끝 칸을 다시 누르면 하나 줄인다. 마우스를 올리거나 포커스하면 그 칸까지 미리 보여 준다
+    html.find(".mglg-charge-pip").on("click", this._onChargePip.bind(this))
+      .on("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); this._onChargePip(ev); } })
+      .on("mouseenter focus", (ev) => previewPips(ev.currentTarget, ".mglg-charge-pip"))
+      .on("mouseleave blur", (ev) => previewPips(ev.currentTarget, ".mglg-charge-pip", true));
     html.find(".mglg-mana-roll").on("click", this._onRollMana.bind(this));
     html.find(".mglg-fate-pip").on("click", this._onFatePip.bind(this));
     html.find(".mglg-fate-pip").on("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); this._onFatePip(ev); } });
@@ -657,6 +671,15 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       const big = box.querySelector(".mglg-big"); if (big) big.textContent = next;
     }
     return this.actor.update({ "system.mana.value": next });
+  }
+
+  /** 충전 칸 클릭: 그 칸까지 채운다. 맨 끝 칸을 다시 누르면 하나 줄인다 */
+  async _onChargePip(ev) {
+    ev.preventDefault();
+    const el = ev.currentTarget, item = this.actor.items.get(el.dataset.itemId); if (!item) return;
+    const n = Number(el.dataset.n), next = n === num(item.system.charge) ? n - 1 : n;
+    el.closest(".mglg-pips")?.querySelectorAll(".mglg-charge-pip").forEach((p, k) => { p.classList.toggle("on", k < next); p.classList.remove("pv-on", "pv-off"); });
+    return item.update({ "system.charge": Math.max(0, next) });
   }
 
   async _onCharge(ev) {
