@@ -183,7 +183,6 @@ h2.scene .tm { margin-left: auto; color: var(--mute); font: 400 12px "Gothic A1"
 .say .who { font-weight: 600; text-align: right; color: var(--sub); }
 .say .line p + p, .pl .line p + p { margin-top: 3px; }
 .say .act { color: var(--sub); font-size: 0.93em; }
-.say .act::before { content: "— "; color: var(--mute); }
 .pl { font-size: 12px; line-height: 1.6; color: var(--mute); }
 .pl .who { text-align: right; min-width: 0; overflow-wrap: anywhere; }
 .pl .who::after { content: " · PL"; }
