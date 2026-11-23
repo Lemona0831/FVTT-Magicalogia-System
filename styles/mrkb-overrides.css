@@ -215,5 +215,18 @@ body.vtt #mrkb-hud :focus-visible, body.vtt #sidebar :focus-visible { outline: 2
 }
 
 /* 플레이어 목록의 캐릭터 상태 (pc-status.js) */
-body.vtt #mrkb-players #players .mglg-pl { color: var(--mg-text); text-shadow: none; }
-body.vtt #mrkb-players #players .mglg-pl-st { border-color: var(--mg-line-strong); }
+/* 이름 띠의 그라데이션이 끝나 맵이 비치는 자리에 놓이므로, 글자 뒤에 짙은 면을 깔아 맵 색과 상관없이 읽히게 한다 */
+body.vtt #mrkb-players #players .mglg-pl {
+  flex: none; flex-wrap: nowrap; gap: 4px; height: 20px; margin: 0 0 0 -24px; padding: 0 8px;
+  font-size: 12px; line-height: 20px; white-space: nowrap; color: var(--mg-text); text-shadow: none;
+  background: rgba(22, 21, 20, 0.92); box-shadow: inset 0 0 0 1px var(--mg-line-strong); border-radius: 4px;
+  position: relative; z-index: 1;
+}
+body.vtt #mrkb-players #players .mglg-pl-mana { color: var(--mg-text); font-weight: 500; }
+body.vtt #mrkb-players #players .mglg-pl-tmp { color: var(--mg-text-2); opacity: 1; }
+body.vtt #mrkb-players #players .mglg-pl-st {
+  padding: 0 4px; font-size: 11px; line-height: 14px; color: var(--mg-accent); opacity: 1;
+  border: 1px solid rgba(201, 168, 106, 0.5); border-radius: 4px;
+}
+/* 접속하지 않은 플레이어 행은 이름처럼 상태도 흐리게 */
+body.vtt #mrkb-players #players .player .player-active.inactive ~ .mglg-pl { opacity: 0.5; }
