@@ -894,3 +894,9 @@
 .mglg-sheet .mglg-tl-img { flex: none; width: 32px; height: 32px; object-fit: cover; vertical-align: middle; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
 .mglg-sheet .mglg-tl-img:hover { border-color: var(--ink); }
 #token-hud .control-icon.mglg-tl-hud.active { box-shadow: inset 2px 0 0 currentColor; }
+
+/* 플레이어 목록: 캐릭터의 마력 · 일시적 마력 · 상태 이상 (pc-status.js) */
+#players .mglg-pl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 8px; font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; vertical-align: middle; }
+#players .mglg-pl-mana { font-weight: 500; }
+#players .mglg-pl-tmp { opacity: 0.8; }
+#players .mglg-pl-st { padding: 0 4px; border: 1px solid currentColor; border-radius: 4px; font-size: 11px; opacity: 0.85; }

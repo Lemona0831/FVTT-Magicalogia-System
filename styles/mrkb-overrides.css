@@ -213,3 +213,7 @@ body.vtt #mrkb-hud :focus-visible, body.vtt #sidebar :focus-visible { outline: 2
 @media (prefers-reduced-motion: reduce) {
   body.vtt #mrkb-hud *, body.vtt #sidebar * { transition: none !important; }
 }
+
+/* 플레이어 목록의 캐릭터 상태 (pc-status.js) */
+body.vtt #mrkb-players #players .mglg-pl { color: var(--mg-text); text-shadow: none; }
+body.vtt #mrkb-players #players .mglg-pl-st { border-color: var(--mg-line-strong); }
