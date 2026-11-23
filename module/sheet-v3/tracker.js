@@ -31,10 +31,11 @@ function diffs(doc, changes, fields, prefix = "") {
   return out;
 }
 
+/** speaker: ChatMessage.getSpeaker 결과 (actor·token 을 담아야 채팅 초상이 작성자 아바타가 아니라 그 캐릭터로 나온다) */
 function post(speaker, title, list) {
   if (!list.length || MODE() === "off") return;
   const rows = list.map((d) => `<b>${escapeHTML(title ? `${title} · ${d.label}` : d.label)}</b> / <span style="color:#999">${escapeHTML(String(d.before ?? ""))}</span> → <b>${escapeHTML(String(d.after ?? ""))}</b>`).join("<br>");
-  const data = { content: `<div class="mglg-sess-chat">${rows}</div>`, speaker: { alias: speaker } };
+  const data = { content: `<div class="mglg-sess-chat">${rows}</div>`, speaker };
   if (MODE() === "gm") data.whisper = ChatMessage.getWhisperRecipients("GM").map((u) => u.id);
   ChatMessage.create(data);
 }
@@ -64,14 +65,14 @@ export function initTracker() {
   const mine = (userId) => userId === game.user.id;
   Hooks.on("updateActor", (a, ch, opt, userId) => {
     if (!mine(userId) || !opt.mglgTrack?.length) return;
-    post(a.name, "", opt.mglgTrack);
+    post(ChatMessage.getSpeaker({ actor: a }), "", opt.mglgTrack);
   });
   Hooks.on("updateItem", (it, ch, opt, userId) => {
     if (!mine(userId) || !opt.mglgTrack?.length || !it.parent) return;
-    post(it.parent.name, it.name, opt.mglgTrack);
+    post(ChatMessage.getSpeaker({ actor: it.parent }), it.name, opt.mglgTrack);
   });
   Hooks.on("updateToken", (tk, ch, opt, userId) => {
     if (!mine(userId) || !opt.mglgTrack?.length) return;
-    post(tk.name, "", opt.mglgTrack);
+    post(ChatMessage.getSpeaker({ token: tk }), "", opt.mglgTrack);
   });
 }
