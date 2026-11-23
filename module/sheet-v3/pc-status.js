@@ -73,7 +73,7 @@ function drawNums(token) {
   if (!t || t.destroyed) {
     const style = CONFIG.canvasTextStyle.clone();
     style.fontSize = Math.max(16, Math.round(canvas.dimensions.size * 0.32));
-    style.fill = "#ffffff"; style.stroke = "#000000"; style.strokeThickness = 5;
+    style.fill = "#ffffff"; style.stroke = "#000000"; style.strokeThickness = 4; style.dropShadow = false; // 번지는 그림자 대신 또렷한 외곽선만
     t = token._mglgNum = token.addChild(new PreciseText("", style));
     t.anchor.set(0.5, 1);
     t.zIndex = 10;
