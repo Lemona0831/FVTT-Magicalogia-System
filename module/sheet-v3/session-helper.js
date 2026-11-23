@@ -95,6 +95,10 @@ export class SessionHelper extends Application {
     });
   }
 
+  /** Foundry 는 다시 그린 뒤 새 내용(html) '안쪽'에서만 scrollY 대상을 찾는다.
+   *  이 창의 스크롤 칸(.mglg-sess)은 템플릿 맨 바깥 요소라 못 찾아 맨 위로 돌아갔다. 창 전체에서 찾게 한다 */
+  _restoreScrollPositions(html) { super._restoreScrollPositions(this.element?.length ? this.element : html); }
+
   _settleState(a) { this._st ??= {}; return (this._st[a.id] ??= prefill(a)); }
   _settleRows() {
     return settleActors().map((a) => {
