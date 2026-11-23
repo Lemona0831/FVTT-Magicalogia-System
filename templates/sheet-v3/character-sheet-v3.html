@@ -170,6 +170,14 @@
           <span class="mglg-grow"></span>
           <button type="button" class="mglg-btn mglg-spirit-roll" title="혼의 특기로 판정합니다 (목표치 6, 불운이면 12). 굴리기 전에 일시적 마력부터 1 소비합니다">혼의 특기로 판정</button>
         </div>{{/if}}
+
+        <div class="mglg-varroll">
+          <span class="mglg-tag">가변 판정</span>
+          <select class="mglg-var-scope" aria-label="가변 판정 범위" title="전 영역이면 분야 1D6과 2D6, 영역을 고르면 그 영역에서 2D6만 굴립니다">{{#each v3.varScopes}}<option value="{{value}}" {{#if sel}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+          <span class="mglg-note">무작위로 특기를 정해 바로 판정 · Ctrl 보정, Alt 비밀</span>
+          <span class="mglg-grow"></span>
+          <button type="button" class="mglg-btn mglg-var-roll" title="무작위로 정한 특기를 채팅에 남기고 그 목표치로 판정합니다. 마법이 아니라 코스트는 없습니다">가변 판정</button>
+        </div>
       </section>
 
       {{!-- 장서 | 관계 --}}

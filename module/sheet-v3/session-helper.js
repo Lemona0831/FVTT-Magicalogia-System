@@ -11,6 +11,7 @@ import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice
  */
 import { wordRuleOn } from "./spell-card.js";
 import { openRuleBook } from "./rule-book.js";
+import { variableRoll, scopeOptions, scopeRealms } from "./variable-roll.js";
 import { ensureFonts } from "./fonts.js";
 import { applyPcTokens } from "./pc-status.js";
 import { loadBuiltin, tableOptions, rollConfigured, getSceneTables, activeSceneTable, parseSceneTables, sceneTableFromRollTable } from "./tables.js";
@@ -177,6 +178,7 @@ export class SessionHelper extends Application {
       lawOptions: [...book.keys()].filter((n) => !inUse.has(n)),
       tables: await tableOptions(),
       sceneTables: getSceneTables().map((t, i) => ({ id: t.id, no: i + 1, name: t.name, n: t.entries.length, on: t.id === activeSceneTable()?.id })),
+      varScopes: tab === "roll" ? scopeOptions().map((o) => ({ ...o, sel: o.value === (this._varScope ?? "") })) : [],
       actorName: actor?.name ?? ""
     };
   }
@@ -484,6 +486,11 @@ export class SessionHelper extends Application {
     html.find(".mglg-sess-roll-table").on("click", async () => {
       const value = html.find(".mglg-sess-table").val();
       if (value) rollConfigured(myActor(), value, resolveTheme());
+    });
+    html.find(".mglg-sess-var-scope").on("change", (ev) => { this._varScope = ev.currentTarget.value; });
+    html.find(".mglg-sess-var-roll").on("click", (ev) => {
+      const v = html.find(".mglg-sess-var-scope").val() ?? ""; this._varScope = v;
+      variableRoll(myActor(), scopeRealms(v), { ask: ev.ctrlKey || game.settings.get("magicalogia", "rollAddon"), secret: ev.altKey, theme: resolveTheme() });
     });
     html.find(".mglg-sess-resist").on("click", () => {
       const actor = myActor();

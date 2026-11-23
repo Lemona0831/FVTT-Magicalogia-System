@@ -280,6 +280,9 @@
 .mglg-sheet .mglg-realm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 4px; }
 .mglg-sheet .mglg-check-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sub); margin-left: auto; }
 .mglg-sheet .mglg-soul { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--line); }
+.mglg-sheet .mglg-varroll { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--line); }
+.mglg-sheet .mglg-soul + .mglg-varroll { padding-top: 8px; border-top: 0; }
+.mglg-sheet .mglg-var-scope { flex: none; width: 180px; height: 28px; }
 .mglg-sheet .mglg-soul-name { width: 180px; font-family: var(--f-title); font-size: 16px !important; }
 
 /* 장서 · 관계 */

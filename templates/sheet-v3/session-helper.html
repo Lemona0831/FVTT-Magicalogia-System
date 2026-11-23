@@ -299,6 +299,14 @@
     </div>
   </section>
   <section class="mglg-sess-box">
+    <h3>가변 판정</h3>
+    <div class="mglg-sess-row">
+      <span class="mglg-sess-who">{{#if actorName}}{{actorName}}{{else}}내 캐릭터 없음{{/if}}</span>
+      <select class="mglg-sess-var-scope" aria-label="가변 판정 범위">{{#each varScopes}}<option value="{{value}}" {{#if sel}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      <button type="button" class="mglg-sess-var-roll" title="무작위로 특기를 정해 채팅에 남기고 그 목표치로 바로 판정합니다. Ctrl 보정값, Alt 비밀 굴림">가변 판정</button>
+    </div>
+  </section>
+  <section class="mglg-sess-box">
     <h3>저항 판정</h3>
     <div class="mglg-sess-row">
       <span class="mglg-sess-who">{{#if actorName}}{{actorName}}{{else}}내 캐릭터 없음{{/if}}</span>

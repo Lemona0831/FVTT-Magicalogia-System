@@ -1,4 +1,5 @@
-import { MagicalogiaActorSheetV3 } from "./actor-sheet-v3.js";
+import { MagicalogiaActorSheetV3, resolveTheme } from "./actor-sheet-v3.js";
+import { variableRoll } from "./variable-roll.js";
 import { MagicalogiaEnemySheetV3 } from "./enemy-sheet.js";
 import { TablesConfigApp } from "./tables.js";
 import { openSessionHelper, refreshSessionHelper } from "./session-helper.js";
@@ -111,6 +112,9 @@ const safeOpen = (tab) => {
 Hooks.once("ready", () => {
   game.magicalogia = game.magicalogia ?? {};
   game.magicalogia.openSession = safeOpen;
+  // 매크로·바 버튼용: game.magicalogia.variableRoll(actor, [영역 번호 0~5], { secret, ask }) — 영역을 비우면 전 영역
+  game.magicalogia.variableRoll = (actor = game.user.character ?? canvas?.tokens?.controlled?.[0]?.actor, realms = [], o = {}) => variableRoll(actor, realms, { theme: resolveTheme(), ...o });
+  try { game.system.api = { ...(game.system.api ?? {}), variableRoll: game.magicalogia.variableRoll }; } catch (e) { /* 막혀 있으면 game.magicalogia 만 */ }
   try { initBoard(); } catch (e) { console.warn("magicalogia | 플롯 보드 소켓 등록 실패", e); }
 });
 Hooks.on("getSceneControlButtons", (controls) => {

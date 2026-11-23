@@ -8,6 +8,7 @@ import { autogrow, fit } from "./autogrow.js";
 import { ensureFonts } from "./fonts.js";
 import { postSpellCard, spellReading, wordRuleOn, wordCount, WORD_MAX } from "./spell-card.js";
 import { rollTalentCard } from "./roll-card.js";
+import { rollRandomTalent, variableRoll, scopeOptions, scopeRealms } from "./variable-roll.js";
 import { loadCreeds, careerCreedText, agencyNoteText } from "./creeds.js";
 import { tableOptions, rollConfigured, loadBuiltin } from "./tables.js";
 import { FATE_ATTRS, BURDEN_KINDS, RELATION_MAX, FATE_MAX, fatePowers, dutyLine, replaceDutyLine, addDutyLine } from "./fate.js";
@@ -240,6 +241,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
         .map(([value, label]) => ({ value, label, selected: value === theme })),
       themeText: THEME_TEXT[theme],
       hideTargets: this.hidesNumbers && !game.user.isGM, // 에너미 시트를 플레이어가 볼 때는 특기 목표치 숫자를 숨긴다
+      varScopes: scopeOptions().map((o) => ({ ...o, sel: o.value === (this._varScope ?? "") })),
       showSoul: true, showTrueLook: true, showAnchor: true, // 에너미 시트가 종류에 따라 끈다
       hero: {
         img: this.actor.img, tmpName: this.actor.name,
@@ -335,6 +337,12 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
 
     html.find(".mglg-cell").on("click", this._onRollCell.bind(this));
     html.find(".mglg-spirit-roll").on("click", this._onRollSpirit.bind(this));
+    html.find(".mglg-var-scope").on("change", (ev) => { this._varScope = ev.currentTarget.value; });
+    html.find(".mglg-var-roll").on("click", (ev) => {
+      ev.preventDefault();
+      const v = html.find(".mglg-var-scope").val() ?? ""; this._varScope = v;
+      return variableRoll(this.actor, scopeRealms(v), { ask: ev.ctrlKey || game.settings.get("magicalogia", "rollAddon"), secret: ev.altKey, theme: resolveTheme() });
+    });
     html.find(".mglg-resist").on("click", (ev) => { ev.preventDefault(); openResistDialog(this.actor, resolveTheme()); });
     html.find(".mglg-cell").on("contextmenu", this._onToggleMisfortune.bind(this));
     html.find(".mglg-acquire").on("change", this._onToggleAcquire.bind(this));
@@ -528,15 +536,10 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     }
     if (realms) {
       if ((await commit()) === false) return; // 무작위로 정한 특기가 채팅에 남으므로 이때 확정한다
-      const pool = realms.length ? realms : [0, 1, 2, 3, 4, 5];
-      const r1 = pool.length > 1 ? await new Roll(`1d${pool.length}`).evaluate() : null, r2 = await new Roll("2d6").evaluate();
-      const realm = pool[r1 ? r1.total - 1 : 0];
-      cell = cells.find((c) => Number(c.realm) === realm && Number(c.row) === r2.total - 2);
+      const got = await rollRandomTalent(this.actor, realms, { cells, label: item.name });   // 직접 가변 판정과 같은 규칙 (variable-roll.js)
+      cell = got?.cell;
       if (cell) {
-        const scope = realms.length ? `${realms.map((i) => realmNames[i]).join("·")} 가변` : "가변";
-        const how = r1 ? `분야 1D${pool.length}=${r1.total} ${realmNames[realm]}, 2D6=${r2.total}` : `${realmNames[realm]} 영역 2D6=${r2.total}`;
-        await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), rolls: r1 ? [r1, r2] : [r2], sound: game.dice3d ? undefined : CONFIG.sounds.dice,
-          content: `<b>${escapeHTML(item.name)}</b> · 무작위 특기 (${escapeHTML(how)}) → <b>${escapeHTML(cell.title)}</b>` });
+        const { scope } = got;
         return postSpellCard(this.actor, item, { title: `${item.name} · ${cell.title}`, target: cell.target, realm: cell.realm, debuff: cell.debuff === "true", label: `《${cell.title}》로 판정하기`, modifier: wordMod, note: `지정특기 ${scope} → 무작위로 《${cell.title}》이(가) 정해졌습니다.${wordNote ? ` · ${wordNote}` : ""}` });
       }
     }
