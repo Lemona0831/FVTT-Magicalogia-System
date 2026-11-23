@@ -889,3 +889,8 @@
 .mglg-rb-body a.mglg-rb-link { color: var(--accent); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .mglg-rb-body a.mglg-rb-link:hover { text-decoration-style: solid; }
 .mglg-rb .mglg-rb-back[hidden] { display: none; }
+
+/* 진정한 모습: 그림 칸 · 토큰 HUD 버튼 */
+.mglg-sheet .mglg-tl-img { flex: none; width: 32px; height: 32px; object-fit: cover; vertical-align: middle; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.mglg-sheet .mglg-tl-img:hover { border-color: var(--ink); }
+#token-hud .control-icon.mglg-tl-hud.active { box-shadow: inset 2px 0 0 currentColor; }

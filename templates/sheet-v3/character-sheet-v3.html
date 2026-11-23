@@ -282,7 +282,7 @@
       {{#if v3.showTrueLook}}
       <section class="mglg-card">
         <div class="mglg-card-head"><h2>진정한 모습</h2></div>
-        <div class="mglg-line"><button type="button" class="mglg-btn mglg-true-look {{#if v3.trueLook.check}}on{{/if}}" aria-pressed="{{v3.trueLook.check}}" title="진정한 모습 사용 여부를 켜고 끕니다">{{#if v3.trueLook.check}}사용함{{else}}사용 안 함{{/if}}</button></div>
+        <div class="mglg-line"><img class="mglg-tl-img" src="{{#if v3.trueLook.img}}{{v3.trueLook.img}}{{else}}icons/svg/mystery-man.svg{{/if}}" data-edit="system.true_look.img" alt="진정한 모습 그림" title="진정한 모습 그림 (토큰에 쓰입니다). 눌러서 바꿉니다"><button type="button" class="mglg-btn mglg-true-look {{#if v3.trueLook.check}}on{{/if}}" aria-pressed="{{v3.trueLook.check}}" title="누르면 진정한 모습과 평소 모습을 오갑니다. 토큰 그림과 이름이 함께 바뀝니다">{{#if v3.trueLook.check}}진정한 모습{{else}}평소 모습{{/if}}</button></div>
         <input type="text" name="system.true_look.name" value="{{v3.trueLook.name}}" placeholder="이름" aria-label="진정한 모습 이름">
         <textarea name="system.true_look.effect" aria-label="진정한 모습 효과">{{v3.trueLook.effect}}</textarea>
       </section>
@@ -295,7 +295,7 @@
           <label class="mglg-fld"><span class="mglg-label">의무</span><textarea name="system.duty">{{system.duty}}</textarea></label>
           <label class="mglg-fld"><span class="mglg-label">기관 신조 · 조건 · 특기사항</span><textarea class="mglg-flag mglg-agency-note" data-flag="agencyNote">{{v3.flags.agencyNote}}</textarea></label>
           <div class="mglg-fld"><span class="mglg-label">진정한 모습 · 효과</span>
-            <div class="mglg-line"><button type="button" class="mglg-btn mglg-true-look {{#if v3.trueLook.check}}on{{/if}}" aria-pressed="{{v3.trueLook.check}}" title="진정한 모습 사용 여부를 켜고 끕니다">{{#if v3.trueLook.check}}사용함{{else}}사용 안 함{{/if}}</button></div>
+            <div class="mglg-line"><img class="mglg-tl-img" src="{{#if v3.trueLook.img}}{{v3.trueLook.img}}{{else}}icons/svg/mystery-man.svg{{/if}}" data-edit="system.true_look.img" alt="진정한 모습 그림" title="진정한 모습 그림 (토큰에 쓰입니다). 눌러서 바꿉니다"><button type="button" class="mglg-btn mglg-true-look {{#if v3.trueLook.check}}on{{/if}}" aria-pressed="{{v3.trueLook.check}}" title="누르면 진정한 모습과 평소 모습을 오갑니다. 토큰 그림과 이름이 함께 바뀝니다">{{#if v3.trueLook.check}}진정한 모습{{else}}평소 모습{{/if}}</button></div>
             <input type="text" name="system.true_look.name" value="{{v3.trueLook.name}}" placeholder="이름" aria-label="진정한 모습 이름">
             <textarea name="system.true_look.effect" aria-label="진정한 모습 효과">{{v3.trueLook.effect}}</textarea>
           </div>

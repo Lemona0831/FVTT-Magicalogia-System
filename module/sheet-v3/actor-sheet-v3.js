@@ -3,6 +3,7 @@ import { spawnSlips } from "./slip.js";
 import { sheetRows, attendants } from "./handout.js";
 import { openSpellPicker } from "./spell-picker.js";
 import { openItemPicker } from "./item-picker.js";
+import { toggleTrueLook } from "./true-look.js";
 import { ensureFonts } from "./fonts.js";
 import { postSpellCard, spellReading, wordRuleOn, wordCount, WORD_MAX } from "./spell-card.js";
 import { rollTalentCard } from "./roll-card.js";
@@ -362,7 +363,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     html.find(".mglg-flag").on("change", (ev) => this.actor.setFlag("magicalogia", `sheetV3.${ev.currentTarget.dataset.flag}`, ev.currentTarget.type === "checkbox" ? ev.currentTarget.checked : ev.currentTarget.value));
     html.find(".mglg-table-roll").on("click", this._onRollTable.bind(this));
     html.find(".mglg-dice-roll").on("click", this._onRollDice.bind(this));
-    html.find(".mglg-true-look").on("click", () => this.actor.update({ "system.true_look.check": !this.actor.system.true_look.check }));
+    html.find(".mglg-true-look").on("click", () => toggleTrueLook(this.actor));
   }
 
   /* -------------------------------------------- */

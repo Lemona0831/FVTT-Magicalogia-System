@@ -8,6 +8,7 @@ import { initSlips } from "./slip.js";
 import { initEnemyTokens } from "./enemy-token.js";
 import { refreshRuleBook } from "./rule-book.js";
 import { initTheatreFit } from "./theatre-fit.js";
+import { initTrueLook } from "./true-look.js";
 import "./fonts.js";
 
 // 시트 v3 가 기본 캐릭터 시트다 (예전 기본 시트는 뺐다). 에너미 시트는 액터마다 시트 설정에서 고른다.
@@ -40,6 +41,7 @@ Hooks.once("init", () => {
 
   initTracker();
   initTheatreFit();
+  initTrueLook();
   initSlips();
   initEnemyTokens();
 
