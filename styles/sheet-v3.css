@@ -201,6 +201,9 @@
 .mglg-sheet .mglg-sub { font-size: 20px; line-height: 1; color: var(--sub); }
 .mglg-sheet .mglg-root input.mglg-mana-max { width: 48px; height: 28px; padding: 0 2px; font-family: var(--f-title); font-size: 20px; color: var(--sub); background: transparent; border: 0; border-bottom: 1px solid transparent; border-radius: 0; box-shadow: none; -moz-appearance: textfield; }
 .mglg-sheet .mglg-root input.mglg-mana-max:hover { border-bottom-color: var(--line); }
+.mglg-sheet .mglg-root input.mglg-mana-val { width: 2.2ch; min-width: 56px; height: 48px; padding: 0; text-align: right; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid transparent; border-radius: 0; box-shadow: none; -moz-appearance: textfield; }
+.mglg-sheet .mglg-root input.mglg-mana-val:hover { border-bottom-color: var(--line); }
+.mglg-sheet .mglg-root :is(input.mglg-mana-val, input.mglg-mana-max):focus { border-bottom-color: var(--accent); outline: 0; }
 .mglg-sheet .mglg-root input.mglg-mana-max:focus { border-bottom-color: var(--accent); outline: 0; color: var(--ink); }
 .mglg-sheet .mglg-tmp { display: flex; flex-direction: column; gap: 8px; padding-left: 24px; border-left: 1px solid var(--line); }
 .mglg-sheet .mglg-tmp-read { display: flex; align-items: center; gap: 4px; min-height: 44px; }

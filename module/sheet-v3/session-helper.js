@@ -421,7 +421,7 @@ export class SessionHelper extends Application {
     }));
     html.find(".mglg-pc-tokens").on("click", gmOnly(async () => {
       const r = await applyPcTokens();
-      ui.notifications.info(r.actors ? `PC ${r.actors}명, 맵에 놓인 토큰 ${r.tokens}개에 이름과 마력 막대를 맞췄습니다.` : "플레이어가 소유한 캐릭터가 없습니다.");
+      ui.notifications.info(r.actors ? `PC ${r.actors}명, 맵에 놓인 토큰 ${r.tokens}개에 이름·마력 표시를 맞추고 캐릭터와 연결했습니다.` : "플레이어가 소유한 캐릭터가 없습니다.");
     }));
     html.find(".mglg-wordrule").on("change", gmOnly(async (ev) => { await saveState({ ...getSessionState(), wordRule: ev.currentTarget.checked }); this.render(); }));
     html.find(".mglg-sc-active").on("change", gmOnly(async (ev) => { await saveState({ ...getSessionState(), sceneTable: ev.currentTarget.value }); this.render(); }));

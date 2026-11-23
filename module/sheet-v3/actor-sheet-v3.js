@@ -296,6 +296,12 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     ensureFonts();
     super.activateListeners(html);
     autogrow(html[0]);   // 긴 글 칸을 글 길이에 맞춰 늘린다
+    // 마력·최대 마력·일시적 마력 숫자 칸: Enter 로 저장, Esc 로 원래 값으로 되돌리기
+    html.find("input.mglg-mana-val, input.mglg-mana-max, input.mglg-mid").on("keydown", (ev) => {
+      const el = ev.currentTarget;
+      if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); el.value = el.defaultValue; el.blur(); }
+      else if (ev.key === "Enter") { ev.preventDefault(); el.blur(); }
+    });
     // 읽기만 가능한 동작
     html.find(".mglg-theme-select").on("change", (ev) => game.settings.set("magicalogia", "v3Theme", ev.currentTarget.value));
     html.find(".mglg-item-edit").on("click", (ev) => this.actor.items.get(ev.currentTarget.dataset.itemId)?.sheet.render(true));

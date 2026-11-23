@@ -25,6 +25,20 @@ export class MagicalogiaActor extends Actor {
   }
 
 
+  /** 마력·일시적 마력 범위: 0 이상, 마력은 최대치(0 보다 클 때)를 넘지 않는다. 최대치를 낮추면 현재 마력도 따라 내려간다 */
+  async _preUpdate(changed, options, user) {
+    const m = changed.system?.mana, t = changed.system?.tmp_mana;
+    if (m && ("value" in m || "max" in m)) {
+      const max = Math.max(0, Math.floor(Number("max" in m ? m.max : this.system.mana?.max) || 0));
+      const val = Math.max(0, Math.floor(Number("value" in m ? m.value : this.system.mana?.value) || 0));
+      if ("max" in m) m.max = max;
+      const capped = max > 0 ? Math.min(val, max) : val;
+      if ("value" in m || capped !== Number(this.system.mana?.value)) m.value = capped;
+    }
+    if (t && "value" in t) t.value = Math.max(0, Math.floor(Number(t.value) || 0));
+    return super._preUpdate(changed, options, user);
+  }
+
   async rollTalent(title, num, add, secret, debuf = false) {
     if (!add) {
       this._onRollDice(title, num, null, secret, debuf); 
