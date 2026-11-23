@@ -343,3 +343,8 @@ export async function importBlocks(text, scenarioId) {
   for (const b of blocks) await createHandout({ title: b.title, pub: b.pub, secret: b.secret, talent: "", scenarioId, kind: b.kind });
   return blocks.length;
 }
+
+/** 세션 도우미 목록에서 이 항목이 펼쳐져 있는가.
+ *  기본값(플레이어는 펼침, GM 은 접힘)에서 사용자가 직접 머리줄을 눌러 바꾼 항목(toggled)만 뒤집는다.
+ *  그래서 나중에 공개된 항목은 플레이어에게 늘 펼쳐진 채로 나온다 */
+export function hoIsOpen(id, gm, toggled) { return !gm !== !!toggled?.has(id); }

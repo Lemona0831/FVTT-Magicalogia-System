@@ -15,7 +15,7 @@ import { ensureFonts } from "./fonts.js";
 import { applyPcTokens } from "./pc-status.js";
 import { loadBuiltin, tableOptions, rollConfigured, getSceneTables, activeSceneTable, parseSceneTables, sceneTableFromRollTable } from "./tables.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
-import { KINDS, visibleItems, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, parseBlocks, importBlocks, whoSees, setShown, setShownAll, setShownActor, isShownActor, attendants, removeHandout } from "./handout.js";
+import { KINDS, visibleItems, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, parseBlocks, importBlocks, whoSees, setShown, setShownAll, setShownActor, isShownActor, attendants, removeHandout, hoIsOpen } from "./handout.js";
 import { MISSION, calcMerit, prefill, breakdown, settleActors, applyMerit } from "./settle.js";
 
 export const SCENE_TYPES = [
@@ -126,7 +126,7 @@ export class SessionHelper extends Application {
       if (!items.length && !gm) continue;
       const rows = await Promise.all(items.map(async (j) => {
         const f = hoInfo(j), sj = secretOf(j);
-        const open = this._hoOpen?.has(j.id) ?? !gm;
+        const open = hoIsOpen(j.id, gm, this._hoToggled);
         return {
           id: j.id, name: j.name, open, talent: f.talent, hasSecret: !!f.secretId,
           html: open ? await journalHTML(j) : "",
@@ -345,8 +345,8 @@ export class SessionHelper extends Application {
     }));
     html.find(".mglg-ho-head").on("click", (ev) => {
       const id = $(ev.currentTarget).closest(".mglg-ho").data("id");
-      this._hoOpen ??= new Set(game.user.isGM ? [] : KINDS.flatMap((k) => visibleItems(k.kind)).map((j) => j.id));
-      this._hoOpen.has(id) ? this._hoOpen.delete(id) : this._hoOpen.add(id);
+      this._hoToggled ??= new Set();   // 사용자가 직접 접거나 편 항목만 기억한다 (hoIsOpen 참고)
+      this._hoToggled.has(id) ? this._hoToggled.delete(id) : this._hoToggled.add(id);
       this.render();
     });
     html.find(".mglg-sess-tab").on("click", (ev) => { const t = ev.currentTarget.dataset.tab; if (t === "rules") return openRuleBook(); this._tab = t; this.render(); });
