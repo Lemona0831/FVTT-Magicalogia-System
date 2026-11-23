@@ -115,13 +115,24 @@ export function group(entries) {
 const fmtTime = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const fmtDate = (t) => { const d = new Date(t); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`; };
 
-function entryHTML(e) {
+/** 한 줄: ':: ' 로 시작하는 줄은 지문(행동 묘사)으로 */
+export function lineHTML(html) {
+  const m = String(html).match(/^\s*::\s*([\s\S]*)$/);
+  return m ? `<p class="act">${m[1]}</p>` : `<p>${html}</p>`;
+}
+/** PC 이름별 색 (이름 글자에만). NPC·GM 은 흐린 글자색 */
+const PC_COLORS = ["#2f5f8f", "#8f3a5c", "#3a7550", "#8a5a24", "#5b4a8f", "#2f7a7a"];
+
+function entryHTML(e, pcs = new Map()) {
   const E = escapeHTML;
   switch (e.kind) {
     case "scene": return `<h2 class="scene"><span class="t">${E(e.title)}</span>${e.sub ? `<span class="s">${E(e.sub)}</span>` : ""}<span class="tm">${fmtTime(e.time)}</span></h2>`;
     case "end": return `<p class="end">${E(e.text)}</p>`;
     case "desc": return `<div class="desc">${e.parts.map((p) => `<p>${p}</p>`).join("")}</div>`;
-    case "say": return `<div class="say"><div class="who">${E(e.who)}</div><div class="line">${e.parts.map((p) => `<p>${p}</p>`).join("")}</div></div>`;
+    case "say": {
+      const col = pcs.get(e.who);
+      return `<div class="say${col ? " pc" : ""}"><div class="who"${col ? ` style="color:${col}"` : ""}>${E(e.who)}</div><div class="line">${e.parts.map(lineHTML).join("")}</div></div>`;
+    }
     case "pl": return `<div class="pl"><div class="who">${E(e.who)}</div><div class="line">${e.parts.map((p) => `<p>${p}</p>`).join("")}</div></div>`;
     case "roll": {
       const c = e.card;
@@ -148,7 +159,7 @@ const CSS = `
 :root { --ink:#1d1c1a; --sub:#5f5b55; --mute:#8a857d; --line:#dedad3; --paper:#ffffff; --tint:#f6f4f0; }
 * { box-sizing: border-box; }
 html { background: #ecebe8; }
-body { margin: 0; color: var(--ink); font: 400 14px/1.7 "Gothic A1","Malgun Gothic",sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+body { margin: 0; color: var(--ink); font: 400 15px/1.75 "Gothic A1","Malgun Gothic",sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
 .bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 24px; background: #1f1e1c; color: #edebe7; font-size: 13px; }
 .bar label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .bar button { height: 32px; padding: 0 16px; border: 0; border-radius: 6px; background: #edebe7; color: #1f1e1c; font: 500 13px "Gothic A1","Malgun Gothic",sans-serif; cursor: pointer; }
@@ -161,19 +172,22 @@ header { margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid var
 header h1 { margin: 0 0 4px; font: 600 26px/1.3 Hahmlet,"Batang",serif; }
 header p { margin: 0; color: var(--sub); font-size: 13px; }
 p { margin: 0; }
-h2.scene { display: flex; align-items: baseline; gap: 8px; margin: 32px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); font: 600 17px/1.4 Hahmlet,"Batang",serif; break-after: avoid; }
+h2.scene { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 40px 0 16px; padding: 12px 16px; background: var(--tint); border-left: 3px solid var(--ink); font: 600 19px/1.4 Hahmlet,"Batang",serif; break-after: avoid; }
+main > h2.scene ~ h2.scene { break-before: page; }
 h2.scene .s { color: var(--sub); font: 400 12px "Gothic A1",sans-serif; }
 h2.scene .tm { margin-left: auto; color: var(--mute); font: 400 12px "Gothic A1",sans-serif; font-variant-numeric: tabular-nums; }
 .end { margin: 12px 0 0; color: var(--mute); font-size: 12px; text-align: center; }
-.desc { margin: 12px 0; padding: 0 16px; font: 500 14.5px/1.85 Hahmlet,"Batang",serif; color: #2b2925; }
+.desc { margin: 16px 0; padding: 4px 0 4px 16px; border-left: 2px solid var(--line); font: 500 15px/1.9 Hahmlet,"Batang",serif; color: #2b2925; }
 .desc p + p { margin-top: 4px; }
-.say, .pl { display: grid; grid-template-columns: 8.5em 1fr; gap: 12px; margin: 6px 0; break-inside: avoid; }
-.say .who { font-weight: 600; text-align: right; }
-.say .line p + p, .pl .line p + p { margin-top: 2px; }
+.say, .pl { display: grid; grid-template-columns: 8em 1fr; gap: 16px; margin: 10px 0; break-inside: avoid; }
+.say .who { font-weight: 600; text-align: right; color: var(--sub); }
+.say .line p + p, .pl .line p + p { margin-top: 3px; }
+.say .act { color: var(--sub); font-size: 0.93em; }
+.say .act::before { content: "— "; color: var(--mute); }
 .pl { font-size: 12px; line-height: 1.6; color: var(--mute); }
-.pl .who { text-align: right; }
+.pl .who { text-align: right; min-width: 0; overflow-wrap: anywhere; }
 .pl .who::after { content: " · PL"; }
-.roll { margin: 8px 0 8px 9.25em; padding: 6px 12px; background: var(--tint); border-left: 2px solid var(--line); border-radius: 0 4px 4px 0; font-size: 12.5px; line-height: 1.6; break-inside: avoid; }
+.roll { margin: 10px 0 10px 9em; padding: 6px 12px; background: var(--tint); border-left: 2px solid var(--line); border-radius: 0 4px 4px 0; font-size: 12.5px; line-height: 1.6; break-inside: avoid; }
 .roll .rh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .roll .rw { font-weight: 600; }
 .roll .rt { color: var(--sub); }
@@ -190,16 +204,17 @@ i, em { font-style: normal; }
 .roll .pl-l { width: 6em; color: var(--sub); }
 .roll .pd { display: inline-block; min-width: 20px; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; background: #fff; text-align: center; font-variant-numeric: tabular-nums; }
 .roll .pd.gone { color: var(--mute); text-decoration: line-through; }
-.note { margin: 6px 0 6px 9.25em; color: var(--sub); font-size: 12.5px; }
+.note { margin: 6px 0 6px 9em; color: var(--mute); font-size: 12.5px; }
 .note .nw { color: var(--ink); }
 body.no-pl .pl, body.no-roll .roll, body.no-roll .note { display: none; }
-@page { size: A4; margin: 16mm 16mm 18mm; }
+@page { size: A4; margin: 18mm 18mm 20mm; @bottom-center { content: counter(page); font: 9pt "Gothic A1",sans-serif; color: #8a857d; } }
 @media print {
   html { background: none; }
-  body { font-size: 10pt; }
+  body { font-size: 10.5pt; line-height: 1.8; }
+  .say, .pl { margin: 7pt 0; }
   .bar { display: none; }
   .page { max-width: none; margin: 0; padding: 0; box-shadow: none; }
-  .desc { font-size: 10.5pt; }
+  .desc { font-size: 11pt; }
 }
 @media (max-width: 640px) {
   .page { margin: 0; padding: 24px 16px; }
@@ -213,7 +228,8 @@ body.no-pl .pl, body.no-roll .roll, body.no-roll .note { display: none; }
  * @param messages 시간순 {style, alias, content, flags, timestamp, whisper, blind}
  * @param opts {title, players: string[], fontUrl}
  */
-export function buildLogHTML(messages, { title = "세션 로그", players = [], fontUrl = "", embedded = false } = {}) {
+export function buildLogHTML(messages, { title = "세션 로그", players = [], pcs = [], fontUrl = "", embedded = false } = {}) {
+  const pcColor = new Map(pcs.map((n, i) => [n, PC_COLORS[i % PC_COLORS.length]]));
   const pub = messages.filter(isPublic);
   const items = group(pub.map(classify));
   const t0 = pub[0]?.timestamp, t1 = pub.at(-1)?.timestamp;
@@ -227,7 +243,7 @@ export function buildLogHTML(messages, { title = "세션 로그", players = [], 
     + `<button type="button" id="print">PDF로 저장</button>`
     + (embedded ? `<button type="button" id="close" class="ghost" aria-label="닫기">닫기</button>` : "") + `</div>`
     + `<main class="page"><header><h1>${E(title)}</h1><p>${E(when)}${players.length ? ` · ${E(players.join(", "))}` : ""}</p></header>`
-    + (items.length ? items.map(entryHTML).join("\n") : `<p class="note">공개된 메시지가 없습니다.</p>`)
+    + (items.length ? items.map((e) => entryHTML(e, pcColor)).join("\n") : `<p class="note">공개된 메시지가 없습니다.</p>`)
     + `</main><script>document.getElementById("print").onclick=()=>print();document.querySelectorAll("[data-hide]").forEach(c=>c.onchange=()=>document.body.classList.toggle(c.dataset.hide,!c.checked));</script></body></html>`;
 }
 
@@ -246,7 +262,8 @@ export function openChatLog(range = "session") {
     rolls: (m.rolls ?? []).map((r) => ({ formula: r.formula, total: r.total }))
   }));
   const players = game.users.filter((u) => !u.isGM && u.character).map((u) => `${u.character.name} (${u.name})`);
-  const opts = { title: game.world.title, players, fontUrl: FONT_URL };
+  const pcs = game.users.filter((u) => !u.isGM && u.character).map((u) => u.character.name);
+  const opts = { title: game.world.title, players, pcs, fontUrl: FONT_URL };
   const html = buildLogHTML(msgs, { ...opts, embedded: true });
 
   document.getElementById("mglg-log-view")?.remove();
@@ -271,6 +288,6 @@ export function openChatLog(range = "session") {
       const name = `${game.world.title} 로그 ${new Date().toLocaleDateString("sv")}.html`.replace(/[\\/:*?"<>|]/g, "_");
       saveDataToFile(buildLogHTML(msgs, opts), "text/html", name);
     });
-    d.getElementById("print").onclick = () => frame.contentWindow.print();
+    d.getElementById("print").onclick = async () => { try { await d.fonts.ready; } catch (e) { /* 기본 글꼴로 인쇄 */ } frame.contentWindow.print(); };
   });
 }

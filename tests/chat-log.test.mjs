@@ -54,3 +54,12 @@ const html = buildLogHTML([
 assert.ok(html.includes("공개") && !html.includes("비밀"));
 assert.ok(html.includes("&lt;i&gt;나&lt;/i&gt;"));
 console.log("chat-log ok");
+
+// ':: ' 로 시작하는 줄은 지문, PC 이름에는 색
+import { lineHTML } from "../module/sheet-v3/chat-log.js";
+assert.equal(lineHTML(":: 고개를 든다"), '<p class="act">고개를 든다</p>');
+assert.equal(lineHTML("\"안녕\""), "<p>\"안녕\"</p>");
+const h2 = buildLogHTML([{ style: 2, alias: "카나에", content: "아", flags: {}, timestamp: 1, whisper: [] }, { style: 2, alias: "경비", content: "멈춰", flags: {}, timestamp: 2, whisper: [] }], { pcs: ["카나에"] });
+assert.ok(/class="say pc"><div class="who" style="color:#[0-9a-f]{6}">카나에/.test(h2));
+assert.ok(h2.includes('<div class="say"><div class="who">경비'));
+console.log("chat-log lines ok");
