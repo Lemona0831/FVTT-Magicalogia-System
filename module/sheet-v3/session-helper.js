@@ -18,7 +18,7 @@ import { applyPcTokens } from "./pc-status.js";
 import { openChatLog } from "./chat-log.js";
 import { loadBuiltin, tableOptions, rollConfigured, getSceneTables, activeSceneTable, parseSceneTables, sceneTableFromRollTable } from "./tables.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
-import { KINDS, visibleItems, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, parseBlocks, importBlocks, whoSees, setShown, setShownAll, setShownActor, isShownActor, attendants, removeHandout, hoIsOpen } from "./handout.js";
+import { KINDS, visibleEntries, peekAbyss, abyssPool, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, parseBlocks, importBlocks, whoSees, setShown, setShownAll, setShownActor, isShownActor, attendants, removeHandout, hoIsOpen } from "./handout.js";
 import { MISSION, calcMerit, prefill, breakdown, settleActors, applyMerit } from "./settle.js";
 
 export const SCENE_TYPES = [
@@ -125,16 +125,17 @@ export class SessionHelper extends Application {
     const npcs = this._attendNpcs();
     const out = [];
     for (const k of KINDS.filter((x) => !only || x.kind === only)) {
-      const items = visibleItems(k.kind);
+      const items = visibleEntries(k.kind);
       if (!items.length && !gm) continue;
-      const rows = await Promise.all(items.map(async (j) => {
-        const f = hoInfo(j), sj = secretOf(j);
-        const open = hoIsOpen(j.id, gm, this._hoToggled);
+      const rows = await Promise.all(items.map(async (e) => {
+        // 플레이어는 비밀만 공개된 항목도 받는다 (e.j 가 없거나 e.pub 가 false). GM 은 늘 e.j·e.pub 가 있다
+        const j = e.j, f = j ? hoInfo(j) : {}, sj = j ? secretOf(j) : e.s;
+        const open = hoIsOpen(e.id, gm, this._hoToggled);
         return {
-          id: j.id, name: j.name, open, talent: f.talent, hasSecret: !!f.secretId,
-          html: open ? await journalHTML(j) : "",
+          id: e.id, name: e.name, open, talent: f.talent, hasSecret: !!(f.secretId || sj), pubShown: e.pub, secretOnly: !e.pub,
+          html: open && e.pub ? await journalHTML(j) : "",
           secretShown: !!sj && open, secretHtml: sj && open ? await journalHTML(sj) : "",
-          secretWho: gm ? whoSees(sj) : "",
+          pubWho: gm ? whoSees(j) : "", secretWho: gm ? whoSees(sj) : "",
           pubAll: shownToAll(j), secAll: shownToAll(sj),
           pubUsers: players.map((u) => ({ id: u.id, name: u.name, on: isShown(j, u) })),
           secUsers: sj ? players.map((u) => ({ id: u.id, name: u.name, on: isShown(sj, u) })) : [],
@@ -165,6 +166,7 @@ export class SessionHelper extends Application {
       scenario: currentScenario(),
       wordRule: wordRuleOn(),
       npcs: this._attendNpcs().map((a) => ({ id: a.id, name: a.name })),
+      abyssUsers: game.user.isGM && tab === "handout" ? game.users.filter((u) => !u.isGM).map((u) => ({ id: u.id, name: u.character ? `${u.character.name} (${u.name})` : u.name, left: abyssPool(u.id).length })) : [],
       imgOpts: game.user.isGM && (tab === "handout" || tab === "info" || tab === "enemy") ? scenarioNpcs().map((a) => ({ id: a.id, name: a.name })).sort((a, b) => a.name.localeCompare(b.name, "ko")) : [],
       npcOpts: game.user.isGM && (tab === "handout" || tab === "info" || tab === "enemy") ? game.actors.filter((a) => !attendants().includes(a.id) && !game.users.some((u) => !u.isGM && a.testUserPermission(u, "OWNER"))).map((a) => ({ id: a.id, name: a.name })).sort((a, b) => a.name.localeCompare(b.name, "ko")) : [],
       skills: tab === "arch" ? Array.from({ length: 6 }, (_, r) => ({ realm: realmName(r), items: Array.from({ length: 11 }, (_, row) => ({ no: row + 2, name: talentName(r, row) })) })) : [],
@@ -325,6 +327,13 @@ export class SessionHelper extends Application {
     }));
     html.find(".mglg-ho-scn").on("change", gmOnly(async (ev) => { await saveState({ ...getSessionState(), scenario: ev.currentTarget.value }); }));
     const hoOf = (el) => game.journal.get($(el).closest(".mglg-ho").data("id"));
+    html.find(".mglg-ho-abyss").on("click", gmOnly(async () => {
+      const uid = String(html.find(".mglg-ho-abyss-user").val() || ""); if (!uid) return ui.notifications.warn("비밀을 보여 줄 사람을 고르세요.");
+      const j = await peekAbyss(uid);
+      if (!j) return ui.notifications.warn("그 사람이 아직 비밀을 보지 못한 핸드아웃이 없습니다.");
+      ui.notifications.info(`심연 엿보기: '${escapeHTML(j.name)}'의 비밀을 공개했습니다 (그 사람과 GM에게만 알림).`);
+      this.render();
+    }));
     html.find(".mglg-ho-npc-add").on("change", gmOnly(async (ev) => {
       const id = ev.currentTarget.value; if (!id) return;
       const st = getSessionState(); await saveState({ ...st, npcs: [...new Set([...(st.npcs ?? []), id])] }); this.render();

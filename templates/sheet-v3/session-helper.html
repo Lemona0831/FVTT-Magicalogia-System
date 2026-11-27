@@ -45,7 +45,14 @@
       {{#if tab.enemy}}<button type="button" class="mglg-ho-newenemy mini on">+ 새 에너미</button>{{/if}}
       {{#unless tab.enemy}}<button type="button" class="mglg-ho-import mini" title="시나리오 텍스트(●정보 「제목」 …)를 붙여넣어 한꺼번에 만듭니다">붙여넣어 가져오기</button>{{/unless}}
     </div>
-    <p class="mglg-sess-hint">저널 폴더 '시나리오 / HO / INFO / ENEMY' 구조를 씁니다. 핸드아웃(HO)은 처음 배치하는 조사 대상, 정보(INFO)는 시나리오 중에 공개하는 정보 항목입니다. 사이드바에서 직접 만든 HO·INFO·ENEMY 폴더도 인식하고, 그 안의 저널은 그대로 취급합니다(비밀 없이 공개 정보만). 공개한 사람에게만 이름과 내용이 전달되고(저널 열람 권한), 공개하면 그 사람과 GM에게 채팅 알림이 갑니다. 공개 정보를 공개한 플레이어가 지정 특기로 조사해 성공하면 그 사람에게 '비밀'을 공개하세요.</p>
+    {{#if tab.handout}}
+    <div class="mglg-sess-row" title="심연 엿보기: 그 사람이 아직 보지 못한 핸드아웃 1장을 무작위로 골라 비밀만 공개합니다. 개요는 공개하지 않고, 알림은 그 사람과 GM에게만 갑니다">
+      <span class="mglg-sess-who">심연 엿보기</span>
+      <select class="mglg-ho-abyss-user"><option value="">사람 선택</option>{{#each abyssUsers}}<option value="{{id}}">{{name}} · 남은 {{left}}장</option>{{/each}}</select>
+      <button type="button" class="mglg-ho-abyss mini">무작위 비밀 1장 공개</button>
+    </div>
+    {{/if}}
+    <p class="mglg-sess-hint">저널 폴더 '시나리오 / HO / INFO / ENEMY' 구조를 씁니다. 핸드아웃(HO)은 처음 배치하는 조사 대상, 정보(INFO)는 시나리오 중에 공개하는 정보 항목입니다. 사이드바에서 직접 만든 HO·INFO·ENEMY 폴더도 인식하고, 그 안의 저널은 그대로 취급합니다(비밀 없이 공개 정보만). 공개한 사람에게만 이름과 내용이 전달되고(저널 열람 권한), 공개하면 그 사람과 GM에게 채팅 알림이 갑니다. 공개 정보(개요)와 비밀은 따로 공개합니다. 공개 정보를 공개한 플레이어가 지정 특기로 조사해 성공하면 그 사람에게 '비밀'을 공개하세요. 비밀만 공개하면 그 사람에게는 이름과 비밀만 보입니다.</p>
   </section>
   </div>
   {{/if}}
@@ -53,12 +60,13 @@
   <h3 class="mglg-ho-group {{kind}}">{{label}}</h3>
   {{#each rows}}
   <section class="mglg-sess-box mglg-ho" data-id="{{id}}">
-    <h3 class="mglg-ho-head" title="펼치기/접기"><span class="mglg-ho-title"><i class="fas fa-chevron-{{#if open}}down{{else}}right{{/if}} mglg-ho-caret" aria-hidden="true"></i> {{name}}</span>{{#if @root.isGM}}<span class="mglg-ho-quick"><button type="button" class="mglg-ho-all mini {{#if pubAll}}on{{/if}}" data-kind="pub" title="모든 플레이어에게 공개 정보를 보이기/숨기기">공개 정보 전체 공개</button>{{#if hasSecret}}<button type="button" class="mglg-ho-all mini {{#if secAll}}on{{/if}}" data-kind="secret" title="모든 플레이어에게 비밀까지 공개/숨기기">비밀 전체 공개</button>{{/if}}</span>{{/if}}{{#if hasSecret}}<span class="mglg-ho-lock" title="비밀이 있는 핸드아웃"><i class="fas fa-lock" aria-hidden="true"></i></span>{{/if}}</h3>
+    <h3 class="mglg-ho-head" title="펼치기/접기"><span class="mglg-ho-title"><i class="fas fa-chevron-{{#if open}}down{{else}}right{{/if}} mglg-ho-caret" aria-hidden="true"></i> {{name}}</span>{{#if @root.isGM}}<span class="mglg-ho-quick"><button type="button" class="mglg-ho-all mini {{#if pubAll}}on{{/if}}" data-kind="pub" title="모든 플레이어에게 공개 정보를 보이기/숨기기">공개 정보 전체 공개</button>{{#if hasSecret}}<button type="button" class="mglg-ho-all mini {{#if secAll}}on{{/if}}" data-kind="secret" title="모든 플레이어에게 비밀을 공개/숨기기 (공개 정보는 따로)">비밀 전체 공개</button>{{/if}}</span>{{/if}}{{#if secretOnly}}<span class="mglg-ho-lock" title="개요 없이 비밀만 공개된 핸드아웃">비밀만</span>{{else}}{{#if hasSecret}}<span class="mglg-ho-lock" title="비밀이 있는 핸드아웃"><i class="fas fa-lock" aria-hidden="true"></i></span>{{/if}}{{/if}}</h3>
     {{#if open}}
     <div class="mglg-ho3-body">
       <div class="mglg-ho3-col">
         <div class="mglg-ho-label">공개 정보</div>
-        <div class="mglg-ho-body">{{{html}}}</div>
+        {{#if @root.isGM}}<div class="mglg-ho3-gmnote {{#unless pubWho}}none{{/unless}}">GM 화면 · {{#if pubWho}}공개된 사람: {{pubWho}}{{else}}아직 아무에게도 공개 안 됨{{/if}}</div>{{/if}}
+        {{#if pubShown}}<div class="mglg-ho-body">{{{html}}}</div>{{else}}<p class="mglg-ho3-lock"><i class="fas fa-lock" aria-hidden="true"></i> 개요는 공개되지 않았습니다</p>{{/if}}
         {{#if @root.isGM}}
         <div class="mglg-sess-gm">
           <div class="mglg-ho-targets">

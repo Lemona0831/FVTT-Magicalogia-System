@@ -8,7 +8,8 @@
  * 폴더는 세션 도우미에서 '새 시나리오'로 만들 수도 있고, 사이드바에서 직접 만든 'HO' / 'ENEMY' 폴더(이름 대소문자 무관)도 인식한다.
  * 폴더 안의 저널은 표시를 달지 않았어도 핸드아웃/에너미로 취급한다 (비밀 없는 공개 정보만).
  *
- *  - 핸드아웃 = 공개 정보 + 비밀. 공개 정보를 지정 특기로 조사해 성공하면 비밀이 드러난다.
+ *  - 핸드아웃 = 공개 정보(개요) + 비밀. 공개 정보를 지정 특기로 조사해 성공하면 비밀이 드러난다.
+ *    둘은 따로 공개·숨김한다 (심연 엿보기처럼 개요 없이 비밀만 보는 경우가 있다).
  *    공개 정보 = 저널 1개 (flags.magicalogia.handout: {secretId, talent}), 비밀 = 별도 저널 1개 (flags.magicalogia.handoutSecret).
  *  - 에너미 = 공개 정보만 있는 저널 1개 (flags.magicalogia.enemy).
  * 공개 여부는 저널의 열람 권한으로 사람별로 정하므로, 공개하지 않은 플레이어에게는 이름·내용이 서버에서부터 전달되지 않는다.
@@ -66,15 +67,46 @@ export function visibleItems(kind, as, actorId) {
     .sort((a, b) => (a.getFlag("magicalogia", "handoutAt") ?? 0) - (b.getFlag("magicalogia", "handoutAt") ?? 0) || a.sort - b.sort);
 }
 
+/** 비밀 저널 이름에서 핸드아웃 이름: "이름 (비밀)" → "이름" */
+export const secretTitle = (name) => String(name ?? "").replace(/\s*\(비밀\)\s*$/, "");
+
+/**
+ * 내가 볼 수 있는 핸드아웃 항목: 공개 정보 또는 비밀 중 하나라도 보이면 넣는다.
+ * 비밀만 공개된 사람에게는 공개 정보 저널이 오지 않을 수 있으므로, 부모가 없는 비밀 저널도 항목으로 만든다(이름은 비밀 저널에서).
+ * @returns {{id:string, name:string, j:JournalEntry|null, s:JournalEntry|undefined, pub:boolean, sec:boolean}[]}
+ */
+export function visibleEntries(kind, as, actorId) {
+  const cur = currentScenario(), all = Array.from(game.journal), byId = new Map(all.map((d) => [d.id, d]));
+  const inScn = (d) => !cur || scenarioOf(d) === cur;
+  const claimed = new Set(all.map((d) => info(d).secretId).filter(Boolean));
+  const out = [];
+  for (const j of all) {
+    if (kindOf(j) !== kind || !inScn(j)) continue;
+    const s = info(j).secretId ? byId.get(info(j).secretId) : undefined;
+    const pub = seen(j, as, actorId), sec = seen(s, as, actorId);
+    if (pub || sec) out.push({ id: j.id, name: j.name, j, s, pub, sec, at: j.getFlag("magicalogia", "handoutAt") ?? 0, sort: j.sort ?? 0 });
+  }
+  if (!(game.user.isGM && !as)) {   // GM 은 공개 정보가 모두 보이므로 부모 없는 비밀은 넣지 않는다
+    for (const s of all) {
+      if (!s.getFlag("magicalogia", "handoutSecret") || claimed.has(s.id) || (folderKind(s.folder) ?? "ho") !== kind || !inScn(s) || !seen(s, as, actorId)) continue;
+      out.push({ id: s.id, name: secretTitle(s.name), j: null, s, pub: false, sec: true, at: 0, sort: s.sort ?? 0 });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at || a.sort - b.sort).map(({ at, sort, ...e }) => e);
+}
+
 export async function journalHTML(j) {
   const html = j.pages.contents.filter((p) => p.type === "text").map((p) => p.text?.content ?? "").join("");
   return TextEditor.enrichHTML(html, { async: true });
 }
 
-async function rowFor(j, selId, as, actorId) {
-  const f = info(j), s0 = f.secretId ? game.journal.get(f.secretId) : undefined, s = seen(s0, as, actorId) ? s0 : undefined, on = selId instanceof Set ? selId.has(j.id) : j.id === selId;
-  const row = { id: j.id, name: j.name, hasSecret: !!f.secretId, talent: f.talent, on };
-  if (on) Object.assign(row, { html: await journalHTML(j), secretShown: !!s, secretHtml: s ? await journalHTML(s) : "", secretWho: game.user.isGM && !as ? whoSees(s) : "", gmNote: game.user.isGM && !as });
+async function rowFor(e, selId, as) {
+  const f = e.j ? info(e.j) : {}, on = selId instanceof Set ? selId.has(e.id) : e.id === selId, gm = game.user.isGM && !as;
+  const row = { id: e.id, name: e.name, hasSecret: !!(f.secretId || e.s), talent: f.talent, on, pubShown: e.pub, secretOnly: !e.pub };
+  if (on) Object.assign(row, {
+    html: e.pub ? await journalHTML(e.j) : "", secretShown: e.sec, secretHtml: e.sec ? await journalHTML(e.s) : "",
+    pubWho: gm ? whoSees(e.j) : "", secretWho: gm ? whoSees(e.s) : "", gmNote: gm
+  });
   return row;
 }
 
@@ -82,8 +114,8 @@ async function rowFor(j, selId, as, actorId) {
 export async function sheetRows(selId, as, actorId) {
   const out = [];
   for (const k of KINDS) {
-    const items = visibleItems(k.kind, as, actorId);
-    if (items.length) out.push({ kind: k.kind, label: k.label, rows: await Promise.all(items.map((j) => rowFor(j, selId, as, actorId))) });
+    const items = visibleEntries(k.kind, as, actorId);
+    if (items.length) out.push({ kind: k.kind, label: k.label, rows: await Promise.all(items.map((e) => rowFor(e, selId, as))) });
   }
   return out;
 }
@@ -159,34 +191,20 @@ function announce(j, kind, userIds) {
   });
 }
 
-/** 한 명에게 공개/숨김. kind: "pub"(공개 정보) | "secret"(비밀 — 공개 정보도 함께 열린다) */
+/** 한 명에게 공개/숨김. kind: "pub"(공개 정보) | "secret"(비밀). 둘은 서로 건드리지 않는다 */
 export async function setShown(j, kind, userId, on) {
   if (!game.user.isGM) return;
-  const lv = on ? OBS() : NONE();
-  if (kind === "secret") {
-    const s = secretOf(j); if (!s) return;
-    if (on && !isShown(j, game.users.get(userId))) await j.update({ [`ownership.${userId}`]: OBS() });
-    await s.update({ [`ownership.${userId}`]: lv });
-    if (on) announce(j, "비밀 공개", [userId]);
-  } else {
-    await j.update({ [`ownership.${userId}`]: lv });
-    if (!on) await secretOf(j)?.update({ [`ownership.${userId}`]: NONE() }); // 공개 정보를 숨기면 비밀도 함께 숨김
-    if (on) announce(j, "공개", [userId]);
-  }
+  const doc = kind === "secret" ? secretOf(j) : j; if (!doc) return;
+  await doc.update({ [`ownership.${userId}`]: on ? OBS() : NONE() });
+  if (on) announce(j, kind === "secret" ? "비밀 공개" : "공개", [userId]);
 }
 
 /** 입회 NPC 한 명에게 공개/숨김 (플레이어 권한은 건드리지 않고 저널 flag 만 바꾼다) */
 export async function setShownActor(j, kind, actorId, on) {
   if (!game.user.isGM) return;
-  const set = async (doc, add) => { const a = new Set(actorIdsOf(doc)); add ? a.add(actorId) : a.delete(actorId); await doc.setFlag("magicalogia", "shownActors", [...a]); };
-  if (kind === "secret") {
-    const s = secretOf(j); if (!s) return;
-    if (on) await set(j, true);
-    await set(s, on);
-  } else {
-    await set(j, on);
-    if (!on && secretOf(j)) await set(secretOf(j), false);
-  }
+  const doc = kind === "secret" ? secretOf(j) : j; if (!doc) return;
+  const a = new Set(actorIdsOf(doc)); on ? a.add(actorId) : a.delete(actorId);
+  await doc.setFlag("magicalogia", "shownActors", [...a]);
   if (on) ChatMessage.create({ content: `<div class="mglg-sess-chat"><b>${KINDS.find((k) => k.kind === kindOf(j))?.label ?? "핸드아웃"} ${kind === "secret" ? "비밀 공개" : "공개"}</b> · ${escapeHTML(j.name)}<br><span>→ ${escapeHTML(game.actors.get(actorId)?.name ?? "")} (NPC)</span></div>`, speaker: { alias: "세션" }, whisper: game.users.filter((u) => u.isGM).map((u) => u.id) });
 }
 
@@ -195,16 +213,27 @@ export async function setShownAll(j, kind, on) {
   if (!game.user.isGM) return;
   const lv = on ? OBS() : NONE();
   const players = game.users.filter((x) => !x.isGM);
-  const upd = (doc) => { const u = { "ownership.default": lv }; for (const p of players) u[`ownership.${p.id}`] = lv; return doc.update(u); };
-  if (kind === "secret") {
-    const s = secretOf(j); if (!s) return;
-    if (on) await upd(j);
-    await upd(s);
-  } else {
-    await upd(j);
-    if (!on && secretOf(j)) await upd(secretOf(j));
-  }
+  const doc = kind === "secret" ? secretOf(j) : j; if (!doc) return;
+  const u = { "ownership.default": lv }; for (const p of players) u[`ownership.${p.id}`] = lv;
+  await doc.update(u);
   if (on) announce(j, kind === "secret" ? "비밀 공개" : "공개", []);
+}
+
+/** 심연 엿보기 후보 중 하나를 고른다. pool 이 비면 null */
+export const pickRandom = (pool, rnd = Math.random) => (pool.length ? pool[Math.min(pool.length - 1, Math.floor(rnd() * pool.length))] : null);
+
+/** 심연 엿보기: 이 사람이 아직 비밀을 보지 못한, 지금 시나리오의 핸드아웃(HO) 1장을 골라 비밀만 공개한다.
+ *  알림은 그 사람과 GM 에게만 귓속말로. 고른 핸드아웃(없으면 null)을 돌려준다 */
+export function abyssPool(userId) {
+  const u = game.users.get(userId); if (!u) return [];
+  return visibleItems("ho").filter((j) => { const s = secretOf(j); return !!s && !isShown(s, u); });
+}
+export async function peekAbyss(userId, rnd = Math.random) {
+  if (!game.user.isGM) return null;
+  const j = pickRandom(abyssPool(userId), rnd); if (!j) return null;
+  await secretOf(j).update({ [`ownership.${userId}`]: OBS() });
+  announce(j, "비밀 공개 · 심연 엿보기", [userId]);
+  return j;
 }
 
 export async function removeHandout(j) {
