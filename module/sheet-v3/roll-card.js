@@ -45,9 +45,10 @@ function askModifier(title) {
  * @param {string}  [o.theme]   테마 이름
  * @param {number}  [o.modifier] 보정값을 이미 정했을 때 (묻지 않고 바로 적용)
  * @param {string}  [o.who]     카드 윗줄에 표시할 이름 (기본: 액터 이름)
+ * @param {string}  [o.basis]   목표치 근거 한 줄 (저항판정 등)
  * @param {Function} [o.beforeRoll] 보정값을 정한 뒤, 주사위를 굴리기 직전에 실행. false 를 돌려주면 굴리지 않는다
  */
-export async function rollTalentCard(actor, { title, target, ask = false, secret = false, debuff = false, realm = "", theme = "rulebook", modifier = null, who = null, beforeRoll = null }) {
+export async function rollTalentCard(actor, { title, target, ask = false, secret = false, debuff = false, realm = "", theme = "rulebook", modifier = null, who = null, basis = null, beforeRoll = null }) {
   let add = 0;
   if (modifier !== null && modifier !== undefined) {
     add = Number(modifier) || 0; // 호출한 쪽에서 이미 정한 보정값 (저항판정 등)
@@ -88,6 +89,7 @@ export async function rollTalentCard(actor, { title, target, ask = false, secret
     outcome,
     outcomeLabel,
     success,
+    basis,
     doublet: isDoublet ? game.i18n.localize(`MAGICALOGIA.${REALM_LABELS[dice[0] - 1]}`).replace(/^\s*\d+\.\s*/, "") : null
   });
 
@@ -97,7 +99,7 @@ export async function rollTalentCard(actor, { title, target, ask = false, secret
     speaker: ChatMessage.getSpeaker({ actor }),
     content,
     rolls: [roll],
-    flags: { magicalogia: { v3Roll: { title, target, total, outcome } } }
+    flags: { magicalogia: { v3Roll: { title, target, total, outcome, ...(basis ? { basis } : {}) } } }
   };
   ChatMessage.applyRollMode(chatData, secret ? "gmroll" : game.settings.get("core", "rollMode"));
   if (!game.dice3d) chatData.sound = CONFIG.sounds.dice;

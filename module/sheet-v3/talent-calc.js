@@ -118,3 +118,98 @@ export function resistTargets(o) {
   const wardTarget = (w != null && Number.isFinite(w) && o.wardRealm != null && Number(o.wardRealm) === o.realm) ? w : null;
   return { target, wardTarget };
 }
+
+/**
+ * 한 칸(from)에서 모든 칸까지의 거리 (상한 없음). computeTargets 와 같은 이동 규칙:
+ * 위아래 1, 옆 영역 2 (건너는 갭이 칠해져 있으면 1), overflowX 면 별·어둠이 gap[0] 으로 이어진다.
+ * @returns {number[][]} dist[영역][행]
+ */
+export function distancesFrom(fromRealm, fromRow, gap, overflowX = false) {
+  const dist = Array.from({ length: REALMS }, () => Array(ROWS).fill(Infinity));
+  dist[fromRealm][fromRow] = 0;
+  const queue = [{ x: fromRealm, y: fromRow }];
+  while (queue.length) {
+    const now = queue.shift();
+    for (const [ddx, ddy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+      let nx = now.x + ddx;
+      const ny = now.y + ddy;
+      if (overflowX && (nx < 0 || nx >= REALMS)) nx = nx < 0 ? REALMS - 1 : 0;
+      if (nx < 0 || nx >= REALMS || ny < 0 || ny >= ROWS) continue;
+      let m = ddx ? 2 : 1;
+      if (ddx) {
+        const wrap = (now.x === 0 && nx === REALMS - 1) || (now.x === REALMS - 1 && nx === 0);
+        if (wrap ? gapAt(gap, 0) : gapAt(gap, nx > now.x ? nx : now.x)) m = 1;
+      }
+      if (dist[nx][ny] > dist[now.x][now.y] + m) { dist[nx][ny] = dist[now.x][now.y] + m; queue.push({ x: nx, y: ny }); }
+    }
+  }
+  return dist;
+}
+
+/**
+ * 지정특기 칸에서 가장 가까운 습득 특기 (불운 칸 제외). 거리가 같으면 같은 영역, 그다음 표 순서가 앞인 것.
+ * @returns {{realm:number,row:number,dist:number}|null} 습득 특기가 없으면 null
+ */
+export function nearestLearned(table, gap, overflowX, realm, row) {
+  const d = distancesFrom(realm, row, gap, overflowX);   // 이동 비용은 방향에 상관없이 같다
+  let best = null;
+  for (let i = 0; i < REALMS; i++) for (let j = 0; j < ROWS; j++) {
+    const c = table?.[i]?.[j];
+    if (!c || !c.state || c.misfortune) continue;
+    const cand = { realm: i, row: j, dist: d[i][j] };
+    if (!best || cand.dist < best.dist || (cand.dist === best.dist && i === realm && best.realm !== realm)) best = cand;
+  }
+  return best;
+}
+
+/** 이 목표치·보정이면 6·6 스페셜로만 성공하는가 (합 12 가 필요) */
+export const specialOnly = (target, mod = 0) => target - (Number(mod) || 0) >= MAX_TARGET;
+
+const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
+
+/**
+ * 저항 목표치 근거 한 줄. resistTargets 와 같은 입력 + 이름 함수 + 보정 목록.
+ * @param {object} o resistTargets 입력
+ * @param {(realm:number,row:number)=>string} name 특기 이름
+ * @param {{label:string,value:number}[]} [mods] 보정 (0 은 빼고 보여 준다)
+ * @returns {{text:string, target:number, useWard:boolean, specialOnly:boolean}}
+ */
+export function resistBasis(o, name, mods = []) {
+  const { target, wardTarget } = resistTargets(o);
+  const N = (r, w) => `《${name(r, w)}》`;
+  const reach = (src, dist) => {
+    const d = Number.isFinite(dist) ? dist : null;
+    const where = src.realm === o.realm ? `같은 영역 ${d}칸` : `다른 영역 · 거리 ${d}`;
+    return `${where} → 목표치 ${target}${d != null && BASE_TARGET + d > MAX_TARGET ? " (상한)" : ""}`;
+  };
+  let text;
+  if (o.kind === "archetype") {
+    const dist = distancesFrom(o.symRealm, o.symRow, gapsForCuriosity(o.symRealm + 1), false)[o.realm][o.row];
+    text = dist === 0 ? `원형 특기 ${N(o.symRealm, o.symRow)} 그대로 → 목표치 ${target}`
+      : `원형 특기 ${N(o.symRealm, o.symRow)} → ${N(o.realm, o.row)} · ${reach({ realm: o.symRealm }, dist)}`;
+  } else {
+    const near = nearestLearned(o.table, o.gap, !!o.overflowX, o.realm, o.row);
+    text = !near ? `습득 특기 없음 → 목표치 ${target}`
+      : near.dist === 0 ? `습득 특기 ${N(near.realm, near.row)} → 목표치 ${target}`
+      : `가장 가까운 습득 특기 ${N(near.realm, near.row)}에서 ${reach(near, near.dist)}`;
+  }
+  const useWard = wardTarget != null && wardTarget < target;
+  const wardN = o.ward != null && o.ward !== "" && Number.isFinite(Number(o.ward)) ? Number(o.ward) : null;
+  if (wardTarget == null && wardN != null && o.wardRealm != null) text += ` · [워드 ${wardN}]는 다른 영역 주문이라 해당 없음`;
+  if (wardTarget != null) text += useWard ? ` · [워드 ${wardTarget}] → 목표치 ${wardTarget}` : ` · [워드 ${wardTarget}]는 더 높아 쓰지 않음`;
+  const final = useWard ? wardTarget : target;
+  const ms = mods.filter((m) => Number(m.value));
+  const mod = ms.reduce((a, m) => a + Number(m.value), 0);
+  if (ms.length) text += ` · ${ms.map((m) => `${m.label} ${signed(Number(m.value))}`).join(", ")}`;
+  const only = specialOnly(final, mod);
+  if (only) text += " · 6·6 스페셜로만 성공";
+  return { text, target: final, useWard, specialOnly: only };
+}
+
+/** 특기 이름 → {realm,row}. 공백은 무시한다. 없으면 null */
+export function findTalent(skill, name) {
+  const want = String(skill ?? "").replace(/\s+/g, "");
+  if (!want) return null;
+  for (let i = 0; i < REALMS; i++) for (let j = 0; j < ROWS; j++) if (String(name(i, j) ?? "").replace(/\s+/g, "") === want) return { realm: i, row: j };
+  return null;
+}

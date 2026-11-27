@@ -404,6 +404,7 @@
 .mglg-card-target { grid-column: 2; align-self: end; justify-self: end; margin-top: 12px; font-size: 0.92em; color: var(--sub); }
 .mglg-card-target b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .mglg-tcard .mglg-card-target { grid-column: 1 / -1; justify-self: start; margin-top: 8px; }
+.mglg-card-basis { margin-top: 8px; font-size: 0.92em; line-height: 1.5; color: var(--sub); word-break: keep-all; }
 .mglg-card-doublet { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 0.92em; color: var(--sub); }
 
 .mglg-card-col { margin-top: 8px; font-size: 0.92em; color: var(--sub); }
@@ -467,6 +468,7 @@
 .mglg-resist .mglg-resist-out { margin: 0; padding: 8px 12px; text-align: center; font-size: 14px; color: var(--ink);
   background: var(--box); border: 1px solid var(--line); border-top: 2px solid var(--acc); border-radius: var(--r-in); }
 .mglg-resist .mglg-resist-out b { font-family: var(--f-title); font-weight: var(--title-w); font-size: 26px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.mglg-resist .mglg-resist-out .basis { display: block; margin-top: 4px; font-size: 12px; line-height: 1.5; color: var(--sub); word-break: keep-all; }
 .mglg-resist [hidden] { display: none !important; }
 
 /* ---------- 세션 도우미 ---------- */
