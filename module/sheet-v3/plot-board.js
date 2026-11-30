@@ -177,7 +177,7 @@ export async function setDelegate(userId) {
   await relocatePlayers(sc);
 }
 /* ---------- 집단전: 플레이어 대표 자동 교대 ----------
- * 켜 두면 GM 의 '주사위 치우고 다음 라운드'(= 주사위 모두 치우기)를 라운드 경계로 삼아 순번의 다음 사람에게 대표를 넘긴다.
+ * 켜 두면 GM 이 '다음 라운드' 버튼을 누를 때 순번의 다음 사람에게 대표를 넘긴다. 주사위 치우기와는 따로다.
  * 순번·켜짐·라운드는 장면 플래그(v3DelegateOrder, v3Rotate, v3Round). 계산은 delegate-order.js. B(에너미) 쪽은 건드리지 않는다 */
 const playerIds = () => game.users.filter((u) => !u.isGM).map((u) => u.id);
 export function getRotation(sc = scene()) {
@@ -227,12 +227,6 @@ export async function advanceDelegate() {
   await sc.setFlag("magicalogia", "v3Round", round);
   await setDelegate(next);   // 기존 흐름 그대로 (놓인 주사위가 있으면 새 역할 구역으로 옮긴다)
   await announceDelegate(round, next);
-}
-
-/** GM 의 '주사위 모두 치우기': 주사위를 치우고, 자동 교대가 켜져 있으면 다음 라운드 대표로 넘긴다 */
-export async function nextRound() {
-  await clearDice();
-  await advanceDelegate();
 }
 
 /** 기존 구역 이름표를 플레이어/에너미 이름으로 갱신 */

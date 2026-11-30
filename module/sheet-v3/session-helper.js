@@ -1,7 +1,7 @@
 import { escapeHTML } from "./escape.js";
 import { TYPES, baseEffects, summon, selectedArchetypes, editEffects, removeArchetypes, effectsToString, parseEffects } from "./archetype.js";
 import { realmName, talentName, openResistDialog } from "./resist.js";
-import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice, revealAll, resolvePlot, observerAreas, assignObserver, getZones, getDelegate, setDelegate, myRole, getFirst, setFirst, relabelZones, SIDE, getRotation, setRotation, setRotationOrder, nextRound, canDelegate, delegateLabel } from "./plot-board.js";
+import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice, revealAll, resolvePlot, observerAreas, assignObserver, getZones, getDelegate, setDelegate, myRole, getFirst, setFirst, relabelZones, SIDE, getRotation, setRotation, setRotationOrder, advanceDelegate, canDelegate, delegateLabel } from "./plot-board.js";
 /**
  * 세션 도우미 (GM · PL 공용).
  *  - 장면 종류(드라마/전투/클라이맥스)와 현재 세계 법칙: GM 이 정하고 모두에게 동기화 (월드 설정 v3Session, 쓰기는 GM 만).
@@ -240,7 +240,8 @@ export class SessionHelper extends Application {
     html.find(".mglg-plot-unmake").on("click", gmOnly(async () => { await removeZones(); this.render(); }));
     html.find(".mglg-plot-reveal").on("click", gmOnly(() => revealAll()));
     html.find(".mglg-plot-resolve").on("click", gmOnly((ev) => resolvePlot(ev.currentTarget.dataset.side)));
-    html.find(".mglg-plot-clear").on("click", gmOnly(async () => { await nextRound(); this.render(); }));
+    html.find(".mglg-plot-clear").on("click", gmOnly(async () => { await clearDice(); this.render(); }));
+    html.find(".mglg-plot-next").on("click", gmOnly(async () => { await advanceDelegate(); this.render(); }));
     html.find(".mglg-plot-rotate").on("change", gmOnly(async (ev) => { await setRotation(ev.currentTarget.checked); this.render(); }));
     html.find(".mglg-rot-move").on("click", gmOnly(async (ev) => {
       const b = ev.currentTarget;

@@ -236,7 +236,8 @@
     <ol class="mglg-rot-list" aria-label="대표 순번">
       {{#each rotate.list}}<li class="{{#if cur}}on{{/if}}"><span class="mglg-rot-no">{{no}}</span><span class="mglg-rot-name">{{name}}{{#if cur}} · 지금 대표{{/if}}</span>{{#if note}}<span class="mglg-rot-note">{{note}}</span>{{/if}}<button type="button" class="mglg-rot-move mini" data-id="{{id}}" data-d="-1" title="순번 위로" aria-label="위로" {{#if first}}disabled{{/if}}><i class="fas fa-chevron-up" aria-hidden="true"></i></button><button type="button" class="mglg-rot-move mini" data-id="{{id}}" data-d="1" title="순번 아래로" aria-label="아래로" {{#if last}}disabled{{/if}}><i class="fas fa-chevron-down" aria-hidden="true"></i></button></li>{{/each}}
     </ol>
-    <p class="mglg-sess-hint">지금 {{rotate.round}}라운드. 아래 '주사위 치우고 다음 라운드'를 누르면 순번의 다음 사람이 대표가 되고 채팅에 알립니다. 위에서 대표를 직접 바꾸면 그 사람 다음부터 이어집니다.</p>
+    <div class="mglg-sess-row"><span class="mglg-sess-who">지금 {{rotate.round}}라운드</span><button type="button" class="mglg-plot-next" title="순번의 다음 사람을 대표로 정하고 채팅에 알립니다. 주사위는 치우지 않습니다">다음 라운드</button></div>
+    <p class="mglg-sess-hint">'다음 라운드'를 누르면 순번의 다음 사람이 대표가 되고 채팅에 알립니다. 주사위는 그대로 두므로 필요하면 아래 '주사위 모두 치우기'를 따로 누르세요. 위에서 대표를 직접 바꾸면 그 사람 다음부터 이어집니다.</p>
     {{/if}}
     {{#if observers.length}}
     <h3 style="margin-top:10px">입회 칸 배정</h3>
@@ -257,7 +258,7 @@
       <button type="button" class="mglg-plot-resolve" data-side="{{firstSide}}">선공 공격 비교 ({{firstName}})</button>
       <button type="button" class="mglg-plot-resolve" data-side="{{secondSide}}">후공 공격 비교 ({{secondName}})</button>
     </div>
-    <div class="mglg-sess-row"><button type="button" class="mglg-plot-clear">{{#if rotate.on}}주사위 치우고 다음 라운드{{else}}주사위 모두 치우기{{/if}}</button></div>
+    <div class="mglg-sess-row"><button type="button" class="mglg-plot-clear">주사위 모두 치우기</button></div>
   </section>
   </div>
   {{/if}}
