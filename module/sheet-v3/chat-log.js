@@ -82,7 +82,10 @@ export function classify(m) {
   const c = String(m.content ?? ""), f = m.flags ?? {}, csk = f["chat-sidekick"] ?? {};
   const who = String(m.alias ?? "").replace(/\s*\(PL\)$/, "");
   const base = { who, time: m.timestamp };
-  if (/class="csk-open-card"/.test(c)) return { ...base, kind: "scene", title: textOf(pick(c, "csk-open-title")) || who, sub: textOf(pick(c, "csk-open-sub")) };
+  if (/class="csk-open-card"/.test(c)) {
+    const sc = csk.scene ?? {};
+    return { ...base, kind: "scene", title: textOf(pick(c, "csk-open-title")) || who, sub: textOf(pick(c, "csk-open-sub")), master: !!sc.master, phase: sc.phase ?? null, cycle: Number(sc.cycle) || 0 };
+  }
   if (/class="csk-end-card"/.test(c)) return { ...base, kind: "end", text: textOf(c) };
   if (/class="mglg-card\b/.test(c)) return { ...base, kind: "roll", card: parseCard(c) };
   if (/class="mglg-plot"/.test(c)) return { ...base, kind: "plot", plot: parsePlot(c) };
@@ -112,6 +115,48 @@ export function group(entries) {
   return out;
 }
 
+/** 진행 단계 이름: 도입 / 메인 n사이클 / 클라이맥스. 모르면 null */
+export function phaseLabel(phase, cycle) {
+  if (phase === "intro") return "도입";
+  if (phase === "main") return `메인 ${Math.max(1, Number(cycle) || 1)}사이클`;
+  if (phase === "climax") return "클라이맥스";
+  return null;
+}
+/** 목차 항목 이름: "셰리의 장면 · 옥상". 부제에서 단계·순번·'…의 장면 안'은 뺀다 (소제목이 이미 말한다) */
+export function sceneLabel(e) {
+  const extra = String(e.sub ?? "").split(/\s*·\s*/).filter((x) => x && !/^(도입|클라이맥스|메인 \d+사이클|\d+번째 장면|.+의 장면 안)$/.test(x));
+  return [e.title, ...extra].filter(Boolean).join(" · ");
+}
+/**
+ * 로그 항목 → 목차 (순수 함수). 장면 열기 항목마다 앵커, 단계가 바뀌는 첫 장면 앞에 소제목.
+ * 단계가 없는 장면은 앞 소제목을 이어받고, 맨 앞이면 소제목 없는 묶음(label null)에 들어간다.
+ * @returns {{sections: {label:string|null, id:string|null, scenes:{id,label,time,idx}[], idx:number}[], anchors: Map<number,{scene:string, phase?:{id,label}}>}}
+ *  idx = items 안의 위치. 장면이 하나도 없으면 sections 는 빈 배열
+ */
+export function buildToc(items) {
+  const sections = [], anchors = new Map();
+  let cur = null, nScene = 0, nPhase = 0;
+  items.forEach((e, idx) => {
+    if (e.kind !== "scene") return;
+    const label = phaseLabel(e.phase, e.cycle);
+    const id = `sc-${++nScene}`, mark = { scene: id };
+    if (!cur || (label && label !== cur.label)) {
+      cur = { label: label ?? null, id: label ? `ph-${++nPhase}` : null, scenes: [], idx };
+      sections.push(cur);
+      if (label) mark.phase = { id: cur.id, label };
+    }
+    cur.scenes.push({ id, label: sceneLabel(e), time: e.time, idx });
+    anchors.set(idx, mark);
+  });
+  return { sections, anchors };
+}
+function tocHTML(sections) {
+  const E = escapeHTML;
+  return `<nav class="toc" aria-label="목차"><h2>목차</h2>` + sections.map((s) => `<section>`
+    + (s.label ? `<h3><a href="#${s.id}">${E(s.label)}</a></h3>` : "")
+    + `<ol>${s.scenes.map((c) => `<li><a href="#${c.id}">${E(c.label)}</a><span class="tm">${fmtTime(c.time)}</span></li>`).join("")}</ol></section>`).join("") + `</nav>`;
+}
+
 const fmtTime = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const fmtDate = (t) => { const d = new Date(t); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`; };
 
@@ -126,7 +171,7 @@ const PC_COLORS = ["#2f5f8f", "#8f3a5c", "#3a7550", "#8a5a24", "#5b4a8f", "#2f7a
 function entryHTML(e, pcs = new Map()) {
   const E = escapeHTML;
   switch (e.kind) {
-    case "scene": return `<h2 class="scene"><span class="t">${E(e.title)}</span>${e.sub ? `<span class="s">${E(e.sub)}</span>` : ""}<span class="tm">${fmtTime(e.time)}</span></h2>`;
+    case "scene": return `<h2 class="scene"${e.anchor ? ` id="${e.anchor}"` : ""}><span class="t">${E(e.title)}</span>${e.sub ? `<span class="s">${E(e.sub)}</span>` : ""}<span class="tm">${fmtTime(e.time)}</span></h2>`;
     case "end": return `<p class="end">${E(e.text)}</p>`;
     case "desc": return `<div class="desc">${e.parts.map((p) => `<p>${p}</p>`).join("")}</div>`;
     case "say": {
@@ -173,7 +218,19 @@ header h1 { margin: 0 0 4px; font: 600 26px/1.3 Hahmlet,"Batang",serif; }
 header p { margin: 0; color: var(--sub); font-size: 13px; }
 p { margin: 0; }
 h2.scene { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 40px 0 16px; padding: 12px 16px; background: var(--tint); border-left: 3px solid var(--ink); font: 600 19px/1.4 Hahmlet,"Batang",serif; break-after: avoid; }
-main > h2.scene ~ h2.scene { break-before: page; }
+main > h2.scene ~ h2.scene, main > h2.scene ~ h2.phase { break-before: page; }
+main > h2.phase + h2.scene { break-before: auto; }
+h2.phase { margin: 48px 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--ink); font: 600 23px/1.3 Hahmlet,"Batang",serif; break-after: avoid; }
+h2.phase + h2.scene { margin-top: 16px; }
+.toc { margin: 0 0 40px; }
+.toc h2 { margin: 0 0 12px; font: 600 17px/1.4 Hahmlet,"Batang",serif; }
+.toc section + section { margin-top: 12px; }
+.toc h3 { margin: 0 0 4px; font: 600 14px/1.5 "Gothic A1",sans-serif; }
+.toc ol { margin: 0; padding: 0 0 0 16px; list-style: none; }
+.toc li { display: flex; gap: 12px; font-size: 13px; line-height: 1.8; }
+.toc li .tm { margin-left: auto; color: var(--mute); font-variant-numeric: tabular-nums; }
+.toc a { color: inherit; text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
 h2.scene .s { color: var(--sub); font: 400 12px "Gothic A1",sans-serif; }
 h2.scene .tm { margin-left: auto; color: var(--mute); font: 400 12px "Gothic A1",sans-serif; font-variant-numeric: tabular-nums; }
 .end { margin: 12px 0 0; color: var(--mute); font-size: 12px; text-align: center; }
@@ -214,6 +271,7 @@ body.no-pl .pl, body.no-roll .roll, body.no-roll .note { display: none; }
   .bar { display: none; }
   .page { max-width: none; margin: 0; padding: 0; box-shadow: none; }
   .desc { font-size: 11pt; }
+  .toc { break-after: page; }
 }
 @media (max-width: 640px) {
   .page { margin: 0; padding: 24px 16px; }
@@ -231,6 +289,12 @@ export function buildLogHTML(messages, { title = "세션 로그", players = [], 
   const pcColor = new Map(pcs.map((n, i) => [n, PC_COLORS[i % PC_COLORS.length]]));
   const pub = messages.filter(isPublic);
   const items = group(pub.map(classify));
+  const toc = buildToc(items);
+  const body = items.map((e, i) => {
+    const a = toc.anchors.get(i);
+    const html = entryHTML(a ? { ...e, anchor: a.scene } : e, pcColor);
+    return a?.phase ? `<h2 class="phase" id="${a.phase.id}">${escapeHTML(a.phase.label)}</h2>\n${html}` : html;
+  });
   const t0 = pub[0]?.timestamp, t1 = pub.at(-1)?.timestamp;
   const when = t0 ? `${fmtDate(t0)} ${fmtTime(t0)} – ${fmtDate(t1) === fmtDate(t0) ? "" : `${fmtDate(t1)} `}${fmtTime(t1)}` : "";
   const E = escapeHTML;
@@ -242,7 +306,8 @@ export function buildLogHTML(messages, { title = "세션 로그", players = [], 
     + `<button type="button" id="print">PDF로 저장</button>`
     + (embedded ? `<button type="button" id="close" class="ghost" aria-label="닫기">닫기</button>` : "") + `</div>`
     + `<main class="page"><header><h1>${E(title)}</h1><p>${E(when)}${players.length ? ` · ${E(players.join(", "))}` : ""}</p></header>`
-    + (items.length ? items.map((e) => entryHTML(e, pcColor)).join("\n") : `<p class="note">공개된 메시지가 없습니다.</p>`)
+    + (toc.sections.length ? tocHTML(toc.sections) : "")
+    + (items.length ? body.join("\n") : `<p class="note">공개된 메시지가 없습니다.</p>`)
     + `</main><script>document.getElementById("print").onclick=()=>print();document.querySelectorAll("[data-hide]").forEach(c=>c.onchange=()=>document.body.classList.toggle(c.dataset.hide,!c.checked));</script></body></html>`;
 }
 
