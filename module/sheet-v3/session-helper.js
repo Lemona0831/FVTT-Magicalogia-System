@@ -16,6 +16,7 @@ import { moveInOrder } from "./delegate-order.js";
 import { ensureFonts } from "./fonts.js";
 import { applyPcTokens } from "./pc-status.js";
 import { openChatLog } from "./chat-log.js";
+import { scenarioActors } from "./shared-actor.js";
 import { loadBuiltin, tableOptions, rollConfigured, getSceneTables, activeSceneTable, parseSceneTables, sceneTableFromRollTable } from "./tables.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
 import { KINDS, visibleEntries, peekAbyss, abyssPool, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, parseBlocks, importBlocks, whoSees, setShown, setShownAll, setShownActor, isShownActor, attendants, removeHandout, hoIsOpen } from "./handout.js";
@@ -76,14 +77,13 @@ function placeTargets() {
   return out;
 }
 
-/** 지금 시나리오 폴더(저널 시나리오와 같은 이름의 액터 폴더, 하위 폴더 포함) 안의 NPC. 시나리오가 없거나 같은 이름의 액터 폴더가 없으면 플레이어가 소유하지 않은 액터 전부 */
+/** 지금 시나리오의 NPC (입회 NPC·이미지 보여주기 목록 공용): 저널 시나리오와 같은 이름의 액터 폴더(하위 포함) 안만.
+ *  시나리오가 없으면 플레이어가 소유하지 않은 액터 전부. 공용 액터는 늘 뺀다 (shared-actor.js 의 scenarioActors) */
 function scenarioNpcs() {
-  const base = game.actors.filter((a) => a.img && !a.getFlag("magicalogia", "plotDiceActor") && !game.users.some((u) => !u.isGM && a.testUserPermission(u, "OWNER")));
-  const name = game.folders.get(currentScenario())?.name?.trim().toLowerCase();
-  if (!name) return base;
-  const inScn = (a) => { for (let f = a.folder; f; f = f.folder) if (f.name.trim().toLowerCase() === name) return true; return false; };
-  const hit = base.filter(inScn);
-  return hit.length ? hit : base;
+  return scenarioActors(game.actors.contents, {
+    scenarioName: currentScenario() ? game.folders.get(currentScenario())?.name ?? "" : "",
+    playerOwned: (a) => game.users.some((u) => !u.isGM && a.testUserPermission(u, "OWNER"))
+  }).sort((a, b) => a.name.localeCompare(b.name, "ko"));
 }
 
 export class SessionHelper extends Application {
@@ -167,8 +167,16 @@ export class SessionHelper extends Application {
       wordRule: wordRuleOn(),
       npcs: this._attendNpcs().map((a) => ({ id: a.id, name: a.name })),
       abyssUsers: game.user.isGM && tab === "handout" ? game.users.filter((u) => !u.isGM).map((u) => ({ id: u.id, name: u.character ? `${u.character.name} (${u.name})` : u.name, left: abyssPool(u.id).length })) : [],
-      imgOpts: game.user.isGM && (tab === "handout" || tab === "info" || tab === "enemy") ? scenarioNpcs().map((a) => ({ id: a.id, name: a.name })).sort((a, b) => a.name.localeCompare(b.name, "ko")) : [],
-      npcOpts: game.user.isGM && (tab === "handout" || tab === "info" || tab === "enemy") ? game.actors.filter((a) => !attendants().includes(a.id) && !game.users.some((u) => !u.isGM && a.testUserPermission(u, "OWNER"))).map((a) => ({ id: a.id, name: a.name })).sort((a, b) => a.name.localeCompare(b.name, "ko")) : [],
+      ...(() => {
+        if (!game.user.isGM || !(tab === "handout" || tab === "info" || tab === "enemy")) return { imgOpts: [], npcOpts: [], npcEmpty: "" };
+        const all = scenarioNpcs(), att = attendants();
+        const empty = currentScenario() ? "이 시나리오 액터 폴더에 NPC가 없습니다" : "NPC가 없습니다";
+        return {
+          imgOpts: all.filter((a) => a.img).map((a) => ({ id: a.id, name: a.name })),
+          npcOpts: all.filter((a) => !att.includes(a.id)).map((a) => ({ id: a.id, name: a.name })),
+          npcEmpty: all.length ? "" : empty
+        };
+      })(),
       skills: tab === "arch" ? Array.from({ length: 6 }, (_, r) => ({ realm: realmName(r), items: Array.from({ length: 11 }, (_, row) => ({ no: row + 2, name: talentName(r, row) })) })) : [],
       types: tab === "arch" ? await Promise.all(TYPES.map(async (t) => ({ name: t.name, base: effectsToString(parseEffects(await baseEffects(t.name))) }))) : [],
       zones: placeTargets(), myRole: myRole(), firstA: getFirst() === "A", firstB: getFirst() === "B", firstSide: getFirst(), secondSide: getFirst() === "A" ? "B" : "A", firstName: SIDE[getFirst()], secondName: SIDE[getFirst() === "A" ? "B" : "A"], delegates: game.users.filter((u) => !u.isGM).map((u) => ({ id: u.id, name: u.name, sel: u.id === getDelegate() })), faces: [1, 2, 3, 4, 5, 6], hasZones: hasZones(),

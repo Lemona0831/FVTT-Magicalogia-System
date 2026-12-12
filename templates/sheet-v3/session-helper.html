@@ -29,14 +29,14 @@
       {{#each npcs}}<span class="mglg-npc-chip">{{name}} <button type="button" class="mglg-ho-npc-img mini" data-actor="{{id}}" title="이 NPC 이미지를 모든 플레이어에게 크게 보여줍니다" aria-label="이미지 보여주기"><i class="fas fa-image" aria-hidden="true"></i></button><button type="button" class="mglg-ho-npc-del mini" data-actor="{{id}}" title="입회에서 뺍니다">×</button></span>{{/each}}
       <select class="mglg-ho-npc-add" title="플레이어 쪽에 입회한 NPC. 추가하면 공개 대상 버튼에 나타나고, 그 NPC 시트의 핸드아웃 탭에 공개한 것이 보입니다">
         <option value="">+ NPC 추가</option>
-        {{#each npcOpts}}<option value="{{id}}">{{name}}</option>{{/each}}
+        {{#each npcOpts}}<option value="{{id}}">{{name}}</option>{{else}}<option value="" disabled>{{#if npcEmpty}}{{npcEmpty}}{{else}}더 추가할 NPC가 없습니다{{/if}}</option>{{/each}}
       </select>
     </div>
     <div class="mglg-sess-row">
       <span class="mglg-sess-who">이미지 보여주기</span>
       <select class="mglg-ho-img-pick" title="고른 NPC의 이미지를 모든 플레이어 화면에 크게 띄웁니다">
         <option value="">NPC 선택</option>
-        {{#each imgOpts}}<option value="{{id}}">{{name}}</option>{{/each}}
+        {{#each imgOpts}}<option value="{{id}}">{{name}}</option>{{else}}<option value="" disabled>{{#if npcEmpty}}{{npcEmpty}}{{else}}이미지가 있는 NPC가 없습니다{{/if}}</option>{{/each}}
       </select>
     </div>
     <div class="mglg-sess-row">
