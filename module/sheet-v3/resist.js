@@ -24,23 +24,26 @@ export const talentName = (realm, row) => label(`MAGICALOGIA.${REALM_KEYS[realm]
 const realmOptions = (sel) => REALM_KEYS.map((_, i) => `<option value="${i}" ${i === sel ? "selected" : ""}>${esc(realmName(i))}</option>`).join("");
 const talentOptions = (realm, sel) => Array.from({ length: 11 }, (_, r) => `<option value="${r}" ${r === sel ? "selected" : ""}>${r + 2} · ${esc(talentName(realm, r))}</option>`).join("");
 
+/** 원형 토큰 문서 → {name, realm, row, ward, cast}. 특기를 특기표에서 못 찾으면 null */
+function archInfo(d) {
+  const a = d.getFlag("magicalogia", "archetype") ?? {};
+  const at = findTalent(a.skill, talentName);
+  const w = Number(a.effects?.word);
+  return at ? { name: d.name, ...at, ward: w > 0 ? w : null, cast: Number(a.effects?.cast) > 0 } : null;
+}
+/** 현재 장면에서 이 액터의 소유 사용자가 부른(사역하는) 원형들 */
+export function ownedArchetypes(actor) {
+  const owners = game.users.filter((u) => !u.isGM && actor.testUserPermission(u, "OWNER")).map((u) => u.id);
+  if (!owners.length) owners.push(game.user.id);
+  return (canvas?.scene?.tokens ?? []).filter((t) => owners.includes(t.getFlag("magicalogia", "archetype")?.owner)).map(archInfo).filter(Boolean);
+}
 /**
  * 저항 창에 미리 채울 원형들: 컨트롤 중인 원형 토큰, 없으면 현재 장면에서 이 액터의 소유 사용자가 부른 원형.
- * @returns {{name:string, realm:number, row:number, ward:number|null}[]} 특기를 특기표에서 찾은 것만
+ * @returns {{name:string, realm:number, row:number, ward:number|null, cast:boolean}[]} 특기를 특기표에서 찾은 것만
  */
 function archetypeChoices(actor) {
-  let docs = selectedArchetypes();
-  if (!docs.length) {
-    const owners = game.users.filter((u) => !u.isGM && actor.testUserPermission(u, "OWNER")).map((u) => u.id);
-    if (!owners.length) owners.push(game.user.id);
-    docs = (canvas.scene?.tokens ?? []).filter((t) => owners.includes(t.getFlag("magicalogia", "archetype")?.owner));
-  }
-  return docs.map((d) => {
-    const a = d.getFlag("magicalogia", "archetype") ?? {};
-    const at = findTalent(a.skill, talentName);
-    const w = Number(a.effects?.word);
-    return at ? { name: d.name, ...at, ward: w > 0 ? w : null } : null;
-  }).filter(Boolean);
+  const docs = selectedArchetypes();
+  return docs.length ? docs.map(archInfo).filter(Boolean) : ownedArchetypes(actor);
 }
 
 /** @param {Actor} actor 판정하는 캐릭터(시트의 주인) @param {string} theme */

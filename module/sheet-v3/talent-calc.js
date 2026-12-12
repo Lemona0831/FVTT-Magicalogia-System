@@ -213,3 +213,19 @@ export function findTalent(skill, name) {
   for (let i = 0; i < REALMS; i++) for (let j = 0; j < ROWS; j++) if (String(name(i, j) ?? "").replace(/\s+/g, "") === want) return { realm: i, row: j };
   return null;
 }
+
+/**
+ * 【캐스트】 두 번째 효과 (룰북): 소환·주문 타입 마법의 지정특기가 그 원형의 영역에 속하면 판정에 자동으로 성공할 수 있다.
+ * 주사위를 굴리지 않으므로 마소·펌블·스페셜은 생기지 않는다. 드라마 장면에서도 쓸 수 있다.
+ * @param {string} spellType 마법 타입 ("소환" | "주문" | "장비" …)
+ * @param {number} realm     지정특기의 영역 0..5
+ * @param {{name:string, realm:number, cast:boolean}[]} archs 사역 중인 원형
+ * @returns 자동 성공에 쓸 수 있는 원형들
+ */
+export function castCandidates(spellType, realm, archs) {
+  const t = String(spellType ?? "").trim();
+  if (t !== "소환" && t !== "주문") return [];
+  const r = Number(realm);
+  if (!Number.isInteger(r) || r < 0 || r >= REALMS) return [];
+  return (archs ?? []).filter((a) => a?.cast && Number(a.realm) === r);
+}

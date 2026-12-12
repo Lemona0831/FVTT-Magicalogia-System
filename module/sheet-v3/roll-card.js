@@ -34,6 +34,25 @@ function askModifier(title) {
 }
 
 /**
+ * 【캐스트】로 판정에 자동 성공했다고 선언하는 카드. 주사위를 굴리지 않으므로 마소(더블릿)·펌블·스페셜이 없다.
+ * @param {Actor} actor
+ * @param {{title:string, realm?:string, theme?:string, who?:string, basis?:string}} o
+ */
+export async function postCastCard(actor, { title, realm = "", theme = "rulebook", who = null, basis = "" }) {
+  const content = await renderTemplate("systems/magicalogia/templates/sheet-v3/roll-card.html", {
+    theme, cast: true,
+    realmIdx: (realm !== "" && Number(realm) >= 0 && Number(realm) < 6) ? Number(realm) : "x",
+    actorName: who ?? actor?.name ?? "", title, formula: "【캐스트】", target: "—",
+    dice: [], total: "", modifiers: [], outcome: "success",
+    outcomeLabel: game.i18n.localize("MAGICALOGIA.Success"), success: true, basis, doublet: null
+  });
+  return ChatMessage.create({
+    user: game.user.id, speaker: ChatMessage.getSpeaker({ actor }), content,
+    flags: { magicalogia: { v3Roll: { title, target: null, total: null, outcome: "success", cast: true, ...(basis ? { basis } : {}) } } }
+  });
+}
+
+/**
  * @param {Actor} actor
  * @param {object} o
  * @param {string} o.title      카드 제목 (특기 이름)

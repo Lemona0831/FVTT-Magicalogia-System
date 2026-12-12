@@ -7,13 +7,13 @@ import { toggleTrueLook } from "./true-look.js";
 import { autogrow, fit } from "./autogrow.js";
 import { ensureFonts } from "./fonts.js";
 import { postSpellCard, spellReading, wordRuleOn, wordCount, WORD_MAX } from "./spell-card.js";
-import { rollTalentCard } from "./roll-card.js";
+import { rollTalentCard, postCastCard } from "./roll-card.js";
 import { rollRandomTalent, variableRoll, scopeOptions, scopeRealms } from "./variable-roll.js";
 import { loadCreeds, careerCreedText, agencyNoteText } from "./creeds.js";
 import { tableOptions, rollConfigured, loadBuiltin } from "./tables.js";
 import { FATE_ATTRS, BURDEN_KINDS, RELATION_MAX, FATE_MAX, fatePowers, dutyLine, replaceDutyLine, addDutyLine } from "./fate.js";
-import { openResistDialog } from "./resist.js";
-import { computeTargets, realmDebuff, gapsForCuriosity, stripRealmNumber, REALMS, ROWS } from "./talent-calc.js";
+import { openResistDialog, ownedArchetypes } from "./resist.js";
+import { computeTargets, realmDebuff, gapsForCuriosity, stripRealmNumber, castCandidates, REALMS, ROWS } from "./talent-calc.js";
 
 const REALM_KEYS = ["A", "B", "C", "D", "E", "F"];
 const STATUS_KEYS = [
@@ -552,10 +552,36 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       });
       cell = cells.find((c) => c.title === pick); if (!cell) return;
     }
+    // 【캐스트】(룰북): 소환·주문 타입이고 지정특기가 사역 중인 【캐스트】 원형의 영역이면 판정에 자동 성공할 수 있다 (드라마 장면에서도)
+    const casters = castCandidates(type0, Number(cell.realm), ownedArchetypes(this.actor));
+    if (casters.length) {
+      const how = await this._pickCast(item, cell, casters);
+      if (how === null) return;
+      if (how !== "roll") {
+        const a = casters[Number(how)] ?? casters[0];
+        if ((await commit()) === false) return;
+        const realmName = stripRealmNumber(talentLabel(`MAGICALOGIA.${REALM_KEYS[Number(cell.realm)]}1`));
+        await postCastCard(this.actor, {
+          title: `${item.name} · ${cell.title}`, realm: cell.realm ?? "", theme: resolveTheme(), who: `${this.actor.name} · ${a.name}`,
+          basis: `「${a.name}」의 【캐스트】 · 《${cell.title}》는 ${realmName} 영역 → 판정 자동 성공 (마소·펌블·스페셜 없음)`
+        });
+        return postSpellCard(this.actor, item, null, wordNote);
+      }
+    }
     // 보정값 창까지 닫지 않고 넘어오면 굴리기 직전에 확정한다. 취소했거나 마소가 모자라면 굴리지도, 카드를 올리지도 않는다
     const msg = await rollTalentCard(this.actor, { title: `${item.name} · ${cell.title}`, target: Number(cell.target), ask: ask && !wordMod, modifier: wordMod || null, secret: ev.altKey, debuff: cell.debuff === "true", realm: cell.realm ?? "", theme: resolveTheme(), beforeRoll: commit });
     if (!msg) return;
     return postSpellCard(this.actor, item, null, wordNote); // 굴린 뒤 마법의 정보(타입·지정특기·목표·코스트)와 효과를 채팅에 올린다
+  }
+
+  /** 【캐스트】 쓸지 묻기: 원형 번호(문자열) | "roll"(그냥 굴린다) | null(닫음) */
+  async _pickCast(item, cell, casters) {
+    const opts = casters.map((a, i) => `<label class="r"><input type="radio" name="how" value="${i}"${i === 0 ? " checked" : ""}> 「${escapeHTML(a.name)}」의 【캐스트】로 자동 성공</label>`).join("");
+    return Dialog.prompt({
+      title: `${item.name} — 【캐스트】`, rejectClose: false, label: "확인",
+      content: `<form class="mglg-resist"><p>지정특기 《${escapeHTML(cell.title)}》가 사역 중인 원형의 영역에 있어 【캐스트】로 판정에 자동 성공할 수 있습니다. 주사위를 굴리지 않으므로 마소·펌블·스페셜은 생기지 않습니다.</p>${opts}<label class="r"><input type="radio" name="how" value="roll"> 그냥 주사위를 굴린다 (목표 ${escapeHTML(cell.target)})</label></form>`,
+      callback: (h) => String(h.find("[name=how]:checked").val() ?? "roll")
+    });
   }
 
   /** 혼의 특기 (룰북 5.06): 주사위를 굴리기 전에 마력 1 감소. 일시적 마력이 있으면 그쪽부터 줄어든다 (1.10.01) */
