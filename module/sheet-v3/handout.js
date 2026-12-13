@@ -338,8 +338,50 @@ export function editHandoutText(doc) {
   }, { width: 600 }).render(true);
 }
 
-/** 시나리오 텍스트에서 '●정보 「제목」' / '●HO「제목」' 블록을 뽑는다. 【비밀】 줄 아래는 비밀, '※이 정보에 【비밀】은 없다' 줄은 버린다. ―――·◆·★·다음 ● 에서 블록이 끝난다 */
+const SIDE_FRONT = /^\s*\[\s*핸드아웃\s*앞면\s*\]\s*$/;
+const SIDE_BACK = /^\s*\[\s*핸드아웃\s*뒷면\s*(\d*)\s*\]\s*$/;
+const trimBlock = (a) => a.join("\n").replace(/^\s+|\s+$/g, "").replace(/\n{3,}/g, "\n\n");
+
+/**
+ * '[핸드아웃 앞면]' / '[핸드아웃 뒷면]' 형식. 제목은 [핸드아웃 앞면] 바로 위의 빈 줄 아닌 줄이고,
+ * 앞면 아래는 공개 정보, 뒷면 아래는 비밀이다. '[핸드아웃 뒷면 1]' '[핸드아웃 뒷면 2]'처럼 여럿이면 '비밀 1' '비밀 2' 소제목으로 이어 붙인다.
+ * 제목 끝의 '(권장: …)'는 공개 정보 첫 줄로 옮긴다. 블록 사이의 메모(※ …)는 앞 블록에 남는다. 종류는 모두 핸드아웃
+ */
+function parseSides(lines) {
+  const heads = [];
+  lines.forEach((l, i) => {
+    if (!SIDE_FRONT.test(l)) return;
+    let t = i - 1;
+    while (t >= 0 && !lines[t].trim()) t--;
+    heads.push({ front: i, title: t });
+  });
+  return heads.map((h, n) => {
+    const end = n + 1 < heads.length ? heads[n + 1].title : lines.length;
+    const pubL = [], secs = [];
+    let cur = pubL;
+    for (const l of lines.slice(h.front + 1, Math.max(h.front + 1, end))) {
+      const b = l.match(SIDE_BACK);
+      if (b) { secs.push({ no: b[1], lines: [] }); cur = secs[secs.length - 1].lines; continue; }
+      cur.push(l);
+    }
+    let title = h.title >= 0 ? lines[h.title].trim() : "";
+    const rec = title.match(/^(.*?)\s*[(（]\s*(권장\s*[:：].*?)\s*[)）]\s*$/);
+    let pub = trimBlock(pubL);
+    if (rec && rec[1]) { title = rec[1]; pub = pub ? `${rec[2]}\n\n${pub}` : rec[2]; }
+    const many = secs.length > 1;
+    const secret = secs.map((s, i) => {
+      const body = trimBlock(s.lines);
+      return many ? `비밀 ${s.no || i + 1}\n\n${body}` : body;
+    }).filter(Boolean).join("\n\n");
+    return { kind: "ho", title, pub, secret };
+  });
+}
+
+/** 시나리오 텍스트에서 '●정보 「제목」' / '●HO「제목」' 블록을 뽑는다. 【비밀】 줄 아래는 비밀, '※이 정보에 【비밀】은 없다' 줄은 버린다. ―――·◆·★·다음 ● 에서 블록이 끝난다.
+ *  '[핸드아웃 앞면]' 줄이 있으면 앞면/뒷면 형식으로 읽는다 (parseSides) */
 export function parseBlocks(text) {
+  const all = String(text ?? "").replace(/\r\n?/g, "\n").split("\n");
+  if (all.some((l) => SIDE_FRONT.test(l))) return parseSides(all);
   const out = [];
   let cur = null;
   const flush = () => {

@@ -299,13 +299,13 @@ export class SessionHelper extends Application {
     html.find(".mglg-ho-import").on("click", gmOnly(async () => {
       const text = await Dialog.prompt({
         title: "시나리오 텍스트로 가져오기", rejectClose: false, label: "가져오기",
-        content: `<form><div class="form-group"><label>붙여넣기</label><textarea name="t" rows="14" style="width:100%" placeholder="●정보 「제목」 … / ●HO「제목」 … 형식의 시나리오 텍스트"></textarea></div>
-          <p class="notes">'●정보 「제목」'은 정보로, '●HO「제목」'은 핸드아웃으로 만듭니다. 【비밀】 줄 아래는 비밀, ―――·◆·★ 줄에서 한 항목이 끝납니다. 지금 시나리오의 폴더에 저널이 만들어지며, 공개하기 전에는 GM 만 볼 수 있습니다.</p></form>`,
+        content: `<form><div class="form-group"><label>붙여넣기</label><textarea name="t" rows="14" style="width:100%" placeholder="●정보 「제목」 … / ●HO「제목」 … 또는 [핸드아웃 앞면] / [핸드아웃 뒷면] 형식의 시나리오 텍스트"></textarea></div>
+          <p class="notes">'●정보 「제목」'은 정보로, '●HO「제목」'은 핸드아웃으로 만듭니다. 【비밀】 줄 아래는 비밀, ―――·◆·★ 줄에서 한 항목이 끝납니다. '[핸드아웃 앞면]' / '[핸드아웃 뒷면]' 형식도 받습니다. 앞면 바로 위 줄이 제목, 앞면 아래가 공개 정보, 뒷면 아래가 비밀이며, '뒷면 1' '뒷면 2'처럼 여럿이면 한 비밀에 이어 붙입니다. 지금 시나리오의 폴더에 저널이 만들어지며, 공개하기 전에는 GM 만 볼 수 있습니다.</p></form>`,
         callback: (h) => String(h.find("[name=t]").val() ?? "")
       });
       if (!text) return;
       const found = parseBlocks(text);
-      if (!found.length) return ui.notifications.warn("가져올 항목('●정보 「제목」' 또는 '●HO「제목」')을 찾지 못했습니다.");
+      if (!found.length) return ui.notifications.warn("가져올 항목('●정보 「제목」', '●HO「제목」' 또는 '[핸드아웃 앞면]')을 찾지 못했습니다.");
       const ok = await Dialog.confirm({ title: "가져오기 확인", content: `<p>${found.length}개를 만듭니다:</p><ul>${found.map((b) => `<li>${b.kind === "info" ? "정보" : "핸드아웃"} · ${escapeHTML(b.title)}${b.secret ? " (비밀 있음)" : ""}</li>`).join("")}</ul>` });
       if (!ok) return;
       const n = await importBlocks(text, currentScenario());
