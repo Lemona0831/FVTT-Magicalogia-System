@@ -208,6 +208,12 @@ export async function setShownActor(j, kind, actorId, on) {
   if (on) ChatMessage.create({ content: `<div class="mglg-sess-chat"><b>${KINDS.find((k) => k.kind === kindOf(j))?.label ?? "핸드아웃"} ${kind === "secret" ? "비밀 공개" : "공개"}</b> · ${escapeHTML(j.name)}<br><span>→ ${escapeHTML(game.actors.get(actorId)?.name ?? "")} (NPC)</span></div>`, speaker: { alias: "세션" }, whisper: game.users.filter((u) => u.isGM).map((u) => u.id) });
 }
 
+/** 공개 칩에 쓸 이름: 캐릭터 이름을 크게, 플레이어 이름은 작게. 캐릭터가 없으면 사용자 이름만 */
+export const chipName = (u) => (u?.character?.name ? { main: u.character.name, sub: u.name } : { main: u?.name ?? "", sub: "" });
+
+/** 카드 상태 한 줄: '공개: 없음' / '공개: 셰리, 토와' / '공개: 모두' */
+export const revealStatus = (all, names) => `공개: ${all ? "모두" : (names ?? []).filter(Boolean).join(", ") || "없음"}`;
+
 /** 모두에게 공개/숨김 */
 export async function setShownAll(j, kind, on) {
   if (!game.user.isGM) return;

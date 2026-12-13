@@ -1,0 +1,51 @@
+/* 세션 도우미 핸드아웃 카드 (.mglg-hoc). session-helper.js 가 ?v=HO_CARD_CSS_V 를 붙여 불러온다 — 고치면 판 번호를 올린다
+   좁은 창: 개요 → 비밀 위아래. 카드 폭 640px 이상: 두 칸 */
+.mglg-sess .mglg-hoc { container-type: inline-size; }
+.mglg-sess .mglg-hoc .mglg-ho-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.mglg-sess .mglg-hoc .mglg-ho-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.mglg-sess .mglg-hoc .mglg-ho-quick { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+
+.mglg-sess .mglg-hoc-body { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; text-align: left; }
+@container (min-width: 640px) {
+  .mglg-sess .mglg-hoc-body { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+}
+.mglg-sess .mglg-hoc-part { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.mglg-sess .mglg-hoc-part.sec { padding: 12px; border-radius: 8px; background: color-mix(in srgb, var(--acc) 7%, transparent) !important; border: 1px solid color-mix(in srgb, var(--acc) 22%, transparent); }
+
+/* 머리: 이름 · (조사 특기) · 상태 한 줄 */
+.mglg-sess .mglg-hoc-cap { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.mglg-sess .mglg-hoc-name { font-size: 13px; font-weight: 500; }
+.mglg-sess .mglg-hoc-part.sec .mglg-hoc-name i { font-size: 11px; color: var(--acc) !important; margin-right: 2px; }
+.mglg-sess .mglg-hoc-talent { font-size: 12px; color: var(--sub) !important; }
+.mglg-sess .mglg-hoc-status { margin-left: auto; font-size: 12px; color: var(--sub) !important; font-variant-numeric: tabular-nums; }
+.mglg-sess .mglg-hoc-status.none { opacity: .8; }
+
+/* 본문: 읽기 편한 줄 간격과 문단 간격 */
+.mglg-sess .mglg-hoc .mglg-hoc-text { margin: 0; font-size: 15px; line-height: 1.7; }
+.mglg-sess .mglg-hoc .mglg-hoc-text p { margin: 0 0 .8em; }
+.mglg-sess .mglg-hoc .mglg-hoc-text p:last-child { margin-bottom: 0; }
+.mglg-sess .mglg-hoc .mglg-ho3-lock { margin: 0; font-size: 13px; }
+
+/* 공개 대상 칩: 아래쪽에 따로, 본문과 선으로 나눈다 */
+.mglg-sess .mglg-hoc-ctl { display: flex; align-items: flex-start; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.mglg-sess .mglg-hoc-chips { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.mglg-sess .mglg-hoc-sep { width: 1px; height: 16px; margin: 0 4px; background: var(--line); }
+.mglg-sess button.mglg-hoc-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 999px; background: transparent !important; border: 1px solid var(--line) !important; font-weight: 400; }
+.mglg-sess button.mglg-hoc-chip i { font-size: 10px; width: 10px; text-align: center; color: var(--sub) !important; }
+.mglg-sess button.mglg-hoc-chip b { font-weight: 500; }
+.mglg-sess button.mglg-hoc-chip small { font-size: 11px; color: var(--sub) !important; }
+.mglg-sess button.mglg-hoc-chip.npc { border-style: dashed !important; }
+.mglg-sess button.mglg-hoc-chip.on { background: var(--acc) !important; border-color: var(--acc) !important; }
+.mglg-sess button.mglg-hoc-chip.on i, .mglg-sess button.mglg-hoc-chip.on small { color: var(--acc-ink) !important; }
+.mglg-sess button.mglg-hoc-chip.on small { opacity: .8; }
+.mglg-sess button.mglg-hoc-chip:focus-visible, .mglg-sess button.mglg-hoc-edit:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.mglg-sess button.mglg-hoc-edit { flex: 0 0 auto; background: transparent !important; color: var(--sub) !important; }
+.mglg-sess button.mglg-hoc-edit i { font-size: 10px; color: var(--sub) !important; }
+
+/* 아래: 주인 PC · 삭제 */
+.mglg-sess .mglg-hoc-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+.mglg-sess .mglg-hoc-owner { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sub) !important; }
+.mglg-sess .mglg-hoc-owner select { height: 24px !important; min-width: 120px; max-width: 220px; font-size: 12px; }
+.mglg-sess button.mglg-hoc-chip.npc::before { content: none; }
+.mglg-sess button.mglg-hoc-chip.npc b::after { content: " NPC"; font-size: 11px; font-weight: 400; color: var(--sub); }
+.mglg-sess button.mglg-hoc-chip.npc.on b::after { color: var(--acc-ink); opacity: .8; }

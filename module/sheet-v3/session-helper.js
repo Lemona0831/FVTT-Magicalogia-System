@@ -19,7 +19,7 @@ import { openChatLog } from "./chat-log.js";
 import { scenarioActors } from "./shared-actor.js";
 import { loadBuiltin, tableOptions, rollConfigured, getSceneTables, activeSceneTable, parseSceneTables, sceneTableFromRollTable } from "./tables.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
-import { KINDS, visibleEntries, peekAbyss, abyssPool, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, parseBlocks, importBlocks, whoSees, setShown, setShownAll, setShownActor, isShownActor, attendants, removeHandout, hoIsOpen } from "./handout.js";
+import { KINDS, visibleEntries, peekAbyss, abyssPool, scenarios, currentScenario, journalHTML, info as hoInfo, secretOf, isShown, shownToAll, createHandout, createEnemy, createScenario, editHandoutText, parseBlocks, importBlocks, whoSees, setShown, setShownAll, setShownActor, isShownActor, attendants, removeHandout, hoIsOpen, chipName, revealStatus } from "./handout.js";
 import { MISSION, calcMerit, prefill, breakdown, settleActors, applyMerit } from "./settle.js";
 
 export const SCENE_TYPES = [
@@ -32,6 +32,14 @@ export const PHASES = [
   { id: "main", label: "메인", main: true },
   { id: "climax", label: "클라이맥스" }
 ];
+// 핸드아웃 카드 스타일. Cloudflare 가 CSS 를 4시간 캐시하므로 바꿀 때마다 판 번호를 올린다
+const HO_CARD_CSS_V = 1;
+if (typeof document !== "undefined" && !document.getElementById("mglg-ho-card-css")) {
+  const l = document.createElement("link");
+  l.id = "mglg-ho-card-css"; l.rel = "stylesheet"; l.href = `systems/magicalogia/styles/handout-card.css?v=${HO_CARD_CSS_V}`;
+  document.head.appendChild(l);
+}
+
 const DEFAULT_STATE = { sceneType: "drama", phase: "intro", cycle: 1, laws: [], scenario: "", npcs: [], sceneTables: [], sceneTable: "" };
 const LAW_TABLE = "세계 법칙 (일람)";
 
@@ -131,16 +139,25 @@ export class SessionHelper extends Application {
         // 플레이어는 비밀만 공개된 항목도 받는다 (e.j 가 없거나 e.pub 가 false). GM 은 늘 e.j·e.pub 가 있다
         const j = e.j, f = j ? hoInfo(j) : {}, sj = j ? secretOf(j) : e.s;
         const open = hoIsOpen(e.id, gm, this._hoToggled);
+        const owner = gm && j ? game.users.get(f.owner ?? "") : null;
+        const chips = (doc) => players.map((u) => ({ id: u.id, ...chipName(u), on: isShown(doc, u) }));
+        const status = (doc, users, nps) => revealStatus(shownToAll(doc), [...users.filter((c) => c.on).map((c) => c.main), ...nps.filter((n) => n.on).map((n) => n.name)]);
+        const pubUsers = gm ? chips(j) : [], secUsers = gm && sj ? chips(sj) : [];
+        const pubNpcs = gm ? npcs.map((a) => ({ id: a.id, name: a.name, on: isShownActor(j, a.id) })) : [];
+        const secNpcs = gm && sj ? npcs.map((a) => ({ id: a.id, name: a.name, on: isShownActor(sj, a.id) })) : [];
         return {
           id: e.id, name: e.name, open, talent: f.talent, hasSecret: !!(f.secretId || sj), pubShown: e.pub, secretOnly: !e.pub,
           html: open && e.pub ? await journalHTML(j) : "",
           secretShown: !!sj && open, secretHtml: sj && open ? await journalHTML(sj) : "",
           pubWho: gm ? whoSees(j) : "", secretWho: gm ? whoSees(sj) : "",
           pubAll: shownToAll(j), secAll: shownToAll(sj),
-          pubUsers: players.map((u) => ({ id: u.id, name: u.name, on: isShown(j, u) })),
-          secUsers: sj ? players.map((u) => ({ id: u.id, name: u.name, on: isShown(sj, u) })) : [],
-          pubNpcs: npcs.map((a) => ({ id: a.id, name: a.name, on: isShownActor(j, a.id) })),
-          secNpcs: sj ? npcs.map((a) => ({ id: a.id, name: a.name, on: isShownActor(sj, a.id) })) : []
+          pubUsers, secUsers, pubNpcs, secNpcs,
+          pubStatus: gm ? status(j, pubUsers, pubNpcs) : "", secStatus: gm && sj ? status(sj, secUsers, secNpcs) : "",
+          pubNone: gm && !shownToAll(j) && !pubUsers.some((c) => c.on) && !pubNpcs.some((n) => n.on),
+          secNone: gm && !!sj && !shownToAll(sj) && !secUsers.some((c) => c.on) && !secNpcs.some((n) => n.on),
+          // 주인 PC: GM 이 고른 사용자. 정해지면 머리줄에 '주인에게 전부 공개'
+          owner: owner ? { id: owner.id, name: chipName(owner).main, all: isShown(j, owner) && (!sj || isShown(sj, owner)) } : null,
+          ownerOpts: gm ? players.map((u) => ({ id: u.id, label: u.character ? `${u.character.name} · ${u.name}` : u.name, on: u.id === owner?.id })) : []
         };
       }));
       out.push({ kind: k.kind, label: k.label, rows });
@@ -369,6 +386,20 @@ export class SessionHelper extends Application {
       const el = ev.currentTarget, j = hoOf(el); if (!j) return;
       const target = el.dataset.kind === "secret" ? secretOf(j) : j;
       await setShownAll(j, el.dataset.kind, !shownToAll(target));
+    }));
+    html.find(".mglg-ho-owner").on("change", gmOnly(async (ev) => {
+      const j = hoOf(ev.currentTarget); if (!j) return;
+      const v = ev.currentTarget.value;
+      await (v ? j.setFlag("magicalogia", "handout.owner", v) : j.unsetFlag("magicalogia", "handout.owner"));
+      this.render();
+    }));
+    // 주인에게 전부 공개 (개요 + 비밀). 이미 둘 다 보이면 둘 다 숨긴다
+    html.find(".mglg-ho-owner-all").on("click", gmOnly(async (ev) => {
+      ev.stopPropagation();
+      const j = hoOf(ev.currentTarget), u = game.users.get(ev.currentTarget.dataset.user); if (!j || !u) return;
+      const s = secretOf(j), on = !(isShown(j, u) && (!s || isShown(s, u)));
+      if (isShown(j, u) !== on) await setShown(j, "pub", u.id, on);
+      if (s && isShown(s, u) !== on) await setShown(j, "secret", u.id, on);
     }));
     html.find(".mglg-ho-edit").on("click", gmOnly((ev) => {
       const j = hoOf(ev.currentTarget); if (!j) return;
