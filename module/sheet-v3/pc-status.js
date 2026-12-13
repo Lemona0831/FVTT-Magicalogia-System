@@ -78,9 +78,17 @@ async function cleanDiceTokens() {
 }
 
 /* ---------- 토큰 위 마력 숫자 ---------- */
-/** 토큰에 쓸 글자 ("5/8 +2"). PC 가 아니면 null */
+/** GM 이 시트에서 켠 '토큰에 마력 숫자 표시' (NPC·에너미용). 연결되지 않은 토큰도 원본 액터의 값을 따른다. 공용 액터는 제외 */
+export const MANA_NUMS_FLAG = "showManaNums";
+export function showsManaNums(actor) {
+  if (!actor || actor.type !== "character" || isSharedActor(actor)) return false;
+  const base = (actor.isToken && globalThis.game?.actors?.get(actor.id)) || actor;
+  return !!(base.getFlag?.("magicalogia", MANA_NUMS_FLAG) ?? actor.getFlag?.("magicalogia", MANA_NUMS_FLAG));
+}
+
+/** 토큰에 쓸 글자 ("5/8 +2"). PC 이거나 숫자 표시를 켠 NPC·에너미가 아니면 null */
 export function tokenLabel(actor) {
-  if (!isPC(actor)) return null;
+  if (!isPC(actor) && !showsManaNums(actor)) return null;
   const s = statusSummary(actor.system);
   return `${s.mana.value}/${s.mana.max}${s.tmp ? ` +${s.tmp}` : ""}`;
 }
@@ -105,6 +113,37 @@ function drawNums(token) {
   t.scale.set(zoomScale());
   t.position.set(token.w / 2, token.h - 2);   // 아래쪽 막대 위에 겹친다
   t.visible = true;
+}
+
+/** 숫자를 켤 때: 막대 1 이 마력이 아니거나 막대가 꺼져 있으면 숫자가 안 보이므로, 그 액터의 프로토타입과 놓인 토큰만 맞춘다 */
+async function ensureManaBar(actor) {
+  const ALWAYS = CONST.TOKEN_DISPLAY_MODES.ALWAYS, need = (t) => t.bar1?.attribute !== "mana" || t.displayBars !== ALWAYS;
+  const data = { displayBars: ALWAYS, bar1: { attribute: "mana" } };
+  if (need(actor.prototypeToken)) await actor.update({ prototypeToken: data });
+  for (const scene of game.scenes) {
+    const ups = scene.tokens.filter((t) => t.actorId === actor.id && need(t)).map((t) => ({ _id: t.id, ...data }));
+    if (ups.length) await scene.updateEmbeddedDocuments("Token", ups, { animate: false });
+  }
+}
+
+/** 시트 머리줄 버튼 (GM, PC·공용 액터가 아닌 v3 시트·에너미 시트) */
+const NUM_SHEETS = ["MagicalogiaActorSheetV3", "MagicalogiaEnemySheetV3"];
+function manaNumsButton(sheet, buttons) {
+  if (!game.user.isGM) return;
+  const actor = game.actors.get(sheet.actor?.id) ?? sheet.actor;
+  if (!actor || actor.type !== "character" || isSharedActor(actor) || isPC(actor)) return;
+  if (!NUM_SHEETS.includes(sheet.constructor?.name)) return;
+  const text = () => `토큰에 마력 숫자 표시: ${actor.getFlag("magicalogia", MANA_NUMS_FLAG) ? "켜짐" : "꺼짐"}`;
+  buttons.unshift({
+    label: text(), class: "mglg-mana-nums", icon: "fas fa-hashtag",
+    onclick: async (ev) => {
+      const on = !actor.getFlag("magicalogia", MANA_NUMS_FLAG);
+      await actor.setFlag("magicalogia", MANA_NUMS_FLAG, on);
+      if (on) await ensureManaBar(actor);
+      const el = ev?.currentTarget; if (el) el.innerHTML = `<i class="fas fa-hashtag"></i>${text()}`;
+      ui.notifications.info(on ? `${actor.name}의 토큰에 마력 숫자를 표시합니다.` : `${actor.name}의 토큰에서 마력 숫자를 숨깁니다.`);
+    }
+  });
 }
 
 /* ---------- 플레이어 목록 ---------- */
@@ -138,6 +177,12 @@ export function initPcStatus() {
   Hooks.on("renderPlayerList", (app, html) => {
     const root = html?.[0] ?? html;
     root?.querySelectorAll?.("li[data-user-id]").forEach(decorateRow);
+  });
+  Hooks.on("getActorSheetHeaderButtons", manaNumsButton);
+  // 숫자 표시를 켜고 끄면 그 액터의 놓인 토큰(연결·비연결)을 바로 다시 그린다
+  Hooks.on("updateActor", (actor, change) => {
+    if (!foundry.utils.hasProperty(change, `flags.magicalogia.${MANA_NUMS_FLAG}`) && !foundry.utils.hasProperty(change, `flags.magicalogia.-=${MANA_NUMS_FLAG}`)) return;
+    for (const tk of canvas.tokens?.placeables ?? []) if (tk.document.actorId === actor.id) tk.renderFlags.set({ refreshBars: true });
   });
   // 마력·일시적 마력·상태가 바뀌면 그 플레이어 행만 다시 쓴다
   Hooks.on("updateActor", (actor, change) => {
