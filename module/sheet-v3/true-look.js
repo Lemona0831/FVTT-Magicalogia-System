@@ -31,6 +31,16 @@ export function lookUpdate(tokenData, on, tl) {
   return { "texture.src": saved.img || cur.img, name: saved.name || cur.name, [`flags.magicalogia.-=${FLAG}`]: null };
 }
 
+/**
+ * 시트 초상화: 진정한 모습이 켜져 있고 그림이 있으면 그 그림을 보이고, 누르면 그 그림을 고친다.
+ * 표시만 바꾼다 — actor.img(사이드바·채팅·맵시트 PC 칸)는 그대로
+ */
+export function portraitOf(actor) {
+  const tl = actor?.system?.true_look ?? {};
+  if (tl.check && tl.img) return { img: tl.img, edit: "system.true_look.img", title: "진정한 모습 그림 · 클릭하면 바꿉니다", trueLook: true };
+  return { img: actor?.img ?? "", edit: "img", title: "클릭하면 이미지를 바꿉니다", trueLook: false };
+}
+
 /** 지금 상태(on)에 맞춰 토큰을 맞춘다 */
 export async function syncLook(actor, on = !!actor.system.true_look?.check) {
   const tl = actor.system.true_look ?? {};

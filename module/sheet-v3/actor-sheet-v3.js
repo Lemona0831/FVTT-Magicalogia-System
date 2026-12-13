@@ -3,7 +3,7 @@ import { spawnSlips } from "./slip.js";
 import { sheetRows, attendants } from "./handout.js";
 import { openSpellPicker } from "./spell-picker.js";
 import { openItemPicker } from "./item-picker.js";
-import { toggleTrueLook } from "./true-look.js";
+import { toggleTrueLook, portraitOf } from "./true-look.js";
 import { autogrow, fit } from "./autogrow.js";
 import { ensureFonts } from "./fonts.js";
 import { postSpellCard, spellReading, wordRuleOn, wordCount, WORD_MAX } from "./spell-card.js";
@@ -244,7 +244,7 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
       varScopes: scopeOptions().map((o) => ({ ...o, sel: o.value === (this._varScope ?? "") })),
       showSoul: true, showTrueLook: true, showAnchor: true, // 에너미 시트가 종류에 따라 끈다
       hero: {
-        img: this.actor.img, tmpName: this.actor.name,
+        img: portraitOf(this.actor).img, imgEdit: portraitOf(this.actor).edit, imgTitle: portraitOf(this.actor).title, trueLook: portraitOf(this.actor).trueLook, tmpName: this.actor.name,
         magicName: sys.details?.magic_name ?? "", identify: sys.details?.identify ?? "",
         career: sys.details?.career ?? "", agency: sys.details?.agency ?? "",
         realmName: own >= 0 ? realms[own].name : "",
@@ -397,6 +397,12 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
     html.find(".mglg-table-roll").on("click", this._onRollTable.bind(this));
     html.find(".mglg-dice-roll").on("click", this._onRollDice.bind(this));
     html.find(".mglg-true-look").on("click", () => toggleTrueLook(this.actor));
+    // 진정한 모습인 동안 초상화는 진정한 모습 그림을 고친다. data-edit 를 쓰면 같은 필드의 작은 그림(.mglg-tl-img)과 폼 값이 겹치므로 직접 저장한다
+    html.find(".mglg-portrait[data-tl-edit]").css("cursor", "pointer").on("click", () => new FilePicker({
+      current: this.actor.system.true_look?.img ?? "", type: "image",
+      callback: (path) => this.actor.update({ "system.true_look.img": path }),
+      top: this.position.top + 40, left: this.position.left + 10
+    }).browse());
   }
 
   /* -------------------------------------------- */
