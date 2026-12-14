@@ -6,13 +6,13 @@
  *  - 데이터는 에너미 액터 그대로 쓴다. 시트를 고치면 카드도 다시 그려진다 (actor.apps 에 등록)
  * 계산은 enemy-card-data.js (순수 함수).
  */
-import { buildCard, cardConfig, CARD_FLAG } from "./enemy-card-data.js";
+import { buildCard, cardConfig, CARD_FLAG, CARD_PARTS } from "./enemy-card-data.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
 import { ensureFonts } from "./fonts.js";
 import { revealEnemy, seesEnemy } from "./enemy-reveal.js";
 
 export const CARD_TEMPLATE = "systems/magicalogia/templates/sheet-v3/enemy-card.html";
-const CSS_V = 2;
+const CSS_V = 3;
 const REALM_KEYS = ["A", "B", "C", "D", "E", "F"];
 
 /** 카드 CSS (판 번호를 붙여 캐시를 피한다) */
@@ -71,7 +71,7 @@ export async function cardContext(actor, kinds, { edit = false, gm = false, prev
 export async function revealSpell(actor, itemId) {
   if (!actor?.isOwner || !itemId) return;
   const cfg = cardConfig(actor.getFlag("magicalogia", CARD_FLAG));
-  if (!cfg.autoReveal || cfg.spells[itemId]) return;
+  if (!cfg.autoReveal || cfg.spells[itemId] !== false) return;   // 기본 공개. 감춘 것만 쓰면 공개
   await actor.setFlag("magicalogia", `${CARD_FLAG}.spells.${itemId}`, true);
 }
 
@@ -96,9 +96,29 @@ export function activateCardListeners(html, actor, app) {
     const path = b.dataset.part ? `${CARD_FLAG}.show.${b.dataset.part}` : `${CARD_FLAG}.spells.${b.dataset.spell}`;
     actor.setFlag("magicalogia", path, on);
   }));
+  root.querySelectorAll(".mglg-ec-pen").forEach((b) => b.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); editCardText(actor, b.dataset.part); }));
   root.querySelector(".mglg-ec-auto")?.addEventListener("change", (ev) => actor.setFlag("magicalogia", `${CARD_FLAG}.autoReveal`, ev.currentTarget.checked));
   root.querySelector(".mglg-ec-publish")?.addEventListener("click", () => publishToPlayers(actor));
   root.querySelector(".mglg-ec-mode")?.addEventListener("click", () => { app._ecPreview = !app._ecPreview; app.render(false); });
+}
+
+/** 카드에 보일 글을 직접 고친다 (예: 단장의 마력 '7-1'). 비우면 시트 값으로 돌아간다 */
+async function editCardText(actor, key) {
+  const p = CARD_PARTS.find((x) => x.key === key); if (!p) return;
+  const cur = cardConfig(actor.getFlag("magicalogia", CARD_FLAG)).text[key] ?? "";
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const multi = key === "desc" || key === "trueLook";
+  const v = await Dialog.prompt({
+    title: `${actor.name} · ${p.label}`, label: "저장", rejectClose: false,
+    content: `<form><div class="form-group stacked"><label>카드에 보일 글</label>${multi
+      ? `<textarea name="t" rows="5" style="width:100%">${esc(cur)}</textarea>`
+      : `<input type="text" name="t" value="${esc(cur)}" placeholder="예: 7-1" autofocus>`}</div>
+      <p class="notes">시트 값 대신 이 글을 카드에 보여 줍니다. 비우고 저장하면 시트 값으로 돌아갑니다.</p></form>`,
+    callback: (h) => String(h.find("[name=t]").val() ?? "").trim()
+  });
+  if (v == null) return;
+  if (v) await actor.setFlag("magicalogia", `${CARD_FLAG}.text.${key}`, v);
+  else await actor.update({ [`flags.magicalogia.${CARD_FLAG}.text.-=${key}`]: null });
 }
 
 /** GM 창: 공개 설정 + 플레이어 화면 미리보기 */

@@ -70,7 +70,15 @@
 .mglg-ec-eye[aria-pressed="true"] { color: var(--ink); }
 .mglg-ec-kind .mglg-ec-eye { margin-left: 0; }
 .mglg-ec-sprow .mglg-ec-eye { margin-left: 0; }
-.mglg-ec .off > :not(.mglg-ec-h):not(.mglg-ec-sprow):not(.mglg-ec-eye), .mglg-ec .off > .mglg-ec-h > :not(.mglg-ec-eye),
+.mglg-ec .off > :not(.mglg-ec-h):not(.mglg-ec-sprow):not(.mglg-ec-eye), .mglg-ec .off > .mglg-ec-h > :not(.mglg-ec-eye):not(.mglg-ec-pen),
 .mglg-ec .off > .mglg-ec-sprow > .mglg-ec-sp, .mglg-ec-kind.off > :not(.mglg-ec-eye) { opacity: 0.4; }
 .mglg-ec-auto-l { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--sub); font-size: 11.5px; cursor: pointer; }
 .mglg-ec-auto-l input { width: 14px; height: 14px; margin: 0; }
+
+/* GM 이 직접 고친 글 (예: 마력 7-1). 줄바꿈 그대로 */
+.mglg-ec-custom { white-space: pre-line; }
+.mglg-ec-h > .mglg-ec-custom { flex: 1; min-width: 0; }
+.mglg-ec-pen { flex: none; width: 24px; height: 24px; margin: 0 0 0 auto; padding: 0; border: 1px solid transparent; border-radius: var(--r-in, 0); background: none; color: var(--sub); font-size: 11px; line-height: 22px; cursor: pointer; opacity: 0.6; }
+.mglg-ec-pen:hover, .mglg-ec-pen:focus-visible { border-color: var(--line); box-shadow: none; opacity: 1; }
+.mglg-ec-pen.on { color: var(--ink); opacity: 1; }
+.mglg-ec-pen + .mglg-ec-eye { margin-left: 0; }

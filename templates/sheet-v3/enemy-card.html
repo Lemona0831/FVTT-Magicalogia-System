@@ -26,31 +26,31 @@
 
   {{#with card.mana}}
   <section class="mglg-ec-sec{{#unless on}} off{{/unless}}{{#if empty}} is-empty{{/if}}">
-    <div class="mglg-ec-h"><h2>마력</h2><span class="mglg-ec-num">{{stat.text}}</span>{{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-part="mana" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
+    <div class="mglg-ec-h"><h2>마력</h2>{{#if custom}}<span class="mglg-ec-val mglg-ec-custom">{{custom}}</span>{{else}}<span class="mglg-ec-num">{{stat.text}}</span>{{/if}}{{#if ../card.edit}}<button type="button" class="mglg-ec-pen{{#if custom}} on{{/if}}" data-part="mana" title="카드에 보일 글을 직접 고칩니다{{#if custom}} · 고친 글을 쓰는 중{{/if}}" aria-label="{{label}} 글 고치기"><i class="fas fa-pen"></i></button><button type="button" class="mglg-ec-eye" data-part="mana" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
   </section>
   {{/with}}
 
   {{#with card.stats}}
   <section class="mglg-ec-sec{{#unless on}} off{{/unless}}{{#if empty}} is-empty{{/if}}">
-    <div class="mglg-ec-h"><h2>전투</h2><dl class="mglg-ec-stats">{{#each rows}}<div title="{{label}}"><dt>{{short}}</dt><dd aria-label="{{label}} 주사위 {{dots.length}}개">{{#each dots}}<i></i>{{else}}<span class="mglg-ec-dash">—</span>{{/each}}</dd></div>{{/each}}</dl>{{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-part="stats" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
+    <div class="mglg-ec-h"><h2>전투</h2>{{#if custom}}<span class="mglg-ec-val mglg-ec-custom">{{custom}}</span>{{else}}<dl class="mglg-ec-stats">{{#each rows}}<div title="{{label}}"><dt>{{short}}</dt><dd aria-label="{{label}} 주사위 {{dots.length}}개">{{#each dots}}<i></i>{{else}}<span class="mglg-ec-dash">—</span>{{/each}}</dd></div>{{/each}}</dl>{{/if}}{{#if ../card.edit}}<button type="button" class="mglg-ec-pen{{#if custom}} on{{/if}}" data-part="stats" title="카드에 보일 글을 직접 고칩니다{{#if custom}} · 고친 글을 쓰는 중{{/if}}" aria-label="{{label}} 글 고치기"><i class="fas fa-pen"></i></button><button type="button" class="mglg-ec-eye" data-part="stats" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
   </section>
   {{/with}}
 
   {{#with card.talents}}
   <section class="mglg-ec-sec{{#unless on}} off{{/unless}}{{#if empty}} is-empty{{/if}}">
-    <div class="mglg-ec-h"><h2>특기</h2>{{#if empty}}<span class="mglg-ec-none">습득한 특기 없음</span>{{else}}<ul class="mglg-ec-chips">{{#each list}}<li>{{this}}</li>{{/each}}</ul>{{/if}}{{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-part="talents" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
+    <div class="mglg-ec-h"><h2>특기</h2>{{#if custom}}<span class="mglg-ec-val mglg-ec-custom">{{custom}}</span>{{else}}{{#if empty}}<span class="mglg-ec-none">습득한 특기 없음</span>{{else}}<ul class="mglg-ec-chips">{{#each list}}<li>{{this}}</li>{{/each}}</ul>{{/if}}{{/if}}{{#if ../card.edit}}<button type="button" class="mglg-ec-pen{{#if custom}} on{{/if}}" data-part="talents" title="카드에 보일 글을 직접 고칩니다{{#if custom}} · 고친 글을 쓰는 중{{/if}}" aria-label="{{label}} 글 고치기"><i class="fas fa-pen"></i></button><button type="button" class="mglg-ec-eye" data-part="talents" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
   </section>
   {{/with}}
 
   {{#with card.soul}}
   <section class="mglg-ec-sec{{#unless on}} off{{/unless}}{{#if empty}} is-empty{{/if}}">
-    <div class="mglg-ec-h"><h2>혼</h2>{{#if empty}}<span class="mglg-ec-none">없음</span>{{else}}<span class="mglg-ec-val" title="혼의 특기">{{text}}</span>{{/if}}{{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-part="soul" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
+    <div class="mglg-ec-h"><h2>혼</h2>{{#if custom}}<span class="mglg-ec-val mglg-ec-custom">{{custom}}</span>{{else}}{{#if empty}}<span class="mglg-ec-none">없음</span>{{else}}<span class="mglg-ec-val" title="혼의 특기">{{text}}</span>{{/if}}{{/if}}{{#if ../card.edit}}<button type="button" class="mglg-ec-pen{{#if custom}} on{{/if}}" data-part="soul" title="카드에 보일 글을 직접 고칩니다{{#if custom}} · 고친 글을 쓰는 중{{/if}}" aria-label="{{label}} 글 고치기"><i class="fas fa-pen"></i></button><button type="button" class="mglg-ec-eye" data-part="soul" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
   </section>
   {{/with}}
 
   {{#if card.spells}}
   <section class="mglg-ec-sec{{#if card.spells.empty}} is-empty{{/if}}">
-    <div class="mglg-ec-h"><h2>장서</h2>{{#if card.spells.empty}}<span class="mglg-ec-none">마법 없음</span>{{/if}}{{#if card.edit}}<label class="mglg-ec-auto-l" title="이 에너미가 마법을 쓰면 그 마법을 카드에 공개합니다"><input type="checkbox" class="mglg-ec-auto" {{#if card.spells.autoReveal}}checked{{/if}}> 쓰면 자동 공개</label>{{/if}}</div>
+    <div class="mglg-ec-h"><h2>장서</h2>{{#if card.spells.empty}}<span class="mglg-ec-none">마법 없음</span>{{/if}}{{#if card.edit}}<label class="mglg-ec-auto-l" title="감춘 마법도 이 에너미가 쓰면 카드에 공개합니다"><input type="checkbox" class="mglg-ec-auto" {{#if card.spells.autoReveal}}checked{{/if}}> 쓰면 자동 공개</label>{{/if}}</div>
     {{#unless card.spells.empty}}
     <ol class="mglg-ec-spells">
       {{#each card.spells.list}}
@@ -59,7 +59,7 @@
           <button type="button" class="mglg-ec-sp" data-item-id="{{id}}" aria-expanded="{{#if open}}true{{else}}false{{/if}}">
             <b>{{name}}</b><span class="mglg-ec-meta">{{#if type}}<span>{{type}}</span>{{/if}}{{#if talent}}<span>《{{talent}}》</span>{{/if}}{{#if cost}}<span>코스트 {{cost}}</span>{{/if}}</span>
           </button>
-          {{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-spell="{{id}}" aria-pressed="{{on}}" title="{{name}} {{#if on}}공개 중{{else}}감춤{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}
+          {{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-spell="{{id}}" aria-pressed="{{on}}" title="{{name}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}
         </div>
         <div class="mglg-ec-spdesc">{{#if desc}}{{{desc}}}{{else}}<p class="mglg-ec-none">설명이 없습니다</p>{{/if}}</div>
       </li>
@@ -71,21 +71,21 @@
 
   {{#with card.trueLook}}
   <section class="mglg-ec-sec{{#unless on}} off{{/unless}}{{#if empty}} is-empty{{/if}}">
-    <div class="mglg-ec-h"><h2>진정한 모습</h2>{{#if empty}}<span class="mglg-ec-none">적힌 내용 없음</span>{{/if}}{{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-part="trueLook" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
-    {{#unless empty}}<div class="mglg-ec-tl{{#if img}} has-img{{/if}}">{{#if img}}<img src="{{img}}" alt="">{{/if}}<div>{{#if name}}<b>{{name}}</b>{{/if}}{{#if effect}}<p>{{effect}}</p>{{/if}}</div></div>{{/unless}}
+    <div class="mglg-ec-h"><h2>진정한 모습</h2>{{#if empty}}<span class="mglg-ec-none">적힌 내용 없음</span>{{/if}}{{#if ../card.edit}}<button type="button" class="mglg-ec-pen{{#if custom}} on{{/if}}" data-part="trueLook" title="카드에 보일 글을 직접 고칩니다{{#if custom}} · 고친 글을 쓰는 중{{/if}}" aria-label="{{label}} 글 고치기"><i class="fas fa-pen"></i></button><button type="button" class="mglg-ec-eye" data-part="trueLook" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
+    {{#if custom}}<p class="mglg-ec-custom">{{custom}}</p>{{else}}{{#unless empty}}<div class="mglg-ec-tl{{#if img}} has-img{{/if}}">{{#if img}}<img src="{{img}}" alt="">{{/if}}<div>{{#if name}}<b>{{name}}</b>{{/if}}{{#if effect}}<p>{{effect}}</p>{{/if}}</div></div>{{/unless}}{{/if}}
   </section>
   {{/with}}
 
   {{#with card.anchor}}
   <section class="mglg-ec-sec{{#unless on}} off{{/unless}}{{#if empty}} is-empty{{/if}}">
-    <div class="mglg-ec-h"><h2>앵커</h2>{{#if empty}}<span class="mglg-ec-none">없음</span>{{else}}<ul class="mglg-ec-chips">{{#each list}}<li>{{this}}</li>{{/each}}</ul>{{/if}}{{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-part="anchor" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
+    <div class="mglg-ec-h"><h2>앵커</h2>{{#if custom}}<span class="mglg-ec-val mglg-ec-custom">{{custom}}</span>{{else}}{{#if empty}}<span class="mglg-ec-none">없음</span>{{else}}<ul class="mglg-ec-chips">{{#each list}}<li>{{this}}</li>{{/each}}</ul>{{/if}}{{/if}}{{#if ../card.edit}}<button type="button" class="mglg-ec-pen{{#if custom}} on{{/if}}" data-part="anchor" title="카드에 보일 글을 직접 고칩니다{{#if custom}} · 고친 글을 쓰는 중{{/if}}" aria-label="{{label}} 글 고치기"><i class="fas fa-pen"></i></button><button type="button" class="mglg-ec-eye" data-part="anchor" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
   </section>
   {{/with}}
 
   {{#with card.desc}}
   <section class="mglg-ec-sec{{#unless on}} off{{/unless}}{{#if empty}} is-empty{{/if}}">
-    <div class="mglg-ec-h"><h2>설명</h2>{{#if empty}}<span class="mglg-ec-none">해설 없음</span>{{/if}}{{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-part="desc" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
-    {{#unless empty}}<div class="mglg-ec-desc">{{{html}}}</div>{{/unless}}
+    <div class="mglg-ec-h"><h2>설명</h2>{{#if empty}}<span class="mglg-ec-none">해설 없음</span>{{/if}}{{#if ../card.edit}}<button type="button" class="mglg-ec-pen{{#if custom}} on{{/if}}" data-part="desc" title="카드에 보일 글을 직접 고칩니다{{#if custom}} · 고친 글을 쓰는 중{{/if}}" aria-label="{{label}} 글 고치기"><i class="fas fa-pen"></i></button><button type="button" class="mglg-ec-eye" data-part="desc" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
+    {{#if custom}}<p class="mglg-ec-desc mglg-ec-custom">{{custom}}</p>{{else}}{{#unless empty}}<div class="mglg-ec-desc">{{{html}}}</div>{{/unless}}{{/if}}
   </section>
   {{/with}}
 </div>

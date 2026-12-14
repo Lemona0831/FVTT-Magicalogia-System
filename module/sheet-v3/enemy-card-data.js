@@ -2,8 +2,9 @@
  * 플레이어 공개용 에너미 카드의 계산 (Foundry 없이 테스트한다).
  * 공개 설정은 액터 플래그 magicalogia.enemyCard 에 둔다:
  *   show.<항목>     항목별 공개 (기본 꺼짐). 이름·초상은 늘 공개
- *   spells.<아이템 id>  장서의 마법별 공개
- *   autoReveal      마법을 쓰면 그 마법을 자동 공개 (기본 켜짐)
+ *   spells.<아이템 id>  장서의 마법별 공개 (기본 공개, false 면 감춤)
+ *   autoReveal      감춘 마법을 쓰면 자동 공개 (기본 켜짐)
+ *   text.<항목>     카드에 보일 글을 GM 이 직접 고친 것 (예: 마력 '7-1'). 비우면 시트 값
  * 플레이어 화면(edit 아님)에는 공개된 것만 넣는다. 감춘 항목은 데이터에서 빠지므로 화면에 나올 수 없다.
  */
 
@@ -26,8 +27,10 @@ export function cardConfig(raw) {
   const show = {};
   for (const p of CARD_PARTS) show[p.key] = r.show?.[p.key] === true;
   const spells = {};
-  for (const [id, on] of Object.entries(r.spells ?? {})) if (on === true) spells[id] = true;
-  return { show, spells, autoReveal: r.autoReveal !== false };
+  for (const [id, on] of Object.entries(r.spells ?? {})) if (typeof on === "boolean") spells[id] = on;
+  const text = {};
+  for (const p of CARD_PARTS) { const t = String(r.text?.[p.key] ?? "").trim(); if (t && p.key !== "kind") text[p.key] = t; }
+  return { show, spells, text, autoReveal: r.autoReveal !== false };
 }
 
 /** GM 전용 글(비밀 블록)을 뺀다. Foundry 의 enrichHTML(secrets:false) 과 함께 두 번 거른다 */
@@ -57,14 +60,15 @@ export function buildCard(src, { edit = false } = {}) {
   const part = (key, data, has = true) => {
     const p = CARD_PARTS.find((x) => x.key === key);
     if (p.need && !allows[p.need]) return null;
-    const on = !!cfg.show[key];
+    const on = !!cfg.show[key], custom = cfg.text?.[key] ?? "";
+    if (custom) has = true;
     if (!edit && (!on || !has)) return null;
-    return { key, label: p.label, on, empty: !has, ...data };
+    return { key, label: p.label, on, empty: !has, custom, ...data };
   };
   const talents = (src.talents ?? []).filter(Boolean), anchors = (src.anchors ?? []).filter(Boolean);
   const tl = src.trueLook ?? {}, spirit = String(src.spirit ?? "").trim(), desc = stripSecrets(src.desc).trim();
   const spells = (src.spells ?? []).map((s) => ({
-    id: s.id, name: s.name, type: s.type || "", talent: s.talent || "", cost: s.cost || "", desc: stripSecrets(s.desc), on: !!cfg.spells[s.id]
+    id: s.id, name: s.name, type: s.type || "", talent: s.talent || "", cost: s.cost || "", desc: stripSecrets(s.desc), on: cfg.spells[s.id] !== false
   })).filter((s) => edit || s.on);
   const card = {
     edit, name: src.name ?? "", img: src.img ?? "",
