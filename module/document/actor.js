@@ -1,5 +1,12 @@
 
+import { createActorDialog } from "../sheet-v3/enemy-create.js";
+
 export class MagicalogiaActor extends Actor {
+
+  /** 만들기 창: 타입에 'PC (캐릭터)'·'에너미' (sheet-v3/enemy-create.js) */
+  static async createDialog(data = {}, options = {}) {
+    return createActorDialog(this, data, options);
+  }
 
   prepareData() {
     super.prepareData();

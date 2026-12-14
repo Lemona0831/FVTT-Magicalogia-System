@@ -15,7 +15,7 @@ export function usesEnemySheet(actor) {
   return !!actor.getFlag("core", "sheetClass") || !actor.hasPlayerOwner;
 }
 
-function enemyTokenData() {
+export function enemyTokenData() {
   const ALWAYS = CONST.TOKEN_DISPLAY_MODES.ALWAYS;
   return { displayName: ALWAYS, displayBars: ALWAYS, bar1: { attribute: "mana" }, bar2: { attribute: "tmp_mana" } };
 }
