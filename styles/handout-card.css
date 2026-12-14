@@ -59,3 +59,8 @@
 .mglg-en-id small { color: var(--sub, #5c5750); font-size: 11px; }
 .mglg-en-id .mglg-hoc-status { flex-basis: 100%; }
 .mglg-en-btns { display: flex; gap: 4px; }
+
+/* 세션 도우미의 펼친 드롭다운 목록 (sheet-v3.css 의 같은 규칙을 이 파일에도: 이 파일은 ?v= 판 번호로 캐시를 피한다) */
+.mglg-sess :is(option, optgroup) { background: var(--box) !important; color: var(--ink) !important; }
+.mglg-sess option:disabled { color: var(--sub) !important; }
+.mglg-sess option:checked { background: var(--acc) !important; color: var(--acc-ink) !important; }

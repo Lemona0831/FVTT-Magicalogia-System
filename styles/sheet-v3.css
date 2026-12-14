@@ -560,6 +560,13 @@
 
 /* 가독성 고정: 코어 · 다른 모듈 CSS 에 색 · 폭이 덮이지 않게 */
 .mglg-sess, .mglg-sess :where(*:not(.mglg-ho-body *, .mglg-hand-body *)) { color: var(--ink) !important; text-shadow: none !important; }
+/* 펼친 드롭다운 목록: 바탕은 브라우저 기본(밝은색)이라 글자색만 테마를 따르면 어두운 테마에서 안 보인다. 바탕·글자를 함께 테마 변수로 */
+:is(.mglg-card:not(.mglg-root .mglg-card), .mglg-sess, .mglg-plot, .mglg-sess-chat, .mglg-spellcard, .mglg-themed .window-content, .mglg-tables-config .window-content) :is(option, optgroup) { background: var(--box) !important; color: var(--ink) !important; }
+:is(.mglg-card:not(.mglg-root .mglg-card), .mglg-sess, .mglg-plot, .mglg-sess-chat, .mglg-spellcard, .mglg-themed .window-content, .mglg-tables-config .window-content) option:disabled { color: var(--sub) !important; }
+:is(.mglg-card:not(.mglg-root .mglg-card), .mglg-sess, .mglg-plot, .mglg-sess-chat, .mglg-spellcard, .mglg-themed .window-content, .mglg-tables-config .window-content) option:checked { background: var(--acc) !important; color: var(--acc-ink) !important; }
+.mglg-sheet .mglg-root :is(option, optgroup) { background: var(--bg) !important; color: var(--ink) !important; }
+.mglg-sheet .mglg-root option:disabled { color: var(--sub) !important; }
+.mglg-sheet .mglg-root option:checked { background: var(--accent) !important; color: var(--accent-ink) !important; }
 .mglg-sess :is(.mglg-sess-empty, .mglg-sess-hint, .mglg-sess-steps li, .mglg-st-exp, .mglg-ho-label, .mglg-ho3-lock, .mglg-ho-caret) { color: var(--sub) !important; }
 .mglg-sess .mglg-sess-steps li.on { color: var(--acc-ink) !important; }
 .mglg-sess .mglg-sess-gm h3::before { color: var(--sub) !important; }

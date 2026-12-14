@@ -37,7 +37,7 @@ export const PHASES = [
   { id: "climax", label: "클라이맥스" }
 ];
 // 핸드아웃 카드 스타일. Cloudflare 가 CSS 를 4시간 캐시하므로 바꿀 때마다 판 번호를 올린다
-const HO_CARD_CSS_V = 2;
+const HO_CARD_CSS_V = 3;
 if (typeof document !== "undefined" && !document.getElementById("mglg-ho-card-css")) {
   const l = document.createElement("link");
   l.id = "mglg-ho-card-css"; l.rel = "stylesheet"; l.href = `systems/magicalogia/styles/handout-card.css?v=${HO_CARD_CSS_V}`;
