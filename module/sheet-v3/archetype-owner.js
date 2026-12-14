@@ -8,3 +8,11 @@ export function ownsArchetype(flag, actorId, userIds = []) {
   if (flag.ownerActor) return flag.ownerActor === actorId;
   return !!flag.owner && userIds.includes(flag.owner);
 }
+
+/** 마우스를 올렸을 때 보일 글: "주인: 캐릭터" (예전 토큰은 부른 사용자 이름). 알 수 없으면 null
+ *  @param actorName ownerActor 의 액터 이름 (없으면 "") @param userName owner 사용자 이름 (없으면 "") */
+export function ownerLabel(flag, actorName = "", userName = "") {
+  if (!flag) return null;
+  const who = (flag.ownerActor && actorName) || (flag.owner && userName) || "";
+  return who ? `주인: ${who}` : null;
+}

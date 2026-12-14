@@ -29,3 +29,12 @@ assert.equal(ownsArchetype({ owner: "u1" }, "a1", ["u1"]), true);               
 assert.equal(ownsArchetype({ owner: "u2" }, "a1", ["u1"]), false);
 assert.equal(ownsArchetype(undefined, "a1", ["u1"]), false);
 console.log("archetype-summon: ok");
+
+// 마우스를 올렸을 때 주인 표시
+const { ownerLabel } = await import("../module/sheet-v3/archetype-owner.js");
+assert.equal(ownerLabel({ ownerActor: "a1", owner: "u1" }, "모리타 나오기", "달빛"), "주인: 모리타 나오기");
+assert.equal(ownerLabel({ owner: "u1" }, "", "달빛"), "주인: 달빛");                 // 예전 토큰
+assert.equal(ownerLabel({ ownerActor: "gone", owner: "u1" }, "", "달빛"), "주인: 달빛"); // 지워진 액터
+assert.equal(ownerLabel({}, "", ""), null);
+assert.equal(ownerLabel(undefined), null);
+console.log("archetype-owner-label: ok");

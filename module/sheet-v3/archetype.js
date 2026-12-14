@@ -6,6 +6,7 @@
  * 이미지는 assets/archetype/ (설치본에만 둔다 — .gitignore 참고).
  */
 import { escapeHTML } from "./escape.js";
+import { ownerLabel } from "./archetype-owner.js";
 
 const ASSET = "systems/magicalogia/assets/archetype";
 const DATA_URL = "systems/magicalogia/data/archetypes.json";
@@ -287,6 +288,27 @@ Hooks.on("refreshToken", (token, flags) => {
     const { width } = token.getSize();
     const st = token.nameplate.style;
     if (st.wordWrapWidth !== width || !st.breakWords) { st.wordWrap = true; st.breakWords = true; st.wordWrapWidth = width; }
+  } catch (e) { /* 표시만 못 할 뿐 */ }
+});
+
+/* ---------- 마우스를 올리면 주인 표시 ---------- */
+// 평소에는 아무것도 없고, 올린 동안만 카드 위쪽 바깥에 작게 "주인: 캐릭터" (ownerActor, 예전 토큰은 부른 사용자)
+Hooks.on("hoverToken", (token, hovered) => {
+  try {
+    const a = token.document.getFlag("magicalogia", "archetype");
+    let tag = token.getChildByName?.("mglgOwnerTag");
+    if (!a || !hovered) { if (tag) tag.visible = false; return; }
+    const text = ownerLabel(a, game.actors.get(a.ownerActor ?? "")?.name ?? "", game.users.get(a.owner ?? "")?.name ?? "");
+    if (!text) { if (tag) tag.visible = false; return; }
+    const { width, height } = token.getSize(), card = cardRect(width, height);
+    if (!tag) {
+      tag = new PIXI.Text(text, new PIXI.TextStyle({ fontFamily: "Signika, sans-serif", fill: "#ffffff", stroke: "#000000", strokeThickness: 3 }));
+      tag.name = "mglgOwnerTag"; tag.anchor.set(0.5, 1); tag.zIndex = 10;
+      token.addChild(tag);
+    }
+    tag.text = text; tag.visible = true;
+    tag.style.fontSize = Math.max(11, Math.round(card.height * 0.09));
+    tag.position.set(card.x + card.width / 2, card.y - 2);
   } catch (e) { /* 표시만 못 할 뿐 */ }
 });
 
