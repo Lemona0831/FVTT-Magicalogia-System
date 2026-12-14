@@ -84,7 +84,8 @@ export function classify(m) {
   const base = { who, time: m.timestamp };
   if (/class="csk-open-card"/.test(c)) {
     const sc = csk.scene ?? {};
-    return { ...base, kind: "scene", title: textOf(pick(c, "csk-open-title")) || who, sub: textOf(pick(c, "csk-open-sub")), master: !!sc.master, phase: sc.phase ?? null, cycle: Number(sc.cycle) || 0 };
+    const sub = textOf(pick(c, "csk-open-sub")), ph = sc.phase ? { phase: sc.phase, cycle: Number(sc.cycle) || 0 } : phaseFromSub(sub);
+    return { ...base, kind: "scene", title: textOf(pick(c, "csk-open-title")) || who, sub, master: !!sc.master, ...ph };
   }
   if (/class="csk-end-card"/.test(c)) return { ...base, kind: "end", text: textOf(c) };
   if (/class="mglg-card\b/.test(c)) return { ...base, kind: "roll", card: parseCard(c) };
@@ -122,42 +123,98 @@ export function phaseLabel(phase, cycle) {
   if (phase === "climax") return "클라이맥스";
   return null;
 }
+/** 단계 플래그가 없는 예전 열기 카드: 부제 맨 앞("메인 3사이클 · …")에서 단계를 읽는다 */
+export function phaseFromSub(sub) {
+  const head = String(sub ?? "").split(/\s*·\s*/)[0];
+  const m = head.match(/^(?:메인 )?(\d+)사이클$/);
+  if (m) return { phase: "main", cycle: Number(m[1]) };
+  if (/^도입( 페이즈)?$/.test(head)) return { phase: "intro", cycle: 0 };
+  if (/^클라이맥스( 페이즈)?$/.test(head)) return { phase: "climax", cycle: 0 };
+  return { phase: null, cycle: 0 };
+}
+const SUB_SKIP = /^(도입|도입 페이즈|클라이맥스|메인 \d+사이클|\d+사이클|\d+번째 장면|.+의 장면 안)$/;
 /** 목차 항목 이름: "셰리의 장면 · 옥상". 부제에서 단계·순번·'…의 장면 안'은 뺀다 (소제목이 이미 말한다) */
 export function sceneLabel(e) {
-  const extra = String(e.sub ?? "").split(/\s*·\s*/).filter((x) => x && !/^(도입|클라이맥스|메인 \d+사이클|\d+번째 장면|.+의 장면 안)$/.test(x));
+  const extra = String(e.sub ?? "").split(/\s*·\s*/).filter((x) => x && !SUB_SKIP.test(x));
   return [e.title, ...extra].filter(Boolean).join(" · ");
 }
+/** 목차 한 줄의 조각: 이름("…의 장면" 뺌)·부제·마스터 장면인가 */
+export function sceneParts(e) {
+  const title = String(e.title ?? "");
+  const master = !!e.master || /^마스터/.test(title);
+  const note = String(e.sub ?? "").split(/\s*·\s*/).filter((x) => x && !SUB_SKIP.test(x)).join(" · ");
+  return { name: master ? "마스터 장면" : title.replace(/\s*의 장면$/, ""), note, master };
+}
+/** 묘사 속 단계 표시("도입 페이즈", "클라이맥스", "엔딩")를 찾는다. 첫 것만 목차에 쓴다 */
+const MARKS = [["intro", /^도입( 페이즈)?$/], ["climax", /^클라이맥스( 페이즈)?$/], ["end", /^엔딩( 페이즈)?$/]];
+const markOf = (e) => e.kind === "desc" ? MARKS.find(([, re]) => (e.parts ?? []).some((p) => String(p).split(/<br\s*\/?>|<\/p>/i).some((l) => re.test(textOf(l)))))?.[0] ?? null : null;
+const sceneKey = (e) => e.phase === "main" ? `main:${Math.max(1, Number(e.cycle) || 1)}` : (e.phase === "intro" || e.phase === "climax" ? e.phase : null);
+const KEY_LABEL = { intro: "도입 페이즈", climax: "클라이맥스", end: "엔딩" };
+/** 목차 묶음 이름: 도입 페이즈 / n사이클 / 클라이맥스 / 엔딩 */
+export const groupLabel = (key) => key ? (KEY_LABEL[key] ?? `${key.split(":")[1]}사이클`) : null;
 /**
- * 로그 항목 → 목차 (순수 함수). 장면 열기 항목마다 앵커, 단계가 바뀌는 첫 장면 앞에 소제목.
- * 단계가 없는 장면은 앞 소제목을 이어받고, 맨 앞이면 소제목 없는 묶음(label null)에 들어간다.
- * @returns {{sections: {label:string|null, id:string|null, scenes:{id,label,time,idx}[], idx:number}[], anchors: Map<number,{scene:string, phase?:{id,label}}>}}
- *  idx = items 안의 위치. 장면이 하나도 없으면 sections 는 빈 배열
+ * 로그 항목 → 목차 (순수 함수).
+ *  - 본문 소제목(h2.phase): 단계가 바뀌는 첫 장면 앞 (예전과 같다)
+ *  - 목차 묶음: 장면의 단계가 바뀔 때, 그리고 묘사 속 '도입 페이즈'·'클라이맥스'·'엔딩' 표시에서 새로 연다.
+ *    표시 뒤에 앞 묶음과 같은 단계(또는 단계 없음)의 장면이 오면 표시의 묶음에 넣는다
+ *  - 묶음의 링크(href): 표시가 있으면 표시, 아니면 본문 소제목, 아니면 첫 장면
+ * @returns {{sections: {key,label,href,marker:boolean,scenes:{id,label,name,note,master,time,idx}[],idx}[],
+ *   anchors: Map<number,{scene?:string, phase?:{id,label}, mark?:string}>}}  idx = items 안의 위치
  */
 export function buildToc(items) {
-  const sections = [], anchors = new Map();
-  let cur = null, nScene = 0, nPhase = 0;
+  const sections = [], anchors = new Map(), used = new Set();
+  let cur = null, bodyLabel = null, nScene = 0, nPhase = 0, prevKey = null;
   items.forEach((e, idx) => {
-    if (e.kind !== "scene") return;
-    const label = phaseLabel(e.phase, e.cycle);
-    const id = `sc-${++nScene}`, mark = { scene: id };
-    if (!cur || (label && label !== cur.label)) {
-      cur = { label: label ?? null, id: label ? `ph-${++nPhase}` : null, scenes: [], idx };
+    const mk = markOf(e);
+    if (mk && !used.has(mk)) {
+      used.add(mk);
+      const id = `ph-${mk}`;
+      anchors.set(idx, { mark: id });
+      if (cur?.key === mk) return;
+      prevKey = cur?.key ?? null;
+      cur = { key: mk, label: groupLabel(mk), href: id, marker: true, scenes: [], idx };
       sections.push(cur);
-      if (label) mark.phase = { id: cur.id, label };
+      return;
     }
-    cur.scenes.push({ id, label: sceneLabel(e), time: e.time, idx });
+    if (e.kind !== "scene") return;
+    const label = phaseLabel(e.phase, e.cycle), key = sceneKey(e);
+    const id = `sc-${++nScene}`, mark = { scene: id };
+    if (label && label !== bodyLabel) { mark.phase = { id: `ph-${++nPhase}`, label }; bodyLabel = label; }
+    const join = cur && (!key || key === cur.key || (cur.marker && key === prevKey));
+    if (!join) {
+      prevKey = null;
+      cur = { key, label: groupLabel(key), href: mark.phase?.id ?? id, marker: false, scenes: [], idx };
+      sections.push(cur);
+    }
+    cur.scenes.push({ id, label: sceneLabel(e), ...sceneParts(e), time: e.time, idx });
     anchors.set(idx, mark);
   });
-  return { sections, anchors };
+  return { sections: sections.some((s) => s.scenes.length) ? sections : [], anchors };
 }
-function tocHTML(sections) {
+function tocHTML(sections, pcs = new Map()) {
   const E = escapeHTML;
-  return `<nav class="toc" aria-label="목차"><h2>목차</h2>` + sections.map((s) => `<section>`
-    + (s.label ? `<h3><a href="#${s.id}">${E(s.label)}</a></h3>` : "")
-    + `<ol>${s.scenes.map((c) => `<li><a href="#${c.id}">${E(c.label)}</a><span class="tm">${fmtTime(c.time)}</span></li>`).join("")}</ol></section>`).join("") + `</nav>`;
+  const all = sections.flatMap((s) => s.scenes);
+  const days = [...new Set(all.map((c) => fmtDay(c.time)))];
+  const multi = days.length > 1;
+  let prevDay = null;
+  const row = (c) => {
+    const day = fmtDay(c.time);
+    const div = day !== prevDay && (prevDay !== null || multi) ? `<li class="day${prevDay === null ? " first" : ""}"><span>${E(day)}</span></li>` : "";
+    prevDay = day;
+    const col = c.master ? "" : (pcs.get(c.name) ?? "#8a857d");
+    return div + `<li class="${c.master ? "ms" : "pc"}"><a href="#${c.id}"><i class="dot"${col ? ` style="--c:${col}"` : ""}></i>`
+      + `<span class="nm">${E(c.name)}</span>${c.note ? `<span class="nt">${E(c.note)}</span>` : ""}<span class="tm">${fmtTime(c.time)}</span></a></li>`;
+  };
+  const meta = `${all.length}개 장면` + (multi ? ` · ${days.join(", ")}` : "");
+  return `<nav class="toc" id="toc" aria-label="목차"><div class="toc-h"><h2>목차</h2><span class="meta">${E(meta)}</span></div>`
+    + sections.map((s) => {
+      const ph = s.label ? `<a class="ph" href="#${s.href}">${E(s.label)}</a>` : `<span class="ph"></span>`;
+      return s.scenes.length ? `<div class="grp">${ph}<ol>${s.scenes.map(row).join("")}</ol></div>` : `<div class="grp solo">${ph}</div>`;
+    }).join("") + `</nav>`;
 }
 
 const fmtTime = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const fmtDay = (t) => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
 const fmtDate = (t) => { const d = new Date(t); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`; };
 
 /** 한 줄: ':: ' 로 시작하는 줄은 지문(행동 묘사)으로 */
@@ -173,7 +230,7 @@ function entryHTML(e, pcs = new Map()) {
   switch (e.kind) {
     case "scene": return `<h2 class="scene"${e.anchor ? ` id="${e.anchor}"` : ""}><span class="t">${E(e.title)}</span>${e.sub ? `<span class="s">${E(e.sub)}</span>` : ""}<span class="tm">${fmtTime(e.time)}</span></h2>`;
     case "end": return `<p class="end">${E(e.text)}</p>`;
-    case "desc": return `<div class="desc">${e.parts.map((p) => `<p>${p}</p>`).join("")}</div>`;
+    case "desc": return `<div class="desc"${e.anchor ? ` id="${e.anchor}"` : ""}>${e.parts.map((p) => `<p>${p}</p>`).join("")}</div>`;
     case "say": {
       const col = pcs.get(e.who);
       return `<div class="say${col ? " pc" : ""}"><div class="who"${col ? ` style="color:${col}"` : ""}>${E(e.who)}</div><div class="line">${e.parts.map(lineHTML).join("")}</div></div>`;
@@ -223,14 +280,29 @@ main > h2.phase + h2.scene { break-before: auto; }
 h2.phase { margin: 48px 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--ink); font: 600 23px/1.3 Hahmlet,"Batang",serif; break-after: avoid; }
 h2.phase + h2.scene { margin-top: 16px; }
 .toc { margin: 0 0 40px; }
-.toc h2 { margin: 0 0 12px; font: 600 17px/1.4 Hahmlet,"Batang",serif; }
-.toc section + section { margin-top: 12px; }
-.toc h3 { margin: 0 0 4px; font: 600 14px/1.5 "Gothic A1",sans-serif; }
-.toc ol { margin: 0; padding: 0 0 0 16px; list-style: none; }
-.toc li { display: flex; gap: 12px; font-size: 13px; line-height: 1.8; }
-.toc li .tm { margin-left: auto; color: var(--mute); font-variant-numeric: tabular-nums; }
-.toc a { color: inherit; text-decoration: none; }
-.toc a:hover { text-decoration: underline; }
+.toc-h { display: flex; align-items: baseline; gap: 12px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--ink); }
+.toc-h h2 { margin: 0; font: 600 17px/1.4 Hahmlet,"Batang",serif; }
+.toc-h .meta { margin-left: auto; color: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; }
+.toc .grp { display: grid; grid-template-columns: 6em 1fr; gap: 0 16px; padding: 8px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.toc .grp.solo { padding: 6px 0; }
+.toc .ph { color: var(--ink); font: 600 14px/28px Hahmlet,"Batang",serif; text-decoration: none; }
+.toc a.ph:hover { text-decoration: underline; }
+.toc ol { margin: 0; padding: 0; list-style: none; }
+.toc li a { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 0 -8px; padding: 0 8px; border-radius: 4px; color: inherit; text-decoration: none; font-size: 13.5px; }
+.toc li a:hover { background: var(--tint); }
+.toc .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c, transparent); box-shadow: inset 0 0 0 1px var(--c, var(--mute)); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.toc li.ms .dot { border-radius: 2px; }
+.toc .nm { font-weight: 500; white-space: nowrap; }
+.toc li.ms .nm { color: var(--sub); }
+.toc .nt { color: var(--sub); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc .nt::before { content: "· "; color: var(--mute); }
+.toc li .tm { margin-left: auto; padding-left: 12px; color: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; }
+.toc li.day { display: flex; align-items: center; gap: 8px; height: 24px; color: var(--mute); font-size: 11.5px; }
+.toc li.day::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
+.toc li.day:not(.first) { margin-top: 4px; }
+.bar .tocl { padding: 0 4px; color: #edebe7; text-decoration: none; }
+.bar .tocl:hover { text-decoration: underline; }
+h2.scene, h2.phase, .desc[id], .toc { scroll-margin-top: 72px; }
 h2.scene .s { color: var(--sub); font: 400 12px "Gothic A1",sans-serif; }
 h2.scene .tm { margin-left: auto; color: var(--mute); font: 400 12px "Gothic A1",sans-serif; font-variant-numeric: tabular-nums; }
 .end { margin: 12px 0 0; color: var(--mute); font-size: 12px; text-align: center; }
@@ -272,12 +344,15 @@ body.no-pl .pl, body.no-roll .roll, body.no-roll .note { display: none; }
   .page { max-width: none; margin: 0; padding: 0; box-shadow: none; }
   .desc { font-size: 11pt; }
   .toc { break-after: page; }
+  .toc li a:hover { background: none; }
 }
 @media (max-width: 640px) {
   .page { margin: 0; padding: 24px 16px; }
   .say, .pl { grid-template-columns: 1fr; gap: 0; }
   .say .who, .pl .who { text-align: left; }
   .roll, .note { margin-left: 0; }
+  .toc .grp { grid-template-columns: 1fr; }
+  h2.scene, h2.phase, .desc[id], .toc { scroll-margin-top: 112px; }
 }`;
 
 /**
@@ -292,7 +367,7 @@ export function buildLogHTML(messages, { title = "세션 로그", players = [], 
   const toc = buildToc(items);
   const body = items.map((e, i) => {
     const a = toc.anchors.get(i);
-    const html = entryHTML(a ? { ...e, anchor: a.scene } : e, pcColor);
+    const html = entryHTML(a ? { ...e, anchor: a.scene ?? a.mark } : e, pcColor);
     return a?.phase ? `<h2 class="phase" id="${a.phase.id}">${escapeHTML(a.phase.label)}</h2>\n${html}` : html;
   });
   const t0 = pub[0]?.timestamp, t1 = pub.at(-1)?.timestamp;
@@ -301,12 +376,12 @@ export function buildLogHTML(messages, { title = "세션 로그", players = [], 
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
     + `<title>${E(title)} 로그</title>${fontUrl ? `<link rel="stylesheet" href="${E(fontUrl)}">` : ""}<style>${CSS}</style></head>`
     + `<body><div class="bar"><label><input type="checkbox" data-hide="no-pl" checked> PL 대화</label><label><input type="checkbox" data-hide="no-roll" checked> 판정·주사위·알림</label>`
-    + `<span class="sp"></span><span class="hint">인쇄 창에서 'PDF로 저장' 또는 'Microsoft Print to PDF'</span>`
+    + (toc.sections.length ? `<a class="tocl" href="#toc">목차로</a>` : "") + `<span class="sp"></span><span class="hint">인쇄 창에서 'PDF로 저장' 또는 'Microsoft Print to PDF'</span>`
     + (embedded ? `<button type="button" id="download" class="ghost">HTML 파일로 받기</button>` : "")
     + `<button type="button" id="print">PDF로 저장</button>`
     + (embedded ? `<button type="button" id="close" class="ghost" aria-label="닫기">닫기</button>` : "") + `</div>`
     + `<main class="page"><header><h1>${E(title)}</h1><p>${E(when)}${players.length ? ` · ${E(players.join(", "))}` : ""}</p></header>`
-    + (toc.sections.length ? tocHTML(toc.sections) : "")
+    + (toc.sections.length ? tocHTML(toc.sections, pcColor) : "")
     + (items.length ? body.join("\n") : `<p class="note">공개된 메시지가 없습니다.</p>`)
     + `</main><script>document.getElementById("print").onclick=()=>print();document.querySelectorAll("[data-hide]").forEach(c=>c.onchange=()=>document.body.classList.toggle(c.dataset.hide,!c.checked));</script></body></html>`;
 }
