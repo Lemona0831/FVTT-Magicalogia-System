@@ -44,6 +44,26 @@ export function parseEffects(str) {
 export const effectsToString = (fx) => Object.entries(fx).filter(([, n]) => n > 0)
   .map(([k, n]) => EFFECTS[k].label + (EFFECTS[k].noNum ? "" : n)).join(", ");
 
+const plain = (s) => String(s ?? "").replace(/<[^>]+>/g, " ");
+/** 소환 장서 → 원형 타입 후보: 이름 → 분류 → 설명 순으로 보고, 처음 찾은 곳의 타입들을 나온 순서대로 */
+export function summonTypeCandidates({ name, cls, desc } = {}) {
+  for (const src of [name, cls, desc]) {
+    const t = plain(src);
+    const hits = TYPES.map((x) => ({ n: x.name, i: t.indexOf(x.name) })).filter((h) => h.i >= 0).sort((a, b) => a.i - b.i).map((h) => h.n);
+    if (hits.length) return hits;
+  }
+  return [];
+}
+/** 소환 장서 설명의 【…】 표기 중 이펙트로 읽히는 것 → "블록1, 부스트2" (없으면 "") */
+export function summonEffectsText(desc) {
+  const fx = parseEffects([...plain(desc).matchAll(/【([^】]+)】/g)].filter((m) => Object.keys(parseEffects(m[1])).length).map((m) => m[1].replace(/\s+/g, "")).join(","));
+  return effectsToString(fx);
+}
+/** 원형을 놓을 자리: 캐릭터 토큰 오른쪽 옆. 이미 부른 원형이 n 개면 그만큼 더 오른쪽 (px) */
+export function summonSpot(tok, g, n = 0, size = archSize(g)) {
+  return { x: Math.round(tok.x + (Number(tok.width) || 1) * g + (n * size.width + 0.25) * g), y: Math.round(tok.y) };
+}
+
 let _db = null;
 export async function loadArchetypes() {
   if (_db) return _db;
@@ -186,7 +206,7 @@ export async function applyEffects(token, fx, color) {
 }
 
 /* ---------- 소환 ---------- */
-/** 요청자(누구든) → GM 이 만든다. {skill,type,effects(문자열),color,x,y} */
+/** 요청자(누구든) → GM 이 만든다. {skill,type,effects(문자열),color,x,y,ownerActor(부른 캐릭터 액터 id, 없어도 됨)} */
 export function summon(req) {
   const data = { ...req, owner: game.user.id, sceneId: canvas.scene?.id };
   if (!data.sceneId) return ui.notifications.warn("보이는 장면이 없습니다.");
@@ -198,7 +218,7 @@ export function summon(req) {
   game.socket.emit("system.magicalogia", { id: "v3plot", sender: game.user.id, receiver: gm.id, data: { op: "summon", ...data } });
 }
 
-export async function gmSummon({ skill, type, effects, color, x, y, sceneId, owner }) {
+export async function gmSummon({ skill, type, effects, color, x, y, sceneId, owner, ownerActor }) {
   const sc = game.scenes.get(sceneId); if (!sc) return;
   const t = TYPES.find((v) => v.name === type); if (!t) return ui.notifications.warn(`알 수 없는 원형 타입: ${escapeHTML(type)}`);
   const actor = await ensureActor();
@@ -209,7 +229,7 @@ export async function gmSummon({ skill, type, effects, color, x, y, sceneId, own
     name, actorId: actor.id, actorLink: false, x: Math.round(x ?? 0), y: Math.round(y ?? 0), ...archTokenData(g),
     texture: { ...archTokenData(g).texture, src: `${ASSET}/tokens/${t.img}.png` }, displayName: CONST.TOKEN_DISPLAY_MODES.ALWAYS, disposition: 0, lockRotation: true,
     bar1: { attribute: "mana" }, sight: { enabled: false },
-    flags: { magicalogia: { archetype: { skill: skill ?? "", type, effects: fx, color: color === "b" ? "b" : "w", owner } } }
+    flags: { magicalogia: { archetype: { skill: skill ?? "", type, effects: fx, color: color === "b" ? "b" : "w", owner, ...(ownerActor ? { ownerActor } : {}) } } }
   }]);
   if (tok) await applyEffects(tok, fx, color === "b" ? "b" : "w");
   ChatMessage.create({ content: `<div class="mglg-sess-chat"><b>원형 소환</b> · ${escapeHTML(name)}${Object.keys(fx).length ? `<br><span>${escapeHTML(effectsToString(fx))}</span>` : ""}</div>`, speaker: { alias: "세션" } });

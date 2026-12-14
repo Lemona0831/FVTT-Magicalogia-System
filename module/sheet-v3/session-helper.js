@@ -1,4 +1,5 @@
 import { escapeHTML } from "./escape.js";
+import { usesEnemySheet } from "./enemy-token.js";
 import { TYPES, baseEffects, summon, selectedArchetypes, editEffects, removeArchetypes, effectsToString, parseEffects } from "./archetype.js";
 import { realmName, talentName, openResistDialog } from "./resist.js";
 import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice, revealAll, resolvePlot, observerAreas, assignObserver, getZones, getDelegate, setDelegate, myRole, getFirst, setFirst, relabelZones, SIDE, getRotation, setRotation, setRotationOrder, advanceDelegate, canDelegate, delegateLabel } from "./plot-board.js";
@@ -92,6 +93,15 @@ function scenarioNpcs() {
     scenarioName: currentScenario() ? game.folders.get(currentScenario())?.name ?? "" : "",
     playerOwned: (a) => game.users.some((u) => !u.isGM && a.testUserPermission(u, "OWNER"))
   }).sort((a, b) => a.name.localeCompare(b.name, "ko"));
+}
+
+/** 수동 소환의 '누구의 원형': PC(사용자의 캐릭터), GM 에게는 현재 장면의 에너미도. 플레이어는 자기 캐릭터가 먼저 골라져 있다 */
+function archOwnerOptions() {
+  const mine = game.user.character?.id ?? "";
+  const pcs = game.users.filter((u) => !u.isGM && u.character).map((u) => u.character);
+  const enemies = game.user.isGM ? (canvas?.scene?.tokens ?? []).map((t) => t.actor).filter((a) => usesEnemySheet(a)) : [];
+  const seen = new Set();
+  return [...pcs, ...enemies].filter((a) => !seen.has(a.id) && seen.add(a.id)).map((a) => ({ id: a.id, name: a.name, sel: a.id === mine }));
 }
 
 export class SessionHelper extends Application {
@@ -195,6 +205,7 @@ export class SessionHelper extends Application {
         };
       })(),
       skills: tab === "arch" ? Array.from({ length: 6 }, (_, r) => ({ realm: realmName(r), items: Array.from({ length: 11 }, (_, row) => ({ no: row + 2, name: talentName(r, row) })) })) : [],
+      archOwners: tab === "arch" ? archOwnerOptions() : [],
       types: tab === "arch" ? await Promise.all(TYPES.map(async (t) => ({ name: t.name, base: effectsToString(parseEffects(await baseEffects(t.name))) }))) : [],
       zones: placeTargets(), myRole: myRole(), firstA: getFirst() === "A", firstB: getFirst() === "B", firstSide: getFirst(), secondSide: getFirst() === "A" ? "B" : "A", firstName: SIDE[getFirst()], secondName: SIDE[getFirst() === "A" ? "B" : "A"], delegates: game.users.filter((u) => !u.isGM).map((u) => ({ id: u.id, name: u.name, sel: u.id === getDelegate() })), faces: [1, 2, 3, 4, 5, 6], hasZones: hasZones(),
       rotate: tab === "plot" && game.user.isGM ? (() => {
@@ -242,7 +253,8 @@ export class SessionHelper extends Application {
     html.find(".mglg-arch-type").on("change", showBase); showBase();
     html.find(".mglg-arch-go").on("click", () => summon({
       skill: html.find(".mglg-arch-skill").val(), type: html.find(".mglg-arch-type").val(),
-      effects: html.find(".mglg-arch-fx").val(), color: html.find(".mglg-arch-color").val()
+      effects: html.find(".mglg-arch-fx").val(), color: html.find(".mglg-arch-color").val(),
+      ownerActor: html.find(".mglg-arch-owner").val() || undefined
     }));
     html.find(".mglg-arch-edit").on("click", gmOnly(async () => {
       const toks = selectedArchetypes();

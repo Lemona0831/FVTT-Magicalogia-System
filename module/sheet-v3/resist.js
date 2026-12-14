@@ -6,6 +6,7 @@ import { escapeHTML } from "./escape.js";
  */
 import { resistBasis, findTalent, stripRealmNumber } from "./talent-calc.js";
 import { rollTalentCard } from "./roll-card.js";
+import { ownsArchetype } from "./archetype-owner.js";
 
 // archetype.js 의 selectedArchetypes 와 같다 (그 파일은 불러올 때 Hooks 를 걸어 테스트에서 못 쓴다)
 const selectedArchetypes = () => (canvas.tokens?.controlled ?? []).map((t) => t.document).filter((d) => d.getFlag("magicalogia", "archetype"));
@@ -31,11 +32,12 @@ function archInfo(d) {
   const w = Number(a.effects?.word);
   return at ? { name: d.name, ...at, ward: w > 0 ? w : null, cast: Number(a.effects?.cast) > 0 } : null;
 }
-/** 현재 장면에서 이 액터의 소유 사용자가 부른(사역하는) 원형들 */
+/** 현재 장면에서 이 캐릭터가 부른(사역하는) 원형들. 토큰에 부른 캐릭터(ownerActor)가 있으면 그것으로,
+ *  없는 예전 토큰은 이 액터의 소유 사용자가 부른 것으로 본다 */
 export function ownedArchetypes(actor) {
   const owners = game.users.filter((u) => !u.isGM && actor.testUserPermission(u, "OWNER")).map((u) => u.id);
   if (!owners.length) owners.push(game.user.id);
-  return (canvas?.scene?.tokens ?? []).filter((t) => owners.includes(t.getFlag("magicalogia", "archetype")?.owner)).map(archInfo).filter(Boolean);
+  return (canvas?.scene?.tokens ?? []).filter((t) => ownsArchetype(t.getFlag("magicalogia", "archetype"), actor.id, owners)).map(archInfo).filter(Boolean);
 }
 /**
  * 저항 창에 미리 채울 원형들: 컨트롤 중인 원형 토큰, 없으면 현재 장면에서 이 액터의 소유 사용자가 부른 원형.

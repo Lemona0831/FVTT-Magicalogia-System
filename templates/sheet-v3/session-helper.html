@@ -178,6 +178,10 @@
       <span class="mglg-sess-who">마커 색</span>
       <select class="mglg-arch-color"><option value="w">백</option><option value="b">흑</option></select>
     </div>
+    <div class="mglg-sess-row">
+      <span class="mglg-sess-who">누구의 원형</span>
+      <select class="mglg-arch-owner" title="고르면 그 캐릭터가 부른 원형으로 기록됩니다 (【캐스트】·저항 판정의 원형 후보)"><option value="">(지정 안 함)</option>{{#each archOwners}}<option value="{{id}}" {{#if sel}}selected{{/if}}>{{name}}</option>{{/each}}</select>
+    </div>
     <div class="mglg-sess-row"><button type="button" class="mglg-arch-go on">소환</button></div>
     <p class="mglg-sess-hint">현재 화면 중앙 근처에 토큰이 생깁니다. 이펙트는 블록=토큰 아래 막대, 나머지=숫자가 있는 마커 아이콘으로 표시됩니다. 이펙트 별칭: 블록·추댐·부스트·캐스트·마나·워드·마이너스·플러스·스펠가드.</p>
   </section>

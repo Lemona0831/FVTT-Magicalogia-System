@@ -13,6 +13,7 @@ import { loadCreeds, careerCreedText, agencyNoteText } from "./creeds.js";
 import { tableOptions, rollConfigured, loadBuiltin } from "./tables.js";
 import { FATE_ATTRS, BURDEN_KINDS, RELATION_MAX, FATE_MAX, fatePowers, dutyLine, replaceDutyLine, addDutyLine } from "./fate.js";
 import { openResistDialog, ownedArchetypes } from "./resist.js";
+import { autoSummon, summonTypeField } from "./summon-auto.js";
 import { computeTargets, realmDebuff, gapsForCuriosity, stripRealmNumber, castCandidates, REALMS, ROWS } from "./talent-calc.js";
 
 const REALM_KEYS = ["A", "B", "C", "D", "E", "F"];
@@ -60,8 +61,9 @@ function spellFields(item) {
     { label: "분류", field: "system.class", value: s.class ?? "" },
     { label: "지정특기", field: "system.talent", value: s.talent ?? "" },
     { label: "목표", field: "system.target", value: s.target ?? "" },
-    { label: "코스트", field: "system.cost", value: s.cost ?? "" }
-  ];
+    { label: "코스트", field: "system.cost", value: s.cost ?? "" },
+    summonTypeField(item)   // 소환 타입이면 자동 소환할 원형 타입 (summon-auto.js)
+  ].filter(Boolean);
 }
 
 /** 월드 설정(특기 이름 덮어쓰기) → 언어 파일 순서로 이름을 구한다. 기존 localTalent 헬퍼와 같은 규칙. */
@@ -571,13 +573,17 @@ export class MagicalogiaActorSheetV3 extends ActorSheet {
           title: `${item.name} · ${cell.title}`, realm: cell.realm ?? "", theme: resolveTheme(), who: `${this.actor.name} · ${a.name}`,
           basis: `「${a.name}」의 【캐스트】 · 《${cell.title}》는 ${realmName} 영역 → 판정 자동 성공 (마소·펌블·스페셜 없음)`
         });
-        return postSpellCard(this.actor, item, null, wordNote);
+        const card = await postSpellCard(this.actor, item, null, wordNote);
+        await autoSummon(this.actor, item, "cast", cell.title);   // 소환 마법이면 원형을 부른다
+        return card;
       }
     }
     // 보정값 창까지 닫지 않고 넘어오면 굴리기 직전에 확정한다. 취소했거나 마소가 모자라면 굴리지도, 카드를 올리지도 않는다
     const msg = await rollTalentCard(this.actor, { title: `${item.name} · ${cell.title}`, target: Number(cell.target), ask: ask && !wordMod, modifier: wordMod || null, secret: ev.altKey, debuff: cell.debuff === "true", realm: cell.realm ?? "", theme: resolveTheme(), beforeRoll: commit });
     if (!msg) return;
-    return postSpellCard(this.actor, item, null, wordNote); // 굴린 뒤 마법의 정보(타입·지정특기·목표·코스트)와 효과를 채팅에 올린다
+    const card = await postSpellCard(this.actor, item, null, wordNote); // 굴린 뒤 마법의 정보(타입·지정특기·목표·코스트)와 효과를 채팅에 올린다
+    await autoSummon(this.actor, item, msg.getFlag("magicalogia", "v3Roll")?.outcome, cell.title);   // 소환 마법이 성공하면 원형을 부른다
+    return card;
   }
 
   /** 【캐스트】 쓸지 묻기: 원형 번호(문자열) | "roll"(그냥 굴린다) | null(닫음) */
@@ -996,6 +1002,9 @@ Hooks.on("renderChatMessage", (message, html) => {
     if (!actor?.isOwner) return ui.notifications.warn("이 캐릭터의 소유자만 판정할 수 있습니다.");
     const ask = ev.ctrlKey || game.settings.get("magicalogia", "rollAddon");
     const mod = Number(d.mod) || 0;
-    return rollTalentCard(actor, { title: d.title, target: Number(d.target), ask: ask && !mod, modifier: mod || null, secret: ev.altKey, debuff: d.debuff === "true", realm: d.realm ?? "", theme: resolveTheme() });
+    const msg = await rollTalentCard(actor, { title: d.title, target: Number(d.target), ask: ask && !mod, modifier: mod || null, secret: ev.altKey, debuff: d.debuff === "true", realm: d.realm ?? "", theme: resolveTheme() });
+    // 소환 마법(가변 등으로 특기가 정해진 뒤 굴린 것)이 성공하면 원형을 부른다. 제목은 "마법 이름 · 특기"
+    if (msg) await autoSummon(actor, actor.items.get(d.item), msg.getFlag("magicalogia", "v3Roll")?.outcome, String(d.title ?? "").split(" · ").at(-1));
+    return msg;
   });
 });
