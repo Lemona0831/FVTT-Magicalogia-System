@@ -9,6 +9,7 @@
 import { buildCard, cardConfig, CARD_FLAG } from "./enemy-card-data.js";
 import { resolveTheme } from "./actor-sheet-v3.js";
 import { ensureFonts } from "./fonts.js";
+import { revealEnemy, seesEnemy } from "./enemy-reveal.js";
 
 export const CARD_TEMPLATE = "systems/magicalogia/templates/sheet-v3/enemy-card.html";
 const CSS_V = 1;
@@ -59,8 +60,11 @@ export async function cardSource(actor, kinds = {}) {
 export async function cardContext(actor, kinds, { edit = false, gm = false, preview = false, open = new Set() } = {}) {
   const card = buildCard(await cardSource(actor, kinds), { edit });
   if (card.spells) card.spells.list.forEach((s) => { s.open = open.has(s.id); });
-  const lvl = actor.ownership?.default ?? 0;
-  return { card, gm, preview, published: lvl >= CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED };
+  const base = game.actors.get(actor.id) ?? actor, ps = game.users.filter((u) => !u.isGM);
+  const seen = ps.filter((u) => seesEnemy(base, u));
+  const published = ps.length > 0 && seen.length === ps.length;
+  const revealText = `공개: ${published ? "모두" : seen.map((u) => u.character?.name || u.name).join(", ") || "없음"}`;
+  return { card, gm, preview, published, revealText };
 }
 
 /** 마법을 쓰면 공개 (설정이 켜져 있을 때만, GM·소유자만 저장할 수 있다) */
@@ -71,13 +75,9 @@ export async function revealSpell(actor, itemId) {
   await actor.setFlag("magicalogia", `${CARD_FLAG}.spells.${itemId}`, true);
 }
 
-/** 기본 권한을 제한으로 올린다. 이미 제한 이상이면 그대로 */
+/** 모든 플레이어에게 공개 (세션 도우미 '에너미' 탭의 '모두' 와 같은 함수: 사람별 권한을 '제한'으로, 이미 높으면 그대로) */
 export async function publishToPlayers(actor) {
-  const L = CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED;
-  const base = game.actors.get(actor.id) ?? actor; // 토큰에서 연 시트라도 원본 액터의 권한
-  if ((base.ownership?.default ?? 0) >= L) return ui.notifications.info(`${base.name}: 이미 플레이어가 볼 수 있습니다.`);
-  await base.update({ "ownership.default": L });
-  ui.notifications.info(`${base.name}: 기본 권한을 '제한'으로 올렸습니다. 플레이어는 공개 카드만 봅니다.`);
+  return revealEnemy(actor, null, true);
 }
 
 /** 카드 안의 버튼 (시트의 카드 모드와 GM 창이 같이 쓴다) */

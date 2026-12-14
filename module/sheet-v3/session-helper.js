@@ -1,5 +1,8 @@
 import { escapeHTML } from "./escape.js";
 import { usesEnemySheet } from "./enemy-token.js";
+import { createEnemyActor, scenarioEnemies, revealEnemy, seesEnemy } from "./enemy-reveal.js";
+import { EnemyCardApp } from "./enemy-card.js";
+import { ENEMY_KINDS } from "./enemy-sheet.js";
 import { TYPES, baseEffects, summon, selectedArchetypes, editEffects, removeArchetypes, effectsToString, parseEffects } from "./archetype.js";
 import { realmName, talentName, openResistDialog } from "./resist.js";
 import { ZONES, hasZones, createZones, removeZones, addDie, clearMine, clearDice, revealAll, resolvePlot, observerAreas, assignObserver, getZones, getDelegate, setDelegate, myRole, getFirst, setFirst, relabelZones, SIDE, getRotation, setRotation, setRotationOrder, advanceDelegate, canDelegate, delegateLabel } from "./plot-board.js";
@@ -34,7 +37,7 @@ export const PHASES = [
   { id: "climax", label: "클라이맥스" }
 ];
 // 핸드아웃 카드 스타일. Cloudflare 가 CSS 를 4시간 캐시하므로 바꿀 때마다 판 번호를 올린다
-const HO_CARD_CSS_V = 1;
+const HO_CARD_CSS_V = 2;
 if (typeof document !== "undefined" && !document.getElementById("mglg-ho-card-css")) {
   const l = document.createElement("link");
   l.id = "mglg-ho-card-css"; l.rel = "stylesheet"; l.href = `systems/magicalogia/styles/handout-card.css?v=${HO_CARD_CSS_V}`;
@@ -93,6 +96,17 @@ function scenarioNpcs() {
     scenarioName: currentScenario() ? game.folders.get(currentScenario())?.name ?? "" : "",
     playerOwned: (a) => game.users.some((u) => !u.isGM && a.testUserPermission(u, "OWNER"))
   }).sort((a, b) => a.name.localeCompare(b.name, "ko"));
+}
+
+/** 세션 도우미 '에너미' 탭의 줄: 지금 시나리오의 에너미 액터. GM 에게는 종류·공개 상태·사람별 공개 칩 */
+function enemyRows() {
+  const gm = game.user.isGM, ps = game.users.filter((u) => !u.isGM);
+  return scenarioEnemies(currentScenario()).map((a) => {
+    const users = gm ? ps.map((u) => ({ id: u.id, ...chipName(u), on: seesEnemy(a, u) })) : [];
+    const all = users.length > 0 && users.every((u) => u.on);
+    const k = ENEMY_KINDS[a.getFlag("magicalogia", "sheetV3.enemyKind")] ?? ENEMY_KINDS.fragment;
+    return { id: a.id, name: a.name, img: a.img, kind: gm ? k.label : "", users, all, none: !users.some((u) => u.on), status: gm ? revealStatus(all, users.filter((u) => u.on).map((u) => u.main)) : "" };
+  });
 }
 
 /** 수동 소환의 '누구의 원형': PC(사용자의 캐릭터), GM 에게는 현재 장면의 에너미도. 플레이어는 자기 캐릭터가 먼저 골라져 있다 */
@@ -188,7 +202,10 @@ export class SessionHelper extends Application {
       tab: { status: tab === "status", roll: tab === "roll", plot: tab === "plot", arch: tab === "arch", gm: tab === "gm", settle: tab === "settle", handout: tab === "handout", info: tab === "info", enemy: tab === "enemy" },
       hoTab: tab === "handout" || tab === "info" || tab === "enemy",
       settle: tab === "settle" ? this._settleRows() : [],
-      hoGroups: tab === "handout" || tab === "info" || tab === "enemy" ? await this._handoutRows(tab === "enemy" ? "enemy" : tab === "info" ? "info" : "ho") : [],
+      // 에너미 탭: 위는 에너미 액터(공개 카드), 아래는 예전 에너미 저널을 '메모' 로 (없으면 묶음째 뺀다)
+      hoGroups: tab === "handout" || tab === "info" ? await this._handoutRows(tab === "info" ? "info" : "ho")
+        : tab === "enemy" ? (await this._handoutRows("enemy")).filter((g) => g.rows.length).map((g) => ({ ...g, label: "메모" })) : [],
+      enemyCards: tab === "enemy" ? enemyRows() : [],
       scenarios: tab === "handout" || tab === "info" || tab === "enemy" ? scenarios().map((f) => ({ id: f.id, name: f.name, on: f.id === currentScenario() })) : [],
       scenario: currentScenario(),
       wordRule: wordRuleOn(),
@@ -341,17 +358,21 @@ export class SessionHelper extends Application {
       ui.notifications.info(`${n}개를 만들었습니다.`); this.render();
     }));
     html.find(".mglg-ho-newenemy").on("click", gmOnly(async () => {
-      const r = await Dialog.prompt({
-        title: "새 에너미 정보", rejectClose: false, label: "만들기",
-        content: `<form>
-          <div class="form-group"><label>이름</label><input type="text" name="t" placeholder="예: 폐교의 그림자"></div>
-          <div class="form-group"><label>공개 정보</label><textarea name="p" rows="6" style="width:100%" placeholder="플레이어에게 보여 줄 에너미 데이터"></textarea></div>
-          <p class="notes">공개용 데이터입니다. 공개하기 전에는 GM 만 볼 수 있습니다. 표·이미지는 만든 뒤 '편집'에서 넣을 수 있습니다.</p></form>`,
-        callback: (h) => ({ title: String(h.find("[name=t]").val() ?? "").trim(), pub: h.find("[name=p]").val() })
+      const name = await Dialog.prompt({
+        title: "새 에너미", rejectClose: false, label: "만들기",
+        content: `<form><div class="form-group"><label>이름</label><input type="text" name="t" placeholder="예: 폐교의 그림자" autofocus></div>
+          <p class="notes">에너미 시트 액터를 만들어 지금 시나리오에 묶고 시트를 엽니다. 종류·능력치·장서는 시트에서 적고, 플레이어에게는 공개한 항목만 담긴 공개 카드가 보입니다.</p></form>`,
+        callback: (h) => String(h.find("[name=t]").val() ?? "").trim()
       });
-      if (!r) return;
-      await createEnemy({ ...r, scenarioId: currentScenario() }); this.render();
+      if (name == null) return;
+      await createEnemyActor({ name, scenarioId: currentScenario() }); this.render();
     }));
+    // 에너미 카드 줄: 카드 보기(GM 은 공개 설정 창, 플레이어는 공개 카드) · 시트 · 공개 칩
+    const enemyOf = (ev) => game.actors.get(ev.currentTarget.closest("[data-actor]")?.dataset.actor ?? "");
+    html.find(".mglg-en-card").on("click", (ev) => { const a = enemyOf(ev); if (!a) return; if (game.user.isGM) EnemyCardApp.show(a, ENEMY_KINDS); else a.sheet?.render(true); });
+    html.find(".mglg-en-sheet").on("click", gmOnly((ev) => enemyOf(ev)?.sheet?.render(true)));
+    html.find(".mglg-en-all").on("click", gmOnly(async (ev) => { const a = enemyOf(ev); if (!a) return; await revealEnemy(a, null, ev.currentTarget.getAttribute("aria-pressed") !== "true"); this.render(); }));
+    html.find(".mglg-en-user").on("click", gmOnly(async (ev) => { const a = enemyOf(ev); if (!a) return; await revealEnemy(a, ev.currentTarget.dataset.user, ev.currentTarget.getAttribute("aria-pressed") !== "true"); this.render(); }));
     html.find(".mglg-ho-newscn").on("click", gmOnly(async () => {
       const name = await Dialog.prompt({
         title: "새 시나리오", rejectClose: false, label: "만들기",

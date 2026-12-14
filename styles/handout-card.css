@@ -49,3 +49,13 @@
 .mglg-sess button.mglg-hoc-chip.npc::before { content: none; }
 .mglg-sess button.mglg-hoc-chip.npc b::after { content: " NPC"; font-size: 11px; font-weight: 400; color: var(--sub); }
 .mglg-sess button.mglg-hoc-chip.npc.on b::after { color: var(--acc-ink); opacity: .8; }
+
+/* 에너미 탭: 에너미 액터 한 줄 (초상 · 이름 · 종류 · 공개 상태 · 카드 보기/시트) + 사람별 공개 칩 */
+.mglg-en { display: flex; flex-direction: column; gap: 8px; }
+.mglg-en-row { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center; }
+.mglg-en-img { width: 40px; height: 40px; object-fit: cover; object-position: top; border: 1px solid var(--line, #d6d0c4); border-radius: 4px; }
+.mglg-en-id { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
+.mglg-en-id b { font-weight: 500; overflow-wrap: anywhere; }
+.mglg-en-id small { color: var(--sub, #5c5750); font-size: 11px; }
+.mglg-en-id .mglg-hoc-status { flex-basis: 100%; }
+.mglg-en-btns { display: flex; gap: 4px; }
