@@ -12,7 +12,7 @@ import { ensureFonts } from "./fonts.js";
 import { revealEnemy, seesEnemy } from "./enemy-reveal.js";
 
 export const CARD_TEMPLATE = "systems/magicalogia/templates/sheet-v3/enemy-card.html";
-const CSS_V = 1;
+const CSS_V = 2;
 const REALM_KEYS = ["A", "B", "C", "D", "E", "F"];
 
 /** 카드 CSS (판 번호를 붙여 캐시를 피한다) */
@@ -37,14 +37,14 @@ const enrich = (html, relativeTo) => TextEditor.enrichHTML(String(html ?? ""), {
 export async function cardSource(actor, kinds = {}) {
   const sys = actor.system ?? {};
   const k = kinds[actor.getFlag("magicalogia", "sheetV3.enemyKind")] ?? Object.values(kinds)[0] ?? {};
-  const table = sys.talent?.table ?? [];
-  const talents = [];
-  table.forEach((col, i) => (col ?? []).forEach((c, r) => { if (c?.state) talents.push(talentLabel(`MAGICALOGIA.${REALM_KEYS[i]}${r + 2}`)); }));
+  const table = sys.talent?.table ?? {}, talents = [];
+  // 표가 배열이 아니라 {0:…} 객체로 저장된 액터도 있다
+  for (let i = 0; i < 6; i++) for (let r = 0; r < 11; r++) if (table[i]?.[r]?.state) talents.push(talentLabel(`MAGICALOGIA.${REALM_KEYS[i]}${r + 2}`));
   const items = Array.from(actor.items).sort((a, b) => (a.sort || 0) - (b.sort || 0));
   return {
     name: actor.name, img: actor.img, kindLabel: k.label ?? "", allows: { soul: !!k.soul, trueLook: !!k.trueLook, anchor: !!k.anchor },
     rank: sys.details?.grade, attack: sys.details?.attack, defence: sys.details?.defence, rootForce: sys.details?.root_force,
-    mana: { value: sys.mana?.value, max: sys.mana?.max, tmp: sys.tmp_mana?.value },
+    mana: { value: sys.mana?.value, max: sys.mana?.max },
     talents, spirit: sys.talent?.spirit_talent?.name ?? "",
     trueLook: { name: sys.true_look?.name, effect: sys.true_look?.effect, img: sys.true_look?.img },
     anchors: items.filter((i) => i.type === "bond" && !i.getFlag("magicalogia", "burden")).map((i) => i.name),

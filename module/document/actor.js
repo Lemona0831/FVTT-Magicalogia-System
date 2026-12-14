@@ -11,17 +11,14 @@ export class MagicalogiaActor extends Actor {
   prepareData() {
     super.prepareData();
 
-    let table = this.system.talent.table;
-    let misfortuneState = [false, false, false, false, false, false];
-    for (var i = 0; i < 6; ++i)
-    for (var j = 0; j < 11; ++j) {
-        if (table[i][j].misfortune)
-          misfortuneState[i] = true;
+    // 특기 표가 덜 차 있거나(행·칸이 빠짐) 배열 대신 {0:…} 객체로 저장된 액터도 있다. 있는 칸만 본다
+    const table = this.system.talent?.table ?? [];
+    for (let i = 0; i < 6; ++i) {
+      const col = table[i]; if (!col) continue;
+      let bad = false;
+      for (let j = 0; j < 11; ++j) if (col[j]?.misfortune) bad = true;
+      for (let j = 0; j < 11; ++j) if (col[j]) col[j].debuf = bad;
     }
-
-    for (var i = 0; i < 6; ++i)
-    for (var j = 0; j < 11; ++j)
-        this.system.talent.table[i][j].debuf = misfortuneState[i];
 
     // 토큰 막대용 계산값 (저장되지 않음). 일시적 마력에는 최대값이 없어서 최대 마력 기준으로 그리고, 0 이면 막대를 숨긴다
     const tmp = this.system.tmp_mana;

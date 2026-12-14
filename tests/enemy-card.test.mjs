@@ -2,7 +2,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { buildCard, cardConfig, stripSecrets, manaBar, dots, CARD_PARTS } from "../module/sheet-v3/enemy-card-data.js";
+import { buildCard, cardConfig, stripSecrets, manaStat, dots, CARD_PARTS } from "../module/sheet-v3/enemy-card-data.js";
+// 마력은 데이터 수치(최대 마력) 하나. 현재 마력이 바뀌어도 카드는 그대로
+assert.deepEqual(manaStat({ value: 3, max: 12 }), { text: "12", empty: false });
+assert.deepEqual(manaStat({ value: 0, max: 12 }), { text: "12", empty: false });
+assert.deepEqual(manaStat({ value: 5, max: 0 }), { text: "5", empty: false });
+assert.deepEqual(manaStat({}), { text: "0", empty: true });
 
 // 설정 기본값: 모두 감춤, 자동 공개 켬
 const c0 = cardConfig(undefined);
@@ -14,9 +19,6 @@ assert.deepEqual(cardConfig({ spells: { a: true, b: false, c: "yes" } }).spells,
 assert.deepEqual(CARD_PARTS.map((p) => p.key), ["kind", "mana", "stats", "talents", "soul", "trueLook", "anchor", "desc"]);
 
 assert.equal(stripSecrets('<p>보임</p><section class="secret" id="s1"><p>GM 메모</p></section><p>끝</p>'), "<p>보임</p><p>끝</p>");
-assert.deepEqual(manaBar({ value: 3, max: 6, tmp: 0 }), { mana: 50, tmp: 0, hasTmp: false, empty: false });
-assert.deepEqual(manaBar({ value: 4, max: 6, tmp: 4 }), { mana: 50, tmp: 50, hasTmp: true, empty: false });
-assert.deepEqual(manaBar({}), { mana: 0, tmp: 0, hasTmp: false, empty: true });
 assert.equal(dots(3).length, 3); assert.equal(dots(-1).length, 0); assert.equal(dots(40).length, 12);
 
 const SECRET = "비밀메모XYZ";
@@ -42,7 +44,7 @@ assert.doesNotMatch(JSON.stringify(none), /서적경|거품의 왕|긴급 소환
 const cfg = { show: { kind: true, mana: true, stats: true, talents: true, soul: true, trueLook: false, anchor: true, desc: true }, spells: { s1: true } };
 const some = buildCard(src(cfg));
 assert.deepEqual([some.kind.text, some.kind.rank], ["서적경", "랭크 3"]);
-assert.deepEqual(some.mana.bar, { mana: 50, tmp: 16.7, hasTmp: true, empty: false });
+assert.deepEqual(some.mana.stat, { text: "12", empty: false });
 assert.deepEqual(some.stats.rows.map((r) => [r.label, r.dots.length]), [["공격력", 4], ["방어력", 2], ["근원력", 5]]);
 assert.deepEqual(some.talents.list, ["물", "꿈"]);
 assert.equal(some.soul, null);        // 공개했지만 비어 있으면 뺀다
@@ -73,7 +75,7 @@ if (Handlebars) {
   const player = tpl({ card: some, gm: false });
   assert.doesNotMatch(player, /mglg-ec-eye|mglg-ec-tools|숨은 마법/);
   assert.match(player, /긴급 소환/);
-  assert.match(player, /style="width:50%"/);
+  assert.match(player, /<span class="mglg-ec-num">12<\/span>/);
   assert.doesNotMatch(player, />\s*6\s*</);   // 마력 숫자는 나오지 않는다
   const gm = tpl({ card: ed, gm: true, published: false });
   assert.match(gm, /class="mglg-ec-eye" data-spell="s2" aria-pressed="false"/);

@@ -1,55 +1,49 @@
 /* 플레이어 공개용 에너미 카드 (module/sheet-v3/enemy-card.js). 색·글꼴은 sheet-v3.css 의 .mglg-themed.theme-* 변수.
    여러 장을 나란히 띄울 수 있게 폭 320 안팎으로 작게. 4px 격자. */
 .mglg-ecard-win .window-content { padding: 0; overflow-y: auto; }
-.mglg-ec { display: flex; flex-direction: column; gap: 12px; padding: 16px; color: var(--ink); font: 400 13px/1.5 var(--f-body); }
+.mglg-ec { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; color: var(--ink); font: 400 13px/1.5 var(--f-body); }
 .mglg-ec h1, .mglg-ec h2, .mglg-ec p { margin: 0; }
 
 /* GM 도구줄 */
-.mglg-ec-tools { display: flex; align-items: center; gap: 8px; margin: -4px 0 0; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
+.mglg-ec-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
 .mglg-ec-grow { flex: 1; }
-.mglg-ec-btn { flex: none; width: auto; height: 28px; margin: 0; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-in, 0); background: var(--box); color: var(--ink); font: 500 12px/26px var(--f-body); cursor: pointer; }
+.mglg-ec-btn { flex: none; width: auto; height: 24px; margin: 0; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-in, 0); background: var(--box); color: var(--ink); font: 500 12px/22px var(--f-body); cursor: pointer; }
 .mglg-ec-btn:hover { border-color: var(--sub); box-shadow: none; }
 .mglg-ec-btn.on { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
 .mglg-ec-state { color: var(--sub); font-size: 12px; }
 
 /* 머리: 초상 · 종류 배지 · 랭크 · 이름 */
-.mglg-ec-head { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: center; }
-.mglg-ec-img { width: 72px; height: 72px; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: var(--r-in, 0); background: var(--box); }
+.mglg-ec-head { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; }
+.mglg-ec-img { width: 56px; height: 56px; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: var(--r-in, 0); background: var(--box); }
 .mglg-ec-id { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .mglg-ec-kind { display: flex; align-items: center; gap: 8px; }
 .mglg-ec-badge { padding: 0 8px; border: 1px solid var(--ink); border-radius: var(--r-in, 0); font: 500 11px/20px var(--f-body); }
 .mglg-ec-rank { color: var(--sub); font: var(--num-w, 500) 13px/20px var(--f-num); font-variant-numeric: tabular-nums; }
-.mglg-ec-name { font: var(--name-w, 400) 24px/1.2 var(--f-name); color: var(--name-ink, var(--ink)); overflow-wrap: anywhere; }
+.mglg-ec-name { font: var(--name-w, 400) 20px/1.2 var(--f-name); color: var(--name-ink, var(--ink)); overflow-wrap: anywhere; }
 
 /* 항목 */
-.mglg-ec-sec { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
-.mglg-ec-h { display: flex; align-items: center; gap: 8px; min-height: 20px; }
-.mglg-ec-h h2 { flex: none; padding: 0; border: 0; color: var(--sub); font: var(--head-w, 500) 12px/20px var(--f-head); }
-.mglg-ec-inline .mglg-ec-h h2 { width: 64px; }
-.mglg-ec-val { flex: 1; font-weight: 500; }
+/* 항목마다 한 줄: 이름 칸(72) · 내용 · 눈 버튼. 펼칠 내용(장서 목록·진정한 모습·설명)만 그 아래로 */
+.mglg-ec-sec { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
+.mglg-ec-h { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.mglg-ec-h h2 { flex: none; width: 72px; padding: 0; border: 0; color: var(--sub); font: var(--head-w, 500) 12px/20px var(--f-head); }
+.mglg-ec-h > .mglg-ec-val { flex: 1; font-weight: 500; }
 .mglg-ec-none { color: var(--sub); font-size: 12px; }
 .mglg-ec-h .mglg-ec-none { flex: 1; }
 
-/* 마력: 숫자 없이 막대만. 일시적 마력은 같은 막대 뒤에 옅게 */
-.mglg-ec-bar { display: flex; height: 8px; overflow: hidden; border: 1px solid var(--ink); border-radius: var(--r-in, 0); background: var(--box); }
-.mglg-ec-bar i { display: block; height: 100%; }
-.mglg-ec-bar .m { background: var(--acc); }
-.mglg-ec-bar .t { background: color-mix(in srgb, var(--acc) 40%, var(--box)); }
-.mglg-ec-legend { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--sub); font-size: 11px; }
-.mglg-ec-legend i { width: 12px; height: 8px; background: color-mix(in srgb, var(--acc) 40%, var(--box)); border: 1px solid var(--ink); }
-.mglg-ec-h .mglg-ec-legend + .mglg-ec-eye { margin-left: 8px; }
+/* 마력: 데이터 수치 하나 (막대·현재값 없음) */
+.mglg-ec-num { flex: 1; font: var(--num-w, 500) 13px/20px var(--f-num); font-variant-numeric: tabular-nums; }
 
 /* 공격·방어·근원력: 주사위 수만큼 점 */
-.mglg-ec-stats { display: flex; flex-direction: column; gap: 4px; margin: 0; }
-.mglg-ec-stats > div { display: grid; grid-template-columns: 64px 1fr; align-items: center; min-height: 20px; }
+.mglg-ec-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; }
+.mglg-ec-stats > div { display: flex; align-items: center; gap: 4px; }
 .mglg-ec-stats dt { color: var(--sub); font-size: 12px; }
-.mglg-ec-stats dd { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
-.mglg-ec-stats dd i { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.mglg-ec-stats dd { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; }
+.mglg-ec-stats dd i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
 .mglg-ec-dash { color: var(--sub); }
 
 /* 특기·앵커 */
 .mglg-ec-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.mglg-ec-chips li { padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-in, 0); background: var(--box); font-size: 12px; line-height: 22px; }
+.mglg-ec-chips li { padding: 0 6px; border: 1px solid var(--line); border-radius: var(--r-in, 0); background: var(--box); font-size: 12px; line-height: 20px; }
 
 /* 장서: 한 줄씩, 누르면 설명 */
 .mglg-ec-spells { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
@@ -71,7 +65,7 @@
 .mglg-ec-desc { font-size: 12.5px; }
 
 /* GM 공개 설정: 눈 버튼, 감춘 항목은 흐리게 */
-.mglg-ec-eye { flex: none; width: 28px; height: 28px; margin: 0 0 0 auto; padding: 0; border: 1px solid transparent; border-radius: var(--r-in, 0); background: none; color: var(--sub); font-size: 12px; line-height: 26px; cursor: pointer; }
+.mglg-ec-eye { flex: none; width: 24px; height: 24px; margin: 0 0 0 auto; padding: 0; border: 1px solid transparent; border-radius: var(--r-in, 0); background: none; color: var(--sub); font-size: 12px; line-height: 22px; cursor: pointer; }
 .mglg-ec-eye:hover, .mglg-ec-eye:focus-visible { border-color: var(--line); box-shadow: none; }
 .mglg-ec-eye[aria-pressed="true"] { color: var(--ink); }
 .mglg-ec-kind .mglg-ec-eye { margin-left: 0; }

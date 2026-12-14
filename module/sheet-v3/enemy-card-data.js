@@ -37,12 +37,10 @@ const num = (v) => Math.max(0, Number(v) || 0);
 /** 주사위 수만큼 점 (최대 12) */
 export const dots = (n) => Array.from({ length: Math.min(12, Math.floor(num(n))) }, (_, i) => i);
 
-/** 마력 막대: 숫자 없이 비율만. 일시적 마력은 같은 막대 뒤에 이어 붙인다 */
-export function manaBar({ value, max, tmp } = {}) {
-  const v = num(value), m = num(max), t = num(tmp);
-  const base = Math.max(m, v + t, 1);
-  const pct = (x) => Math.round((x / base) * 1000) / 10;
-  return { mana: pct(Math.min(v, base)), tmp: pct(Math.min(t, base - Math.min(v, base))), hasTmp: t > 0, empty: v + t <= 0 };
+/** 마력: 에너미 데이터의 수치(최대 마력) 하나. 전투 중 바뀌는 현재 마력·일시적 마력은 카드에 싣지 않는다 (최대가 0 이면 현재 값) */
+export function manaStat({ value, max } = {}) {
+  const n = num(max) > 0 ? num(max) : num(value);
+  return { text: String(n), empty: n <= 0 };
 }
 
 const rankText = (g) => { const s = String(g ?? "").trim(); return /^\d+$/.test(s) ? `랭크 ${s}` : s; };
@@ -71,8 +69,8 @@ export function buildCard(src, { edit = false } = {}) {
   const card = {
     edit, name: src.name ?? "", img: src.img ?? "",
     kind: part("kind", { text: src.kindLabel ?? "", rank: rankText(src.rank) }),
-    mana: part("mana", { bar: manaBar(src.mana) }),
-    stats: part("stats", { rows: [["공격력", src.attack], ["방어력", src.defence], ["근원력", src.rootForce]].map(([label, n]) => ({ label, dots: dots(n) })) }),
+    mana: part("mana", { stat: manaStat(src.mana) }),
+    stats: part("stats", { rows: [["공격력", "공격", src.attack], ["방어력", "방어", src.defence], ["근원력", "근원", src.rootForce]].map(([label, short, n]) => ({ label, short, dots: dots(n) })) }),
     talents: part("talents", { list: talents }, talents.length > 0),
     soul: part("soul", { text: spirit }, !!spirit),
     trueLook: part("trueLook", { name: String(tl.name ?? "").trim(), effect: String(tl.effect ?? "").trim(), img: tl.img || "" }, !!(String(tl.name ?? "").trim() || String(tl.effect ?? "").trim())),
