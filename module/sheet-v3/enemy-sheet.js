@@ -4,10 +4,13 @@
  * 종류별 룰 요약 문구는 data/enemy-notes.json (룰북 내용이라 저장소에는 없고 설치본에만 둔다 — .gitignore 참고).
  *  - 무한한 마소: 마법을 쓸 때 마소가 필요 없다 → 장서의 충전 칸이 없고 코스트 확인·소비를 건너뛴다
  *  - 랭크는 계제로 취급한다 → system.details.grade 를 랭크 칸으로 쓴다
+ * 플레이어가 '제한' 권한으로 열면 전체 시트 대신 공개 카드(enemy-card.js)를 그린다. GM 은 머리의 '공개 카드' 로 공개 설정을 고친다.
  */
 import { MagicalogiaActorSheetV3 } from "./actor-sheet-v3.js";
 import { escapeHTML } from "./escape.js";
 import { applyEnemyToken } from "./enemy-token.js";
+import { EnemyCardApp, cardContext, cardClasses, ensureCardCss, activateCardListeners, revealSpell, CARD_TEMPLATE } from "./enemy-card.js";
+import { ensureFonts } from "./fonts.js";
 
 const DATA_URL = "systems/magicalogia/data/enemy-notes.json";
 export const ENEMY_KINDS = {
@@ -41,7 +44,31 @@ export class MagicalogiaEnemySheetV3 extends MagicalogiaActorSheetV3 {
   get _kindKey() { const k = this.actor.getFlag("magicalogia", "sheetV3.enemyKind"); return ENEMY_KINDS[k] ? k : "fragment"; }
   get _kind() { return ENEMY_KINDS[this._kindKey]; }
 
+  /** 플레이어가 '제한' 권한이면 공개 카드만 보인다 (GM·관찰 이상은 전체 시트) */
+  get _cardMode() { return !game.user.isGM && !!this.actor.limited; }
+  get template() { return this._cardMode ? CARD_TEMPLATE : super.template; }
+
+  async _render(force, options) {
+    if (!this.rendered) {
+      const card = this._cardMode;
+      this._fullClasses ??= [...this.options.classes];
+      this.options.classes = card ? cardClasses() : this._fullClasses;
+      if (card !== !!this._outerCard) Object.assign(this.position, card ? { width: 340, height: "auto" } : { width: this.options.width, height: this.options.height });
+      this._outerCard = card;
+      if (card) ensureCardCss();
+    }
+    return super._render(force, options);
+  }
+
+  _getHeaderButtons() {
+    const buttons = super._getHeaderButtons();
+    if (game.user.isGM && !this._cardMode) buttons.unshift({ label: "공개 카드", class: "mglg-ecard-open", icon: "fas fa-id-card", onclick: () => EnemyCardApp.show(this.actor, ENEMY_KINDS) });
+    return buttons;
+  }
+
   async getData(options) {
+    // 카드 모드에서는 시트 데이터를 만들지 않는다: 공개된 것만 담긴 카드 값만 넘긴다
+    if (this._cardMode) return cardContext(this.actor, ENEMY_KINDS, { open: this._ecOpen ?? new Set() });
     const context = await super.getData(options);
     const k = this._kind, cur = this._kindKey, notes = await loadNotes();
     context.v3.enemy = {
@@ -53,6 +80,7 @@ export class MagicalogiaEnemySheetV3 extends MagicalogiaActorSheetV3 {
   }
 
   activateListeners(html) {
+    if (this._cardMode) { ensureFonts(); activateCardListeners(html, this.actor, this); return; }
     super.activateListeners(html);
     if (!this.isEditable) return;
     html.find(".mglg-enemy-plot").on("click", (ev) => this._onRandomPlot(ev));
@@ -60,6 +88,14 @@ export class MagicalogiaEnemySheetV3 extends MagicalogiaActorSheetV3 {
       const n = await applyEnemyToken(this.actor);
       ui.notifications.info(`토큰 설정을 적용했습니다 (맵에 놓인 토큰 ${n}개).`);
     });
+  }
+
+  /** 마법을 쓰면(채팅 카드까지 올라가면) 공개 카드에 그 마법을 띄운다 (공개 설정의 '사용하면 자동 공개') */
+  async _onRollSpell(ev) {
+    const id = ev.currentTarget?.dataset?.itemId; // 창을 기다리는 사이 currentTarget 이 사라지므로 먼저 읽는다
+    const r = await super._onRollSpell(ev);
+    if (r && id) revealSpell(this.actor, id).catch((e) => console.warn("magicalogia | 마법 자동 공개 실패", e));
+    return r;
   }
 
   /** 무한한 마소: 충전을 확인하지도 소비하지도 않는다. 코스트 X 는 효과의 크기를 정하므로 값만 물어 두었다가 확정할 때 채팅에 남긴다 */

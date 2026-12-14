@@ -1,0 +1,96 @@
+{{!-- 플레이어 공개용 에너미 카드. card 는 enemy-card-data.js buildCard. edit 이면 GM 공개 설정 화면(감춘 항목도 흐리게 보이고 눈 버튼이 붙는다) --}}
+<div class="mglg-ec{{#if card.edit}} is-edit{{/if}}">
+  {{#if gm}}
+  <div class="mglg-ec-tools">
+    <button type="button" class="mglg-ec-btn mglg-ec-mode" aria-pressed="{{#if preview}}true{{else}}false{{/if}}" title="플레이어에게 보이는 그대로 봅니다">{{#if preview}}공개 설정으로{{else}}플레이어 화면 미리보기{{/if}}</button>
+    <span class="mglg-ec-grow"></span>
+    {{#if published}}<span class="mglg-ec-state" title="기본 권한이 제한 이상이라 플레이어가 이 카드를 열 수 있습니다">플레이어 공개 중</span>
+    {{else}}<button type="button" class="mglg-ec-btn on mglg-ec-publish" title="이 액터의 기본 권한을 '제한'으로 올립니다. 플레이어는 시트 대신 이 카드를 봅니다">플레이어에게 공개</button>{{/if}}
+  </div>
+  {{/if}}
+
+  <header class="mglg-ec-head">
+    <img class="mglg-ec-img" src="{{card.img}}" alt="">
+    <div class="mglg-ec-id">
+      {{#if card.kind}}
+      <div class="mglg-ec-kind{{#unless card.kind.on}} off{{/unless}}">
+        <span class="mglg-ec-badge">{{#if card.kind.text}}{{card.kind.text}}{{else}}에너미{{/if}}</span>{{#if card.kind.rank}}<span class="mglg-ec-rank">{{card.kind.rank}}</span>{{/if}}
+        {{#if card.edit}}<button type="button" class="mglg-ec-eye" data-part="kind" aria-pressed="{{card.kind.on}}" title="{{card.kind.label}} {{#if card.kind.on}}공개 중 · 누르면 감춥니다{{else}}감춤 · 누르면 공개합니다{{/if}}"><i class="fas {{#if card.kind.on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}
+      </div>
+      {{/if}}
+      <h1 class="mglg-ec-name">{{card.name}}</h1>
+    </div>
+  </header>
+
+  {{#if card.blank}}<p class="mglg-ec-none">아직 공개된 정보가 없습니다</p>{{/if}}
+
+  {{#with card.mana}}
+  <section class="mglg-ec-sec{{#unless on}} off{{/unless}}">
+    <div class="mglg-ec-h"><h2>마력</h2>{{#if bar.hasTmp}}<span class="mglg-ec-legend"><i class="t"></i>일시적 마력</span>{{/if}}{{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-part="mana" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중{{else}}감춤{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
+    <div class="mglg-ec-bar{{#if bar.empty}} empty{{/if}}" role="img" aria-label="마력 막대 (수치는 공개하지 않습니다)"><i class="m" style="width:{{bar.mana}}%"></i><i class="t" style="width:{{bar.tmp}}%"></i></div>
+  </section>
+  {{/with}}
+
+  {{#with card.stats}}
+  <section class="mglg-ec-sec{{#unless on}} off{{/unless}}">
+    <div class="mglg-ec-h"><h2>전투</h2>{{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-part="stats" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중{{else}}감춤{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
+    <dl class="mglg-ec-stats">{{#each rows}}<div><dt>{{label}}</dt><dd aria-label="{{label}} 주사위 {{dots.length}}개">{{#each dots}}<i></i>{{else}}<span class="mglg-ec-dash">—</span>{{/each}}</dd></div>{{/each}}</dl>
+  </section>
+  {{/with}}
+
+  {{#with card.talents}}
+  <section class="mglg-ec-sec{{#unless on}} off{{/unless}}">
+    <div class="mglg-ec-h"><h2>특기</h2>{{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-part="talents" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중{{else}}감춤{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
+    {{#if empty}}<p class="mglg-ec-none">습득한 특기가 없습니다</p>{{else}}<ul class="mglg-ec-chips">{{#each list}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
+  </section>
+  {{/with}}
+
+  {{#with card.soul}}
+  <section class="mglg-ec-sec mglg-ec-inline{{#unless on}} off{{/unless}}">
+    <div class="mglg-ec-h"><h2>혼의 특기</h2>{{#if empty}}<span class="mglg-ec-none">없음</span>{{else}}<span class="mglg-ec-val">{{text}}</span>{{/if}}{{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-part="soul" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중{{else}}감춤{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
+  </section>
+  {{/with}}
+
+  {{#if card.spells}}
+  <section class="mglg-ec-sec">
+    <div class="mglg-ec-h"><h2>장서</h2>{{#if card.edit}}<label class="mglg-ec-auto-l" title="이 에너미가 마법을 쓰면 그 마법을 카드에 공개합니다"><input type="checkbox" class="mglg-ec-auto" {{#if card.spells.autoReveal}}checked{{/if}}> 사용하면 자동 공개</label>{{/if}}</div>
+    {{#if card.spells.empty}}<p class="mglg-ec-none">마법이 없습니다</p>{{/if}}
+    <ol class="mglg-ec-spells">
+      {{#each card.spells.list}}
+      <li class="{{#unless on}}off{{/unless}}{{#if open}} open{{/if}}">
+        <div class="mglg-ec-sprow">
+          <button type="button" class="mglg-ec-sp" data-item-id="{{id}}" aria-expanded="{{#if open}}true{{else}}false{{/if}}">
+            <b>{{name}}</b><span class="mglg-ec-meta">{{#if type}}<span>{{type}}</span>{{/if}}{{#if talent}}<span>《{{talent}}》</span>{{/if}}{{#if cost}}<span>코스트 {{cost}}</span>{{/if}}</span>
+          </button>
+          {{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-spell="{{id}}" aria-pressed="{{on}}" title="{{name}} {{#if on}}공개 중{{else}}감춤{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}
+        </div>
+        <div class="mglg-ec-spdesc">{{#if desc}}{{{desc}}}{{else}}<p class="mglg-ec-none">설명이 없습니다</p>{{/if}}</div>
+      </li>
+      {{/each}}
+    </ol>
+  </section>
+  {{/if}}
+
+  {{#with card.trueLook}}
+  <section class="mglg-ec-sec{{#unless on}} off{{/unless}}">
+    <div class="mglg-ec-h"><h2>진정한 모습</h2>{{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-part="trueLook" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중{{else}}감춤{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
+    {{#if empty}}<p class="mglg-ec-none">적힌 내용이 없습니다</p>{{else}}
+    <div class="mglg-ec-tl{{#if img}} has-img{{/if}}">{{#if img}}<img src="{{img}}" alt="">{{/if}}<div>{{#if name}}<b>{{name}}</b>{{/if}}{{#if effect}}<p>{{effect}}</p>{{/if}}</div></div>
+    {{/if}}
+  </section>
+  {{/with}}
+
+  {{#with card.anchor}}
+  <section class="mglg-ec-sec{{#unless on}} off{{/unless}}">
+    <div class="mglg-ec-h"><h2>앵커</h2>{{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-part="anchor" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중{{else}}감춤{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
+    {{#if empty}}<p class="mglg-ec-none">앵커가 없습니다</p>{{else}}<ul class="mglg-ec-chips">{{#each list}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
+  </section>
+  {{/with}}
+
+  {{#with card.desc}}
+  <section class="mglg-ec-sec{{#unless on}} off{{/unless}}">
+    <div class="mglg-ec-h"><h2>설명</h2>{{#if ../card.edit}}<button type="button" class="mglg-ec-eye" data-part="desc" aria-pressed="{{on}}" title="{{label}} {{#if on}}공개 중{{else}}감춤{{/if}}"><i class="fas {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>{{/if}}</div>
+    {{#if empty}}<p class="mglg-ec-none">해설이 비어 있습니다</p>{{else}}<div class="mglg-ec-desc">{{{html}}}</div>{{/if}}
+  </section>
+  {{/with}}
+</div>

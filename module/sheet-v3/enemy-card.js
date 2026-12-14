@@ -1,0 +1,140 @@
+/**
+ * 플레이어 공개용 에너미 카드 (몬스터 스탯 블록처럼 한 장).
+ *  - 플레이어가 에너미 액터에 '제한' 권한이면 에너미 시트가 전체 시트 대신 이 카드를 그린다 (enemy-sheet.js)
+ *  - GM 은 에너미 시트 머리의 '공개 카드' 로 이 창을 열어 항목·마법별 공개를 고치고, 플레이어 화면을 미리 보고,
+ *    '플레이어에게 공개' 로 기본 권한을 제한으로 올린다
+ *  - 데이터는 에너미 액터 그대로 쓴다. 시트를 고치면 카드도 다시 그려진다 (actor.apps 에 등록)
+ * 계산은 enemy-card-data.js (순수 함수).
+ */
+import { buildCard, cardConfig, CARD_FLAG } from "./enemy-card-data.js";
+import { resolveTheme } from "./actor-sheet-v3.js";
+import { ensureFonts } from "./fonts.js";
+
+export const CARD_TEMPLATE = "systems/magicalogia/templates/sheet-v3/enemy-card.html";
+const CSS_V = 1;
+const REALM_KEYS = ["A", "B", "C", "D", "E", "F"];
+
+/** 카드 CSS (판 번호를 붙여 캐시를 피한다) */
+export function ensureCardCss() {
+  if (document.getElementById("mglg-ecard-css")) return;
+  const l = document.createElement("link");
+  l.id = "mglg-ecard-css"; l.rel = "stylesheet"; l.href = `systems/magicalogia/styles/enemy-card.css?v=${CSS_V}`;
+  document.head.appendChild(l);
+}
+
+/** 창 바깥 틀에 붙일 클래스 (테마 색·글꼴은 sheet-v3.css 의 .mglg-themed.theme-* 변수) */
+export const cardClasses = () => ["mglg-ecard-win", "mglg-themed", `theme-${resolveTheme()}`];
+
+function talentLabel(key) {
+  let t = "";
+  try { t = game.settings.get("magicalogia", key); } catch (e) { /* 설정 미등록 */ }
+  return t !== "" && t != null ? t : game.i18n.localize(key);
+}
+const enrich = (html, relativeTo) => TextEditor.enrichHTML(String(html ?? ""), { async: true, secrets: false, relativeTo });
+
+/** 액터 → 카드 재료. 글은 secrets:false 로 먼저 걸러 둔다 */
+export async function cardSource(actor, kinds = {}) {
+  const sys = actor.system ?? {};
+  const k = kinds[actor.getFlag("magicalogia", "sheetV3.enemyKind")] ?? Object.values(kinds)[0] ?? {};
+  const table = sys.talent?.table ?? [];
+  const talents = [];
+  table.forEach((col, i) => (col ?? []).forEach((c, r) => { if (c?.state) talents.push(talentLabel(`MAGICALOGIA.${REALM_KEYS[i]}${r + 2}`)); }));
+  const items = Array.from(actor.items).sort((a, b) => (a.sort || 0) - (b.sort || 0));
+  return {
+    name: actor.name, img: actor.img, kindLabel: k.label ?? "", allows: { soul: !!k.soul, trueLook: !!k.trueLook, anchor: !!k.anchor },
+    rank: sys.details?.grade, attack: sys.details?.attack, defence: sys.details?.defence, rootForce: sys.details?.root_force,
+    mana: { value: sys.mana?.value, max: sys.mana?.max, tmp: sys.tmp_mana?.value },
+    talents, spirit: sys.talent?.spirit_talent?.name ?? "",
+    trueLook: { name: sys.true_look?.name, effect: sys.true_look?.effect, img: sys.true_look?.img },
+    anchors: items.filter((i) => i.type === "bond" && !i.getFlag("magicalogia", "burden")).map((i) => i.name),
+    spells: await Promise.all(items.filter((i) => i.type === "ability").map(async (i) => ({
+      id: i.id, name: i.name, type: i.system.type, talent: i.system.talent, cost: i.system.cost, desc: await enrich(i.system.description, i)
+    }))),
+    desc: await enrich(sys.details?.biography, actor),
+    cfg: cardConfig(actor.getFlag("magicalogia", CARD_FLAG))
+  };
+}
+
+/** 템플릿에 넘길 값. open = 펼친 마법 id 들 */
+export async function cardContext(actor, kinds, { edit = false, gm = false, preview = false, open = new Set() } = {}) {
+  const card = buildCard(await cardSource(actor, kinds), { edit });
+  if (card.spells) card.spells.list.forEach((s) => { s.open = open.has(s.id); });
+  const lvl = actor.ownership?.default ?? 0;
+  return { card, gm, preview, published: lvl >= CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED };
+}
+
+/** 마법을 쓰면 공개 (설정이 켜져 있을 때만, GM·소유자만 저장할 수 있다) */
+export async function revealSpell(actor, itemId) {
+  if (!actor?.isOwner || !itemId) return;
+  const cfg = cardConfig(actor.getFlag("magicalogia", CARD_FLAG));
+  if (!cfg.autoReveal || cfg.spells[itemId]) return;
+  await actor.setFlag("magicalogia", `${CARD_FLAG}.spells.${itemId}`, true);
+}
+
+/** 기본 권한을 제한으로 올린다. 이미 제한 이상이면 그대로 */
+export async function publishToPlayers(actor) {
+  const L = CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED;
+  const base = game.actors.get(actor.id) ?? actor; // 토큰에서 연 시트라도 원본 액터의 권한
+  if ((base.ownership?.default ?? 0) >= L) return ui.notifications.info(`${base.name}: 이미 플레이어가 볼 수 있습니다.`);
+  await base.update({ "ownership.default": L });
+  ui.notifications.info(`${base.name}: 기본 권한을 '제한'으로 올렸습니다. 플레이어는 공개 카드만 봅니다.`);
+}
+
+/** 카드 안의 버튼 (시트의 카드 모드와 GM 창이 같이 쓴다) */
+export function activateCardListeners(html, actor, app) {
+  const root = html[0] ?? html;
+  app._ecOpen ??= new Set();
+  root.querySelectorAll(".mglg-ec-sp").forEach((b) => b.addEventListener("click", () => {
+    const id = b.dataset.itemId, li = b.closest("li");
+    if (app._ecOpen.has(id)) app._ecOpen.delete(id); else app._ecOpen.add(id);
+    li?.classList.toggle("open", app._ecOpen.has(id)); b.setAttribute("aria-expanded", String(app._ecOpen.has(id)));
+  }));
+  if (!game.user.isGM || !actor.isOwner) return;
+  root.querySelectorAll(".mglg-ec-eye").forEach((b) => b.addEventListener("click", (ev) => {
+    ev.preventDefault(); ev.stopPropagation();
+    const on = b.getAttribute("aria-pressed") !== "true";
+    const path = b.dataset.part ? `${CARD_FLAG}.show.${b.dataset.part}` : `${CARD_FLAG}.spells.${b.dataset.spell}`;
+    actor.setFlag("magicalogia", path, on);
+  }));
+  root.querySelector(".mglg-ec-auto")?.addEventListener("change", (ev) => actor.setFlag("magicalogia", `${CARD_FLAG}.autoReveal`, ev.currentTarget.checked));
+  root.querySelector(".mglg-ec-publish")?.addEventListener("click", () => publishToPlayers(actor));
+  root.querySelector(".mglg-ec-mode")?.addEventListener("click", () => { app._ecPreview = !app._ecPreview; app.render(false); });
+}
+
+/** GM 창: 공개 설정 + 플레이어 화면 미리보기 */
+export class EnemyCardApp extends Application {
+  static _open = new Map();
+  /** 액터마다 창 하나 */
+  static show(actor, kinds) {
+    const key = actor.uuid;
+    const app = EnemyCardApp._open.get(key) ?? new EnemyCardApp(actor, kinds);
+    EnemyCardApp._open.set(key, app);
+    return app.render(true);
+  }
+
+  constructor(actor, kinds, options = {}) {
+    super(options);
+    this.actor = actor; this.kinds = kinds; this._ecPreview = false; this._ecOpen = new Set();
+    actor.apps[this.appId] = this; // 액터·장서가 바뀌면 같이 다시 그려진다
+  }
+
+  static get defaultOptions() {
+    return foundry.utils.mergeObject(super.defaultOptions, { template: CARD_TEMPLATE, width: 340, height: "auto", resizable: true, classes: ["mglg-ecard-win", "mglg-themed"] });
+  }
+  get id() { return `mglg-ecard-${this.actor.uuid.replace(/\./g, "-")}`; }
+  get title() { return `${this.actor.name} · 공개 카드`; }
+
+  async _render(force, options) {
+    if (!this.rendered) { this.options.classes = cardClasses(); ensureCardCss(); ensureFonts(); }
+    return super._render(force, options);
+  }
+  async getData() {
+    return cardContext(this.actor, this.kinds, { edit: !this._ecPreview, gm: true, preview: this._ecPreview, open: this._ecOpen });
+  }
+  activateListeners(html) { super.activateListeners(html); activateCardListeners(html, this.actor, this); }
+  async close(options) {
+    delete this.actor.apps[this.appId];
+    EnemyCardApp._open.delete(this.actor.uuid);
+    return super.close(options);
+  }
+}
